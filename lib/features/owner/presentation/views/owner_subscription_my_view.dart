@@ -29,7 +29,6 @@ class _OwnerSubscriptionMyViewState extends State<OwnerSubscriptionMyView> {
   ShopSubscriptionState? _state;
   List<SubscriptionRequestRecord> _history = const [];
   int _fleetCount = 0;
-  int _staffCount = 0;
   bool _loaded = false;
   // OW-M8: the load used to have no try/catch — any throw left _loaded false forever and the screen spun indefinitely.
   bool _hasError = false;
@@ -44,13 +43,12 @@ class _OwnerSubscriptionMyViewState extends State<OwnerSubscriptionMyView> {
     if (mounted) setState(() => _hasError = false);
     try {
       final shopId = currentShopId();
-      final results = await Future.wait([_dataSource.getShopSubscription(shopId), _dataSource.getSubscriptionHistory(shopId), _dataSource.getFleetCount(shopId), _dataSource.getStaffCount(shopId)]);
+      final results = await Future.wait([_dataSource.getShopSubscription(shopId), _dataSource.getSubscriptionHistory(shopId), _dataSource.getFleetCount(shopId)]);
       if (mounted) {
         setState(() {
           _state = results[0] as ShopSubscriptionState;
           _history = results[1] as List<SubscriptionRequestRecord>;
           _fleetCount = results[2] as int;
-          _staffCount = results[3] as int;
           _loaded = true;
         });
       }
@@ -132,12 +130,6 @@ class _OwnerSubscriptionMyViewState extends State<OwnerSubscriptionMyView> {
                           label: l10n.subscriptionCarsUsed,
                           used: _fleetCount,
                           limit: plan.carLimit,
-                        ),
-                        const SizedBox(height: 12),
-                        _UsageBar(
-                          label: l10n.subscriptionStaffLogins,
-                          used: _staffCount,
-                          limit: plan.staffLimit,
                         ),
                         const SizedBox(height: 20),
                         Text(l10n.subscriptionBillingHistory,

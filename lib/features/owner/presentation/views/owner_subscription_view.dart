@@ -43,29 +43,24 @@ class _OwnerSubscriptionViewState extends State<OwnerSubscriptionView> {
         _ => l10n.subscriptionPlanFree,
       };
 
-  List<String> _features(AppLocalizations l10n, String id) => switch (id) {
-        'pro' => [
-            l10n.subscriptionProCars,
-            l10n.subscriptionProKyc,
-            l10n.subscriptionProStamp,
-            l10n.subscriptionProAccounts,
-            l10n.subscriptionProListing,
-          ],
-        'business' => [
-            l10n.subscriptionBusinessCars,
-            l10n.subscriptionBusinessStaff,
-            l10n.subscriptionBusinessReports,
-            l10n.subscriptionBusinessExport,
-            l10n.subscriptionBusinessBadge,
-            l10n.subscriptionBusinessSupport,
-          ],
-        _ => [
-            l10n.subscriptionFreeCars,
-            l10n.subscriptionFreeBookings,
-            l10n.subscriptionFreeBranding,
-            l10n.subscriptionFreeLogins,
-          ],
-      };
+  List<String> _features(AppLocalizations l10n, SubscriptionPlan plan) => [
+        if (plan.carLimit == null)
+          l10n.subscriptionBusinessCars
+        else if (plan.id == 'free')
+          l10n.subscriptionFreeCars
+        else
+          'Up to ${plan.carLimit} active vehicles',
+        plan.monthlyWalkInLimit == null
+            ? 'Unlimited monthly walk-in bookings'
+            : 'Up to ${plan.monthlyWalkInLimit} walk-in bookings / month',
+        if (plan.hasFinanceSuite)
+          'Full Finance Ledger, Car P&L & Customer Statements',
+        if (plan.hasPartnerShares) 'Partner & Investor Profit-Share Tracking',
+        if (plan.featuredListing) l10n.subscriptionProListing,
+        if (plan.hasBlacklistLookup) 'National CNIC Blacklist Lookup & Alerts',
+        if (plan.trialDays > 0) '${plan.trialDays}-day free trial',
+        if (plan.id == 'free') l10n.subscriptionFreeBookings,
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +148,7 @@ class _OwnerSubscriptionViewState extends State<OwnerSubscriptionView> {
                             isPopular: false,
                             isComingSoon: !isFree,
                             showActionButton: false,
-                            features: _features(l10n, plan.id),
+                            features: _features(l10n, plan),
                             onSelect: () {},
                           ),
                         ],

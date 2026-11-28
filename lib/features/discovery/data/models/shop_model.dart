@@ -69,6 +69,10 @@ class ShopModel extends ShopEntity {
     lat ??= 31.5102;
     lng ??= 74.3441;
     final city = (d['city'] as String?)?.trim() ?? '';
+    final mergedKycDocs = <String, dynamic>{
+      if (d['kycDocuments'] is Map) ...Map<String, dynamic>.from(d['kycDocuments'] as Map),
+      if (d['kyc_documents'] is Map) ...Map<String, dynamic>.from(d['kyc_documents'] as Map),
+    };
     return ShopModel(
       shopId: id ?? d['shop_id'] ?? '',
       ownerId: d['owner_id'] ?? '',
@@ -82,10 +86,10 @@ class ShopModel extends ShopEntity {
       availableCount: (d['available_count'] as num?)?.toInt() ?? 8,
       isVerified: d['is_verified'] ?? true,
       bankAccounts: List<Map<String, dynamic>>.from(d['bank_accounts'] ?? []),
-      logoUrl: d['logo_url'],
-      headerUrl: d['header_url'],
-      fleetPhotos: List<String>.from(d['fleet_photos'] ?? []),
-      kycDocuments: Map<String, dynamic>.from(d['kyc_documents'] ?? {}),
+      logoUrl: d['logo_url'] ?? d['logoUrl'],
+      headerUrl: d['header_url'] ?? d['headerUrl'],
+      fleetPhotos: List<String>.from(d['fleet_photos'] ?? d['fleetPhotos'] ?? []),
+      kycDocuments: mergedKycDocs,
       verificationStatus: d['verification_status'] ?? (d['is_verified'] == true ? 'approved' : 'pending'),
       ownerName: d['owner_name'],
       cnicNumber: d['cnic_number'],

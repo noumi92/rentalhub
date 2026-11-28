@@ -53,8 +53,13 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
   late final TextEditingController _monthlyCtrl;
   late final TextEditingController _yearlyCtrl;
   late final TextEditingController _carLimitCtrl;
-  late final TextEditingController _staffCtrl;
+  late final TextEditingController _walkInCtrl;
+  late final TextEditingController _trialCtrl;
   late final TextEditingController _creditsCtrl;
+  late bool _featuredListing;
+  late bool _hasFinanceSuite;
+  late bool _hasPartnerShares;
+  late bool _hasBlacklistLookup;
   late bool _isActive;
 
   @override
@@ -66,9 +71,15 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
     _yearlyCtrl = TextEditingController(text: '${e?.yearlyPrice ?? 0}');
     _carLimitCtrl =
         TextEditingController(text: e?.carLimit != null ? '${e!.carLimit}' : '');
-    _staffCtrl = TextEditingController(text: '${e?.staffLimit ?? 1}');
+    _walkInCtrl = TextEditingController(
+        text: e?.monthlyWalkInLimit != null ? '${e!.monthlyWalkInLimit}' : '');
+    _trialCtrl = TextEditingController(text: '${e?.trialDays ?? 0}');
     _creditsCtrl =
         TextEditingController(text: '${e?.freeMonthlyCredits ?? 0}');
+    _featuredListing = e?.featuredListing ?? false;
+    _hasFinanceSuite = e?.hasFinanceSuite ?? false;
+    _hasPartnerShares = e?.hasPartnerShares ?? false;
+    _hasBlacklistLookup = e?.hasBlacklistLookup ?? false;
     _isActive = e?.isActive ?? true;
   }
 
@@ -78,7 +89,8 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
     _monthlyCtrl.dispose();
     _yearlyCtrl.dispose();
     _carLimitCtrl.dispose();
-    _staffCtrl.dispose();
+    _walkInCtrl.dispose();
+    _trialCtrl.dispose();
     _creditsCtrl.dispose();
     super.dispose();
   }
@@ -140,12 +152,22 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
               ),
               const SizedBox(height: 10),
               TextFormField(
-                key: const ValueKey('shop_pkg_staff_limit'),
-                controller: _staffCtrl,
+                key: const ValueKey('shop_pkg_walkin_limit'),
+                controller: _walkInCtrl,
                 keyboardType: TextInputType.number,
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: InputDecoration(
-                  labelText: l10n?.adminPackageStaffLimit ?? 'Staff Limit',
+                decoration: const InputDecoration(
+                  labelText: 'Monthly Walk-In Limit (blank = Unlimited)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                key: const ValueKey('shop_pkg_trial_days'),
+                controller: _trialCtrl,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                decoration: const InputDecoration(
+                  labelText: 'Free Trial Days (0 = None)',
                 ),
               ),
               const SizedBox(height: 10),
@@ -160,6 +182,30 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
                 ),
               ),
               const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Featured Marketplace Listing'),
+                value: _featuredListing,
+                onChanged: (v) => setState(() => _featuredListing = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Finance Suite, Car P&L & Statements'),
+                value: _hasFinanceSuite,
+                onChanged: (v) => setState(() => _hasFinanceSuite = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Partner / Investor Profit Shares'),
+                value: _hasPartnerShares,
+                onChanged: (v) => setState(() => _hasPartnerShares = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('National Blacklist Lookup & Alerts'),
+                value: _hasBlacklistLookup,
+                onChanged: (v) => setState(() => _hasBlacklistLookup = v),
+              ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n?.active ?? 'Active'),
@@ -180,15 +226,21 @@ class _ShopPackageEditorDialogState extends State<_ShopPackageEditorDialog> {
           onPressed: () {
             if (!(_formKey.currentState?.validate() ?? false)) return;
             final carText = _carLimitCtrl.text.trim();
+            final walkInText = _walkInCtrl.text.trim();
             Navigator.of(context).pop(AdminShopPackage(
               id: widget.existing?.id ?? _slugify(_nameCtrl.text),
               name: _nameCtrl.text.trim(),
               monthlyPrice: int.tryParse(_monthlyCtrl.text.trim()) ?? 0,
               yearlyPrice: int.tryParse(_yearlyCtrl.text.trim()) ?? 0,
               carLimit: carText.isEmpty ? null : int.tryParse(carText),
-              staffLimit:
-                  (int.tryParse(_staffCtrl.text.trim()) ?? 1).clamp(1, 999),
+              monthlyWalkInLimit:
+                  walkInText.isEmpty ? null : int.tryParse(walkInText),
+              trialDays: int.tryParse(_trialCtrl.text.trim()) ?? 0,
               freeMonthlyCredits: int.tryParse(_creditsCtrl.text.trim()) ?? 0,
+              featuredListing: _featuredListing,
+              hasFinanceSuite: _hasFinanceSuite,
+              hasPartnerShares: _hasPartnerShares,
+              hasBlacklistLookup: _hasBlacklistLookup,
               isActive: _isActive,
             ));
           },

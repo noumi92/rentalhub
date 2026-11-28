@@ -9,6 +9,7 @@ import 'admin_detail_section.dart';
 import 'admin_mini_kpi_strip.dart';
 import 'admin_status_chip.dart';
 import 'shop_fleet_photos.dart';
+import 'shop_kyc_documents_gallery.dart';
 
 /// Top identity header + executive KPI strip for [AdminShopDetailView].
 class ShopDetailHeaderKpis extends StatelessWidget {
@@ -236,12 +237,7 @@ class ShopDetailKycTab extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 16),
-          AdminDetailSection(
-            title: l10n.admin2_shopDetailKycDocs,
-            lines: shop.kycDocuments.isEmpty
-                ? [l10n.admin2_shopDetailNoneUploaded]
-                : shop.kycDocuments.keys.toList(),
-          ),
+          ShopKycDocumentsGallery(shop: shop),
           if (shop.fleetPhotos.isNotEmpty) ...[
             Text(
               l10n.admin2_shopAppFleetPhotos,

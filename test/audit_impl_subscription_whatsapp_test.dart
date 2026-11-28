@@ -82,7 +82,7 @@ void main() {
 
       expect(find.text('Start 14-day free trial'), findsNothing);
       expect(find.text('Coming Soon'), findsOneWidget);
-      expect(find.text('14-day trial'), findsOneWidget);
+      expect(find.text('14-day free trial'), findsOneWidget);
       expect(find.textContaining('initial launch'), findsOneWidget);
     });
 
@@ -122,9 +122,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cars used'), findsOneWidget);
-      expect(find.text('Staff logins'), findsOneWidget);
+      expect(find.text('Staff logins'), findsNothing);
       expect(find.text('0 / 3'), findsOneWidget);
-      expect(find.text('0 / 1'), findsOneWidget);
       expect(find.text('No subscription payments yet'), findsOneWidget);
       expect(find.text('Manage in Google Play'), findsNothing);
       expect(find.textContaining('initial launch'), findsOneWidget);
@@ -162,9 +161,12 @@ void main() {
 
     test('Plan catalogue: Free cap is the real 3-car limit', () {
       expect(subscriptionPlanFor('basic').carLimit, 3);
-      expect(subscriptionPlanFor('pro').carLimit, 10);
+      expect(subscriptionPlanFor('basic').monthlyWalkInLimit, 15);
+      expect(subscriptionPlanFor('pro').carLimit, 15);
+      expect(subscriptionPlanFor('pro').hasFinanceSuite, isTrue);
       expect(subscriptionPlanFor('enterprise').carLimit, isNull);
-      expect(subscriptionPlanFor('enterprise').staffLimit, 5);
+      expect(subscriptionPlanFor('enterprise').monthlyWalkInLimit, isNull);
+      expect(subscriptionPlanFor('enterprise').hasPartnerShares, isTrue);
       expect(normalizeSubscriptionTier('basic'), 'free');
       expect(normalizeSubscriptionTier('enterprise'), 'business');
     });

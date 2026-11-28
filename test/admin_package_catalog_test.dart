@@ -32,8 +32,13 @@ void main() {
         monthlyPrice: 12000,
         yearlyPrice: 120000,
         carLimit: null,
-        staffLimit: 25,
+        monthlyWalkInLimit: null,
+        trialDays: 30,
         freeMonthlyCredits: 500,
+        featuredListing: true,
+        hasFinanceSuite: true,
+        hasPartnerShares: true,
+        hasBlacklistLookup: true,
       );
       final saved =
           await ds.saveShopPackage(created, adminRole: 'super_admin');
@@ -48,8 +53,13 @@ void main() {
         monthlyPrice: 15000,
         yearlyPrice: 150000,
         carLimit: 100,
-        staffLimit: 30,
+        monthlyWalkInLimit: 500,
+        trialDays: 14,
         freeMonthlyCredits: 1000,
+        featuredListing: true,
+        hasFinanceSuite: true,
+        hasPartnerShares: false,
+        hasBlacklistLookup: true,
         isActive: false,
       );
       expect(
@@ -60,6 +70,10 @@ void main() {
       final found = afterUpdate.firstWhere((p) => p.id == 'enterprise');
       expect(found.name, 'Enterprise Plus');
       expect(found.monthlyPrice, 15000);
+      expect(found.monthlyWalkInLimit, 500);
+      expect(found.trialDays, 14);
+      expect(found.hasFinanceSuite, isTrue);
+      expect(found.hasPartnerShares, isFalse);
       expect(found.isActive, isFalse);
 
       expect(
@@ -102,7 +116,7 @@ void main() {
         name: 'Blocked',
         monthlyPrice: 1000,
         yearlyPrice: 10000,
-        staffLimit: 2,
+        monthlyWalkInLimit: 20,
       );
       expect(await ds.saveShopPackage(pkg, adminRole: 'support'), isFalse);
       expect(
@@ -134,7 +148,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Shop Subscription Packages'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('WhatsApp Credit Packages'),
+        200,
+      );
       expect(find.text('WhatsApp Credit Packages'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('admin_create_shop_package_btn')),
+        -200,
+      );
       expect(find.byKey(const ValueKey('admin_create_shop_package_btn')),
           findsOneWidget);
 
@@ -152,6 +174,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('shop_pkg_save')));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(find.text('Platinum'), 200);
       expect(find.text('Platinum'), findsOneWidget);
     });
 

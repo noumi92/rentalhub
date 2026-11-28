@@ -10,6 +10,7 @@ import '../../../../l10n/app_localizations_en.dart';
 import 'admin_confirm_dialog.dart';
 import 'admin_permission_check.dart';
 import 'shop_fleet_photos.dart';
+import 'shop_kyc_documents_gallery.dart';
 import '../../../discovery/data/models/shop_model.dart';
 import '../../data/datasources/admin_shops_data_source.dart';
 import '../../domain/admin_permissions.dart';
@@ -154,10 +155,7 @@ class _ShopApplicationDetailSheetState
                   ),
                 )),
             const SizedBox(height: 16),
-            _section(l10n.admin2_shopAppKycDocs,
-                shop.kycDocuments.isEmpty
-                    ? [l10n.admin2_shopDetailNoneUploaded]
-                    : shop.kycDocuments.keys.toList()),
+            ShopKycDocumentsGallery(shop: shop),
             _section(l10n.admin2_shopDetailBankAccounts,
                 shop.bankAccounts.isEmpty
                     ? [l10n.admin2_shopDetailNoneOnFile]

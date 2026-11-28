@@ -8,6 +8,7 @@ import '../../../finance/data/datasources/security_deposit_data_source.dart';
 import '../../../finance/data/services/booking_ledger_service.dart';
 import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
+import '../widgets/fleet/fleet_helpers.dart';
 import '../widgets/guarantor_picker.dart';
 import '../widgets/manual_booking_package_selector.dart';
 
@@ -74,6 +75,11 @@ class WalkInBookingService {
     // document id. A missing/unreachable Firestore resolves to the
     // argument itself, so offline behaviour is unchanged.
     final shopId = await ds.canonicalShopIdFor(currentShopId());
+    if (!await FleetAddGate.isShopApproved(shopId)) {
+      throw StateError(
+        'Showroom KYC is pending approval. Walk-in bookings are disabled until approved.',
+      );
+    }
     final pickup = pickupTime ?? DateTime.now();
     final ret = returnTime ??
         ManualBookingPackageSelector.returnTimeFor(

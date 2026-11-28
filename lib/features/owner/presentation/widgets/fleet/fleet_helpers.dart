@@ -17,24 +17,34 @@ import '../../../../bookings/domain/entities/booking_entity.dart';
 /// failed read (offline, no Firebase in tests) fails OPEN — it must
 /// never strand an approved owner — and any other status allows.
 class FleetAddGate {
-  static Future<bool> ensureApproved(BuildContext context, String shopId) async {
-    String? status;
+  /// Returns false when the shop document explicitly exists with a
+  /// non-approved KYC status (`pending`, `rejected`, `info_requested`).
+  /// Offline / missing Firestore fails open so approved owners are never
+  /// stranded.
+  static Future<bool> isShopApproved(String shopId) async {
     try {
-      // Shop-id linking (2026-11-15): callers pass the owner's bare
-      // UID, but the shops document is `shop_<uid>` — the bare read
-      // always missed, so a pending-verification shop was never
-      // blocked from adding vehicles. Resolve the doc id first.
       final fs = FirebaseFirestore.instance;
       final doc = await fs
           .collection('shops')
           .doc(await canonicalShopId(fs, shopId))
           .get();
+      if (!doc.exists) return true;
       final data = doc.data();
-      status = (data?['verificationStatus'] ?? data?['verification_status']) as String?;
+      final status = (data?['verificationStatus'] ?? data?['verification_status']) as String?;
+      if (status == 'pending' || status == 'rejected' || status == 'info_requested') {
+        return false;
+      }
+      if (data?['is_verified'] == false && status != 'approved' && status != 'verified') {
+        return false;
+      }
+      return true;
     } catch (_) {
-      status = null;
+      return true;
     }
-    if (status != 'pending') return true;
+  }
+
+  static Future<bool> ensureApproved(BuildContext context, String shopId) async {
+    if (await isShopApproved(shopId)) return true;
     if (!context.mounted) return false;
     final l10n = AppLocalizations.of(context)!;
     final goStatus = await showDialog<bool>(

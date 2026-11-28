@@ -11,6 +11,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
+import '../widgets/fleet/fleet_helpers.dart';
 import '../widgets/manual_booking_car_step.dart';
 import '../widgets/manual_booking_customer_step.dart';
 import '../widgets/manual_booking_draft.dart';
@@ -19,18 +20,8 @@ import '../widgets/manual_booking_payment_step.dart';
 import 'owner_manual_booking_confirm_view.dart';
 
 /// Walk-in booking wizard (O21–O24), 4 steps: 1 Customer → 2 Car
-/// → 3 Payment → 4 Summary. This view owns steps 1–3 and the
-/// vehicle load; the draft ([ManualBookingDraft]) owns the money
-/// math and validation. Step 4 is [OwnerManualBookingConfirmView]
-/// (its own route, so the draft travels via `state.extra` like the
-/// CNIC-review route).
-///
-/// Step 1 picks a REGISTERED customer — no new customer is ever
-/// typed here; "+ Add New Customer" opens the full Add Customer
-/// (KYC) flow and the customer-added screen's Start Booking action
-/// returns here with the new customer prefilled. Step 2 is the car
-/// radio list + packages + schedule (pickup defaults to Now).
-/// Step 3 is payment + deposit.
+/// → 3 Payment → 4 Summary. Step 4 is [OwnerManualBookingConfirmView].
+/// Blocked while showroom KYC is pending approval.
 class OwnerManualBookingView extends StatefulWidget {
   final String? prefilledCnic;
   final String? prefilledName;
@@ -78,6 +69,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
     )..returnEdited = widget.prefilledReturnTime != null;
     _loadVehicles();
     BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; }); });
+    WidgetsBinding.instance.addPostFrameCallback((_) async { if (!mounted) return; final ok = await FleetAddGate.ensureApproved(context, currentShopId()); if (!ok && mounted) { if (widget.onBack != null) { widget.onBack!(); } else if (context.canPop()) { context.pop(); } else { context.go(RouteNames.ownerRequests); } } });
   }
 
   @override

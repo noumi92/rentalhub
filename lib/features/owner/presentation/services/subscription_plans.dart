@@ -10,7 +10,12 @@ class SubscriptionPlan {
   final int yearlyMonthlyPrice;
   final int yearlyTotal;
   final int? carLimit;
-  final int staffLimit;
+  final int? monthlyWalkInLimit;
+  final int trialDays;
+  final bool featuredListing;
+  final bool hasFinanceSuite;
+  final bool hasPartnerShares;
+  final bool hasBlacklistLookup;
 
   const SubscriptionPlan({
     required this.id,
@@ -18,7 +23,12 @@ class SubscriptionPlan {
     required this.yearlyMonthlyPrice,
     required this.yearlyTotal,
     required this.carLimit,
-    required this.staffLimit,
+    this.monthlyWalkInLimit,
+    this.trialDays = 0,
+    this.featuredListing = false,
+    this.hasFinanceSuite = false,
+    this.hasPartnerShares = false,
+    this.hasBlacklistLookup = false,
   });
 
   int priceFor(bool yearly) => yearly ? yearlyTotal : monthlyPrice;
@@ -32,15 +42,25 @@ const List<SubscriptionPlan> subscriptionPlans = [
     yearlyMonthlyPrice: 0,
     yearlyTotal: 0,
     carLimit: 3,
-    staffLimit: 1,
+    monthlyWalkInLimit: 15,
+    trialDays: 0,
+    featuredListing: false,
+    hasFinanceSuite: false,
+    hasPartnerShares: false,
+    hasBlacklistLookup: false,
   ),
   SubscriptionPlan(
     id: 'pro',
     monthlyPrice: 2999,
     yearlyMonthlyPrice: 2499,
     yearlyTotal: 29990,
-    carLimit: 10,
-    staffLimit: 1,
+    carLimit: 15,
+    monthlyWalkInLimit: 100,
+    trialDays: 14,
+    featuredListing: true,
+    hasFinanceSuite: true,
+    hasPartnerShares: false,
+    hasBlacklistLookup: true,
   ),
   SubscriptionPlan(
     id: 'business',
@@ -50,7 +70,12 @@ const List<SubscriptionPlan> subscriptionPlans = [
     yearlyMonthlyPrice: 6639,
     yearlyTotal: 79668,
     carLimit: null,
-    staffLimit: 5,
+    monthlyWalkInLimit: null,
+    trialDays: 14,
+    featuredListing: true,
+    hasFinanceSuite: true,
+    hasPartnerShares: true,
+    hasBlacklistLookup: true,
   ),
 ];
 

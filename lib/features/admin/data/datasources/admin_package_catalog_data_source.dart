@@ -13,8 +13,13 @@ class AdminShopPackage {
   final int monthlyPrice;
   final int yearlyPrice;
   final int? carLimit;
-  final int staffLimit;
+  final int? monthlyWalkInLimit;
+  final int trialDays;
   final int freeMonthlyCredits;
+  final bool featuredListing;
+  final bool hasFinanceSuite;
+  final bool hasPartnerShares;
+  final bool hasBlacklistLookup;
   final bool isActive;
 
   const AdminShopPackage({
@@ -23,8 +28,13 @@ class AdminShopPackage {
     required this.monthlyPrice,
     required this.yearlyPrice,
     this.carLimit,
-    required this.staffLimit,
+    this.monthlyWalkInLimit,
+    this.trialDays = 0,
     this.freeMonthlyCredits = 0,
+    this.featuredListing = false,
+    this.hasFinanceSuite = false,
+    this.hasPartnerShares = false,
+    this.hasBlacklistLookup = false,
     this.isActive = true,
   });
 
@@ -34,8 +44,13 @@ class AdminShopPackage {
         'monthlyPrice': monthlyPrice,
         'yearlyPrice': yearlyPrice,
         'carLimit': carLimit,
-        'staffLimit': staffLimit,
+        'monthlyWalkInLimit': monthlyWalkInLimit,
+        'trialDays': trialDays,
         'freeMonthlyCredits': freeMonthlyCredits,
+        'featuredListing': featuredListing,
+        'hasFinanceSuite': hasFinanceSuite,
+        'hasPartnerShares': hasPartnerShares,
+        'hasBlacklistLookup': hasBlacklistLookup,
         'isActive': isActive,
       };
 
@@ -45,8 +60,13 @@ class AdminShopPackage {
         monthlyPrice: (map['monthlyPrice'] as num?)?.toInt() ?? 0,
         yearlyPrice: (map['yearlyPrice'] as num?)?.toInt() ?? 0,
         carLimit: (map['carLimit'] as num?)?.toInt(),
-        staffLimit: (map['staffLimit'] as num?)?.toInt() ?? 1,
+        monthlyWalkInLimit: (map['monthlyWalkInLimit'] as num?)?.toInt(),
+        trialDays: (map['trialDays'] as num?)?.toInt() ?? 0,
         freeMonthlyCredits: (map['freeMonthlyCredits'] as num?)?.toInt() ?? 0,
+        featuredListing: (map['featuredListing'] as bool?) ?? false,
+        hasFinanceSuite: (map['hasFinanceSuite'] as bool?) ?? false,
+        hasPartnerShares: (map['hasPartnerShares'] as bool?) ?? false,
+        hasBlacklistLookup: (map['hasBlacklistLookup'] as bool?) ?? false,
         isActive: (map['isActive'] as bool?) ?? true,
       );
 }
@@ -117,8 +137,13 @@ class AdminPackageCatalogDataSource {
             monthlyPrice: p.monthlyPrice,
             yearlyPrice: p.yearlyTotal,
             carLimit: p.carLimit,
-            staffLimit: p.staffLimit,
+            monthlyWalkInLimit: p.monthlyWalkInLimit,
+            trialDays: p.trialDays,
             freeMonthlyCredits: freeMonthlyCreditsForTier(p.id),
+            featuredListing: p.featuredListing,
+            hasFinanceSuite: p.hasFinanceSuite,
+            hasPartnerShares: p.hasPartnerShares,
+            hasBlacklistLookup: p.hasBlacklistLookup,
           ))
       .toList();
 

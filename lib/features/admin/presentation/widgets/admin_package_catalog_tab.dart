@@ -103,6 +103,16 @@ class AdminPackageCatalogTab extends StatelessWidget {
     final carLabel = pkg.carLimit == null
         ? (l10n?.adminPackageUnlimited ?? 'Unlimited cars')
         : '${pkg.carLimit} cars';
+    final walkInLabel = pkg.monthlyWalkInLimit == null
+        ? 'Unlimited walk-ins'
+        : '${pkg.monthlyWalkInLimit} walk-ins/mo';
+    final featureBadges = <String>[
+      if (pkg.trialDays > 0) '${pkg.trialDays}d trial',
+      if (pkg.featuredListing) 'Featured',
+      if (pkg.hasFinanceSuite) 'Finance & P&L',
+      if (pkg.hasPartnerShares) 'Partner Shares',
+      if (pkg.hasBlacklistLookup) 'Blacklist Lookup',
+    ];
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
@@ -147,12 +157,26 @@ class AdminPackageCatalogTab extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '$carLabel • ${pkg.staffLimit} staff • ${pkg.freeMonthlyCredits} free WA credits/mo',
+            '$carLabel • $walkInLabel • ${pkg.freeMonthlyCredits} free WA credits/mo',
             style: Theme.of(context)
                 .textTheme
                 .bodySmall
                 ?.copyWith(color: cs.onSurfaceVariant),
           ),
+          if (featureBadges.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final badge in featureBadges)
+                  AdminStatusChip(
+                    label: badge,
+                    tone: AdminStatusTone.info,
+                  ),
+              ],
+            ),
+          ],
           if (canManage) ...[
             const SizedBox(height: 10),
             Wrap(

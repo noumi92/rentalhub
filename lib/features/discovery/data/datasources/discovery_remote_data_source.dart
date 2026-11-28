@@ -26,18 +26,32 @@ import '../models/shop_model.dart';
 ///   governs the Shops tab. Before this fix the radar hard-filtered
 ///   `!isVerified` and ignored the toggle entirely.
 class DiscoveryRemoteDataSource {
+  /// Returns true only for active, KYC-approved showrooms. Pending,
+  /// rejected, info_requested, or suspended showrooms are never
+  /// publicly listed.
+  static bool isKycApproved(ShopModel shop) {
+    if (shop.suspended) return false;
+    final status = shop.verificationStatus.toLowerCase();
+    if (status == 'pending' ||
+        status == 'rejected' ||
+        status == 'info_requested') {
+      return false;
+    }
+    return shop.isVerified || status == 'approved' || status == 'verified';
+  }
+
   Future<List<ShopModel>> fetchNearbyShops({
     required double radiusKm,
     required double latitude,
     required double longitude,
-    bool includeUnverified = true,
+    bool includeUnverified = false,
   }) async {
     final snapshot =
         await FirebaseFirestore.instance.collection('shops').get();
     final shops = <ShopModel>[];
     for (final doc in snapshot.docs) {
       final shop = ShopModel.fromMap(doc.data(), id: doc.id);
-      if (shop.suspended) continue;
+      if (!isKycApproved(shop)) continue;
       if (!shop.isVerified && !includeUnverified) continue;
       final distanceKm = _haversineKm(
         latitude,
@@ -57,19 +71,15 @@ class DiscoveryRemoteDataSource {
     return shops;
   }
 
-  /// Shops tab: every shop document, not just the verified ones
-  /// within a GPS radius — the tab's own city + verified filters do
-  /// the narrowing, so unverified shops must be in the list too.
-  /// Sorted by city, then name. An empty or unreachable `shops`
-  /// collection honestly returns an empty list. Suspended shops are
-  /// excluded here (admin-integration audit 2026-11-10): a shop the
-  /// admin suspended must not be discoverable in either view.
+  /// Shops tab: returns only active, KYC-approved showrooms sorted by
+  /// city then name. Pending / unapproved / suspended showrooms are
+  /// never publicly listed.
   Future<List<ShopModel>> fetchAllShops() async {
     final snapshot =
         await FirebaseFirestore.instance.collection('shops').get();
     final shops = snapshot.docs
         .map((doc) => ShopModel.fromMap(doc.data(), id: doc.id))
-        .where((shop) => !shop.suspended)
+        .where(isKycApproved)
         .toList();
     shops.sort((a, b) {
       final byCity =
