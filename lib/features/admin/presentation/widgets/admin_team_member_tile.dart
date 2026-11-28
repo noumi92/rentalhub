@@ -16,12 +16,14 @@ class AdminTeamMemberTile extends StatelessWidget {
     required this.canManage,
     required this.onResetTotp,
     required this.onRevoke,
+    this.onSendPasswordReset,
   });
 
   final AdminTeamMember member;
   final bool canManage;
   final VoidCallback onResetTotp;
   final VoidCallback onRevoke;
+  final VoidCallback? onSendPasswordReset;
 
   @override
   Widget build(BuildContext context) {
@@ -104,29 +106,34 @@ class AdminTeamMemberTile extends StatelessWidget {
                   ),
                   if (canManage) ...[
                     const SizedBox(height: 12),
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: onResetTotp,
-                            // AD-m8: 48dp minimum touch target.
+                        if (onSendPasswordReset != null &&
+                            member.email.isNotEmpty)
+                          OutlinedButton.icon(
+                            onPressed: onSendPasswordReset,
                             style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(0, 48)),
-                            icon: const Icon(Icons.key_rounded, size: 18),
-                            label: Text(l10n?.admin2_teamReset2fa ?? 'Reset 2FA'),
+                            icon: const Icon(Icons.lock_reset_rounded, size: 18),
+                            label: const Text('Reset password'),
                           ),
+                        OutlinedButton.icon(
+                          onPressed: onResetTotp,
+                          style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48)),
+                          icon: const Icon(Icons.key_rounded, size: 18),
+                          label: Text(l10n?.admin2_teamReset2fa ?? 'Reset 2FA'),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: onRevoke,
-                            // AD-m8: 48dp minimum touch target.
-                            style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(0, 48)),
-                            icon: const Icon(Icons.person_remove_rounded,
-                                size: 18),
-                            label: Text(l10n?.admin2_teamRevokeRole ?? 'Revoke role'),
-                          ),
+                        OutlinedButton.icon(
+                          onPressed: onRevoke,
+                          style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 48)),
+                          icon: const Icon(Icons.person_remove_rounded,
+                              size: 18),
+                          label:
+                              Text(l10n?.admin2_teamRevokeRole ?? 'Revoke role'),
                         ),
                       ],
                     ),
@@ -156,6 +163,12 @@ class AdminTeamMemberTile extends StatelessWidget {
                 children: [
                   badge,
                   if (canManage) ...[
+                    if (onSendPasswordReset != null && member.email.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.lock_reset_rounded, size: 20),
+                        tooltip: 'Send password reset email',
+                        onPressed: onSendPasswordReset,
+                      ),
                     IconButton(
                       icon: const Icon(Icons.key_rounded, size: 20),
                       tooltip: l10n?.admin2_teamResetTotpTooltip ??

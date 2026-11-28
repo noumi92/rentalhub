@@ -14,6 +14,8 @@ class AdminTeamMembersTab extends StatelessWidget {
     required this.canManage,
     required this.onResetTotp,
     required this.onRevoke,
+    this.onCreateAdmin,
+    this.onSendPasswordReset,
     this.isWorking = false,
     this.padding = const EdgeInsets.all(16),
   });
@@ -22,6 +24,8 @@ class AdminTeamMembersTab extends StatelessWidget {
   final bool canManage;
   final void Function(AdminTeamMember member) onResetTotp;
   final void Function(AdminTeamMember member) onRevoke;
+  final VoidCallback? onCreateAdmin;
+  final void Function(AdminTeamMember member)? onSendPasswordReset;
   final bool isWorking;
   final EdgeInsetsGeometry padding;
 
@@ -34,6 +38,8 @@ class AdminTeamMembersTab extends StatelessWidget {
         canManage: canManage,
         isWorking: isWorking,
         onRemindAll2fa: null,
+        onCreateAdmin: onCreateAdmin,
+        onSendPasswordReset: onSendPasswordReset,
         onResetTotp: onResetTotp,
         onRevoke: onRevoke,
       ),

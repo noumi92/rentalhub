@@ -1,8 +1,10 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../../../../core/utils/csv_escape.dart';
+import '../../../../firebase_options.dart';
 import '../../domain/admin_permissions.dart';
 import '../services/admin_audit_service.dart';
 import '../services/admin_session.dart';
@@ -264,15 +266,157 @@ class AdminRemoteDataSource {
       throw StateError('Only a super admin can manage the admin team.');
     }
     final functions = _resolvedFunctions;
-    if (functions == null) {
+    if (functions != null) {
+      try {
+        final result = await functions.httpsCallable('setAdminRole').call({
+          if (email != null) 'email': email,
+          if (uid != null) 'uid': uid,
+          'adminRole': adminRole,
+        });
+        return (result.data as Map?)?['message'] as String? ?? 'Done.';
+      } catch (_) {
+        // Fall through to direct Super Admin Firestore update when Cloud
+        // Functions are not deployed (e.g. Spark plan).
+      }
+    }
+    final fs = _resolvedFirestore;
+    if (fs == null || (uid == null || uid.isEmpty)) {
       throw Exception('Admin functions are unavailable right now.');
     }
-    final result = await functions.httpsCallable('setAdminRole').call({
-      if (email != null) 'email': email,
-      if (uid != null) 'uid': uid,
-      'adminRole': adminRole,
-    });
-    return (result.data as Map?)?['message'] as String? ?? 'Done.';
+    await fs.collection('users').doc(uid).set({
+      'admin_role': adminRole ?? FieldValue.delete(),
+      if (adminRole == null) 'role': 'customer',
+      'updated_at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    await AdminAuditService.logAction(
+      action: adminRole == null ? 'admin_role_revoked' : 'admin_role_updated',
+      targetType: 'admin_user',
+      targetId: uid,
+      detail: adminRole == null
+          ? 'Revoked admin access for ${email ?? uid}'
+          : 'Set admin role to $adminRole for ${email ?? uid}',
+    );
+    return 'Done.';
+  }
+
+  /// Creates a new admin account directly from the Admin Panel without
+  /// signing out the current Super Admin, using a temporary secondary
+  /// [FirebaseApp] instance (works on Spark plan with zero Cloud Functions).
+  /// 2FA (`totp_enabled`) defaults to false (optional).
+  Future<AdminTeamMember> createAdminAccount({
+    required String fullName,
+    required String email,
+    required String password,
+    required String adminRole,
+    bool sendPasswordReset = true,
+    String? callerRole,
+    Future<String> Function(String email, String password)? createAuthUser,
+  }) async {
+    if (!await AdminSession.currentAdminCan(AdminPermission.manageTeam,
+        adminRole: callerRole)) {
+      throw StateError('Only a super admin can create admin accounts.');
+    }
+    if (adminRole != AdminPermissions.superAdmin &&
+        adminRole != AdminPermissions.operations &&
+        adminRole != AdminPermissions.support) {
+      throw ArgumentError.value(adminRole, 'adminRole', 'Unknown admin role.');
+    }
+    final fs = _resolvedFirestore;
+    if (fs == null) {
+      throw StateError('Firestore is unavailable right now.');
+    }
+    final cleanEmail = email.trim().toLowerCase();
+    final cleanName = fullName.trim();
+
+    late final String newUid;
+    if (createAuthUser != null) {
+      newUid = await createAuthUser(cleanEmail, password);
+    } else {
+      final appName = 'admin_creator_${DateTime.now().millisecondsSinceEpoch}';
+      final secondaryApp = await Firebase.initializeApp(
+        name: appName,
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      try {
+        final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
+        final cred = await secondaryAuth.createUserWithEmailAndPassword(
+          email: cleanEmail,
+          password: password,
+        );
+        final createdUser = cred.user;
+        if (createdUser == null) {
+          throw StateError('Could not create authentication user.');
+        }
+        newUid = createdUser.uid;
+        if (cleanName.isNotEmpty) {
+          try {
+            await createdUser.updateDisplayName(cleanName);
+          } catch (_) {}
+        }
+        if (sendPasswordReset) {
+          try {
+            await secondaryAuth.sendPasswordResetEmail(email: cleanEmail);
+          } catch (_) {}
+        }
+        await secondaryAuth.signOut();
+      } finally {
+        await secondaryApp.delete();
+      }
+    }
+
+    String createdBy = '';
+    try {
+      createdBy = FirebaseAuth.instance.currentUser?.email ?? '';
+    } catch (_) {}
+
+    await fs.collection('users').doc(newUid).set({
+      'uid': newUid,
+      'email': cleanEmail,
+      'full_name': cleanName,
+      'role': 'admin',
+      'admin_role': adminRole,
+      'totp_enabled': false,
+      'is_onboarding_completed': true,
+      'created_by': createdBy,
+      'created_at': FieldValue.serverTimestamp(),
+      'updated_at': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    await AdminAuditService.logAction(
+      action: 'admin_account_created',
+      targetType: 'admin_user',
+      targetId: newUid,
+      detail: 'Created $adminRole account for $cleanEmail',
+    );
+
+    return AdminTeamMember(
+      uid: newUid,
+      email: cleanEmail,
+      adminRole: adminRole,
+      totpEnabled: false,
+    );
+  }
+
+  /// Sends a Firebase password-reset email to an admin team member.
+  Future<void> sendAdminPasswordReset({
+    required String email,
+    String? callerRole,
+  }) async {
+    if (!await AdminSession.currentAdminCan(AdminPermission.manageTeam,
+        adminRole: callerRole)) {
+      throw StateError('Only a super admin can send password resets.');
+    }
+    final cleanEmail = email.trim();
+    if (cleanEmail.isEmpty) {
+      throw ArgumentError('Admin email is empty.');
+    }
+    await FirebaseAuth.instance.sendPasswordResetEmail(email: cleanEmail);
+    await AdminAuditService.logAction(
+      action: 'admin_password_reset_sent',
+      targetType: 'admin_user',
+      targetId: cleanEmail,
+      detail: 'Sent password reset email to $cleanEmail',
+    );
   }
 
   /// Invite an admin (48 h expiry). The grant itself happens through

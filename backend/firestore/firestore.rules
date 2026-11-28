@@ -113,9 +113,10 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isUser(userId) || adminRole();
       allow list: if adminRole();
-      allow create: if isUser(userId)
+      allow create: if (isUser(userId)
         && !('admin_role' in request.resource.data)
-        && !('totp_enabled' in request.resource.data);
+        && !('totp_enabled' in request.resource.data))
+        || isSuperAdmin();
       allow update: if (isUser(userId)
         && !('admin_role' in request.resource.data)
         && !('totp_enabled' in request.resource.data)

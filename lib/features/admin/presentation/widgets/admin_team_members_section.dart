@@ -13,6 +13,8 @@ class AdminTeamMembersSection extends StatelessWidget {
     required this.canManage,
     required this.onResetTotp,
     required this.onRevoke,
+    this.onCreateAdmin,
+    this.onSendPasswordReset,
     this.onRemindAll2fa,
     this.isWorking = false,
   });
@@ -21,6 +23,8 @@ class AdminTeamMembersSection extends StatelessWidget {
   final bool canManage;
   final void Function(AdminTeamMember member) onResetTotp;
   final void Function(AdminTeamMember member) onRevoke;
+  final VoidCallback? onCreateAdmin;
+  final void Function(AdminTeamMember member)? onSendPasswordReset;
 
   /// F-m4: "Remind all" for the 2FA-off banner. Null hides the
   /// banner (non-managers never see it — the view only passes it
@@ -37,8 +41,25 @@ class AdminTeamMembersSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(l10n?.admin2_teamMembersTitle ?? 'Team members',
-            style: const TextStyle(fontSize: 15)),
+        Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              l10n?.admin2_teamMembersTitle ?? 'Team members',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            if (canManage && onCreateAdmin != null)
+              FilledButton.icon(
+                key: const ValueKey('admin_create_member_btn'),
+                onPressed: isWorking ? null : onCreateAdmin,
+                icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
+                label: const Text('Create Admin'),
+              ),
+          ],
+        ),
         const SizedBox(height: 10),
         if (canManage && onRemindAll2fa != null && totpOff > 0)
           Padding(
@@ -74,6 +95,9 @@ class AdminTeamMembersSection extends StatelessWidget {
                   canManage: canManage,
                   onResetTotp: () => onResetTotp(m),
                   onRevoke: () => onRevoke(m),
+                  onSendPasswordReset: onSendPasswordReset == null
+                      ? null
+                      : () => onSendPasswordReset!(m),
                 ),
               )),
       ],

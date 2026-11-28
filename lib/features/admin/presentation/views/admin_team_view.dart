@@ -13,6 +13,7 @@ import '../../domain/admin_permissions.dart';
 import '../widgets/admin_confirm_dialog.dart';
 import '../widgets/admin_section_tabs.dart';
 import '../widgets/admin_shell.dart';
+import '../widgets/admin_team_actions.dart';
 import '../widgets/admin_team_invites_tab.dart';
 import '../widgets/admin_team_members_tab.dart';
 import '../widgets/admin_team_security_tab.dart';
@@ -54,12 +55,7 @@ class _AdminTeamViewState extends State<AdminTeamView> {
     if (!_isLoading) setState(() => _hasError = false);
     try {
       final ds = sl<AdminRemoteDataSource>();
-      // Phase 3 (3.5a): no client-side prune on load — expired
-      // invites are pruned by the scheduled
-      // `pruneExpiredInvites` Cloud Function (nightly), so a team
-      // load no longer performs an unaudited delete. Note: the
-      // Functions deploy is still blocked on billing, so until it
-      // lands expired invites linger in the list (shown as expired).
+      // Expired invites are pruned server-side once Functions deploy; shown as expired meanwhile.
       final members = await ds.getTeamMembers();
       final invites = await ds.getInvites();
       if (mounted) {
@@ -213,6 +209,12 @@ class _AdminTeamViewState extends State<AdminTeamView> {
                               canManage: _canManage,
                               isWorking: _isWorking,
                               padding: EdgeInsets.all(compact ? 16 : 24),
+                              onCreateAdmin: _canManage
+                                  ? () => runCreateAdminAccountFlow(context, callerRole: _role, setWorking: (v) => setState(() => _isWorking = v), onCreated: _load)
+                                  : null,
+                              onSendPasswordReset: _canManage
+                                  ? (m) => runSendAdminPasswordResetFlow(context, member: m, callerRole: _role, setWorking: (v) => setState(() => _isWorking = v))
+                                  : null,
                               onResetTotp: _resetTotp,
                               onRevoke: _revoke,
                             ),

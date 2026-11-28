@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/routing/route_names.dart';
@@ -12,11 +11,10 @@ import '../../domain/admin_permissions.dart';
 import '../widgets/admin_dashboard_kpi_sections.dart';
 import '../widgets/admin_section_tabs.dart';
 import '../widgets/admin_shell.dart';
-import '../widgets/admin_status_chip.dart';
 
-/// Mobile-first Executive Admin Dashboard:
-/// 1. Needs Attention (actionable queues at a glance)
-/// 2. Platform Metrics (clean read-only KPI tiles — Shops, Customers, Bookings)
+/// Executive Admin Dashboard:
+/// 1. 4 Hero KPI cards (Registered shops, Active bookings, Disputes, Tickets)
+/// 2. Responsive 2-column workspace: Action Queues + Platform Health / Splits
 class AdminDashboardView extends StatefulWidget {
   const AdminDashboardView({super.key, this.showKycCard});
 
@@ -62,7 +60,9 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final compact = windowSizeClassOf(context) == WindowSizeClass.compact;
+    final sizeClass = windowSizeClassOf(context);
+    final compact = sizeClass == WindowSizeClass.compact;
+    final useTwoColumns = sizeClass == WindowSizeClass.expanded;
     final stats = _stats ??
         const PlatformStats(
           shopCount: 0,
@@ -93,118 +93,44 @@ class _AdminDashboardViewState extends State<AdminDashboardView> {
               : SingleChildScrollView(
                   padding: EdgeInsets.all(compact ? 14 : 24),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        (l10n?.adminDashboardActionRequired ??
-                                'Needs Attention')
-                            .toUpperCase(),
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      AdminDashboardHeroKpis(stats: stats),
+                      const SizedBox(height: 18),
+                      if (!useTwoColumns) ...[
+                        AdminDashboardActionPanel(
+                          stats: stats,
+                          canReviewKyc: _canReviewKyc,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      _actionList(context, l10n, stats),
-                      const SizedBox(height: 22),
-                      AdminDashboardKpiSections(
-                        stats: stats,
-                        canReviewKyc: _canReviewKyc,
-                      ),
+                        const SizedBox(height: 16),
+                        AdminDashboardKpiSections(
+                          stats: stats,
+                          canReviewKyc: _canReviewKyc,
+                        ),
+                      ] else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: AdminDashboardActionPanel(
+                                stats: stats,
+                                canReviewKyc: _canReviewKyc,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              flex: 6,
+                              child: AdminDashboardKpiSections(
+                                stats: stats,
+                                canReviewKyc: _canReviewKyc,
+                              ),
+                            ),
+                          ],
+                        ),
                     ],
                   ),
                 ),
-    );
-  }
-
-  Widget _actionList(
-    BuildContext context,
-    AppLocalizations? l10n,
-    PlatformStats stats,
-  ) {
-    final rows = <Widget>[
-      _queueRow(
-        context,
-        title: l10n?.adminAuditPendingApprovals ?? 'Shops waiting for approval',
-        count: stats.pendingShopCount,
-        icon: Icons.store_rounded,
-        onTap: () => context.go('${RouteNames.adminShops}?filter=pending'),
-      ),
-      if (_canReviewKyc)
-        _queueRow(
-          context,
-          title: l10n?.admin2_dashboardKycTitle ??
-              'KYC submissions waiting for review',
-          count: stats.pendingKycCount,
-          icon: Icons.badge_rounded,
-          onTap: () => context.go(RouteNames.adminKycReview),
-        ),
-      _queueRow(
-        context,
-        title: l10n?.admin2_dashboardDisputesTitle ??
-            'Open disputes need a decision',
-        count: stats.openDisputeCount,
-        icon: Icons.gavel_rounded,
-        onTap: () => context.go(RouteNames.adminDisputes),
-      ),
-      _queueRow(
-        context,
-        title: l10n?.admin2_dashboardTicketsTitle ?? 'Support tickets waiting',
-        count: stats.openTicketCount,
-        icon: Icons.support_agent_rounded,
-        onTap: () => context.go(RouteNames.adminTickets),
-      ),
-    ];
-
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).dividerColor),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < rows.length; i++) ...[
-            if (i > 0) const Divider(height: 1),
-            rows[i],
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _queueRow(
-    BuildContext context, {
-    required String title,
-    required int count,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      onTap: onTap,
-      dense: true,
-      visualDensity: VisualDensity.comfortable,
-      leading: Icon(icon, size: 20),
-      title: Text(
-        title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AdminStatusChip(
-            label: '$count',
-            tone: count > 0 ? AdminStatusTone.warning : AdminStatusTone.neutral,
-          ),
-          const SizedBox(width: 6),
-          const Icon(Icons.chevron_right_rounded, size: 18),
-        ],
-      ),
     );
   }
 }
