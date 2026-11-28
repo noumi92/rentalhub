@@ -193,48 +193,49 @@ class _AdminCustomerDetailViewState extends State<AdminCustomerDetailView> {
                   : DefaultTabController(
                       key: ValueKey('customer-tabs-$_canReviewKyc'),
                       length: _canReviewKyc ? 3 : 2,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: padding.copyWith(bottom: 0),
-                            child: CustomerDetailHeader(
-                              detail: detail,
-                              isSuperAdmin: _isSuperAdmin,
-                              qrCode: _qrCode,
+                      child: NestedScrollView(
+                        headerSliverBuilder: (context, _) => [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: padding.copyWith(bottom: 0),
+                              child: CustomerDetailHeader(
+                                detail: detail,
+                                isSuperAdmin: _isSuperAdmin,
+                                qrCode: _qrCode,
+                              ),
                             ),
                           ),
-                          TabBar(
-                            isScrollable: true,
-                            tabAlignment: TabAlignment.start,
-                            tabs: [
-                              Tab(text: l10n.admin2_customerDetailTabProfile),
-                              if (_canReviewKyc) Tab(text: l10n.adminKycReviewTitle),
-                              Tab(text: l10n.admin2_customerDetailTabNotes),
-                            ],
-                          ),
-                          Expanded(
-                            child: TabBarView(
-                              children: [
-                                CustomerDetailProfileTab(detail: detail, padding: padding, canReviewKyc: _canReviewKyc),
-                                if (_canReviewKyc)
-                                  CustomerDetailKycTab(
-                                    customerId: widget.customerId,
-                                    isSuperAdmin: _isSuperAdmin,
-                                    qrCode: _qrCode,
-                                    onDecided: _load,
-                                  ),
-                                CustomerDetailNotesTab(
-                                  detail: detail,
-                                  padding: padding,
-                                  noteController: _noteController,
-                                  isWorking: _isWorking,
-                                  onAddNote: _addNote,
-                                ),
+                          SliverToBoxAdapter(
+                            child: TabBar(
+                              isScrollable: true,
+                              tabAlignment: TabAlignment.start,
+                              tabs: [
+                                Tab(text: l10n.admin2_customerDetailTabProfile),
+                                if (_canReviewKyc) Tab(text: l10n.adminKycReviewTitle),
+                                Tab(text: l10n.admin2_customerDetailTabNotes),
                               ],
                             ),
                           ),
                         ],
+                        body: TabBarView(
+                          children: [
+                            CustomerDetailProfileTab(detail: detail, padding: padding, canReviewKyc: _canReviewKyc),
+                            if (_canReviewKyc)
+                              CustomerDetailKycTab(
+                                customerId: widget.customerId,
+                                isSuperAdmin: _isSuperAdmin,
+                                qrCode: _qrCode,
+                                onDecided: _load,
+                              ),
+                            CustomerDetailNotesTab(
+                              detail: detail,
+                              padding: padding,
+                              noteController: _noteController,
+                              isWorking: _isWorking,
+                              onAddNote: _addNote,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
     );

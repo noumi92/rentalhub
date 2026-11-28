@@ -70,15 +70,19 @@ class AdminMiniKpiStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  item.value,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                    color: item.muted
-                        ? scheme.onSurfaceVariant
-                        : (item.accentColor ?? scheme.onSurface),
+                Flexible(
+                  child: Text(
+                    item.value,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: item.muted
+                          ? scheme.onSurfaceVariant
+                          : (item.accentColor ?? scheme.onSurface),
+                    ),
                   ),
                 ),
               ],

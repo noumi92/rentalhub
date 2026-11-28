@@ -1,4 +1,5 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart' show UserMetadata;
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,9 +35,14 @@ void main() {
     test('AccountDeletionService removes personal docs and keeps bookings',
         () async {
       final fs = FakeFirebaseFirestore();
+      final now = DateTime.now().millisecondsSinceEpoch;
       final auth = MockFirebaseAuth(
         signedIn: true,
-        mockUser: MockUser(uid: 'cust-del-1', email: 'test@rentalhub.pk'),
+        mockUser: MockUser(
+          uid: 'cust-del-1',
+          email: 'test@rentalhub.pk',
+          metadata: UserMetadata(now, now),
+        ),
       );
       await fs.collection('customers').doc('cust-del-1').set({'name': 'Ali'});
       await fs
@@ -91,9 +97,14 @@ void main() {
         'DeleteAccountTile requires confirmation checkbox before deleting',
         (tester) async {
       final fs = FakeFirebaseFirestore();
+      final now = DateTime.now().millisecondsSinceEpoch;
       final auth = MockFirebaseAuth(
         signedIn: true,
-        mockUser: MockUser(uid: 'cust-del-2', email: 'ali@rentalhub.pk'),
+        mockUser: MockUser(
+          uid: 'cust-del-2',
+          email: 'ali@rentalhub.pk',
+          metadata: UserMetadata(now, now),
+        ),
       );
       var deletedCallbackFired = false;
 

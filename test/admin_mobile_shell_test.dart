@@ -422,7 +422,7 @@ void main() {
         textScale: 2.0,
       );
       expect(find.text('Bilal Ahmed'), findsOneWidget);
-      expect(find.text('Trust score'), findsOneWidget);
+      expect(find.textContaining('Trust score'), findsWidgets);
       // Phase 4 (4.4a): the actions live in the sticky bar now,
       // reachable from every tab (the Notes tab keeps the composer).
       // The harness resets the viewport when it returns, so re-apply

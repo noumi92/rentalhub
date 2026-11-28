@@ -46,13 +46,13 @@ void main() {
   }
 
   group('Redesign Phase 4 — owner settings', () {
-    testWidgets('all 16 items present, grouped under two headings',
+    testWidgets('all 15 items present, grouped under two headings',
         (tester) async {
       await pumpSettings(tester);
       expect(find.text('Showroom Owner'), findsOneWidget);
       expect(find.text('Operations'), findsOneWidget);
       expect(find.text('Account & Alerts'), findsOneWidget);
-      // Language + theme are cards, not rows; the other 14 are rows.
+      // Language + theme are cards, not rows; the other 13 are rows.
       for (final label in [
         'Language',
         'Theme',
@@ -63,7 +63,6 @@ void main() {
         'Booking Settings',
         'Income & Expense Categories',
         'Blacklist Reports',
-        'Staff & Roles',
         'Disputes',
         'Notifications',
         'Sync details',
@@ -73,6 +72,7 @@ void main() {
       ]) {
         expect(find.text(label), findsWidgets, reason: '$label missing');
       }
+      expect(find.text('Staff & Roles'), findsNothing);
       // 'Shop Settings' renders twice by design: the app-bar title
       // and the Operations row. The pill reads 'Set Up Shop'.
       expect(find.text('Shop Settings'), findsNWidgets(2));
@@ -92,7 +92,7 @@ void main() {
       expect(account, greaterThan(booking));
       expect(find.text('Sign Out'), findsOneWidget);
       // Every link row carries a 36x36 pastel circular icon badge.
-      expect(circleBadges(tester), findsNWidgets(14));
+      expect(circleBadges(tester), findsNWidgets(13));
     });
 
     testWidgets('theme options include System and it persists',

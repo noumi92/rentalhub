@@ -153,60 +153,61 @@ class _AdminShopDetailViewState extends State<AdminShopDetailView> {
                   ? AppEmptyState(title: l10n.admin2_shopDetailNotFound)
                   : DefaultTabController(
                       length: 5,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: padding.copyWith(bottom: 0),
-                            child: ShopDetailHeaderKpis(
-                              shop: shop,
-                              vehicleCount: _vehicleCount,
-                              bookingCount: _bookingCount,
-                              creditsBalance: _creditsBalance,
+                      child: NestedScrollView(
+                        headerSliverBuilder: (context, _) => [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: padding.copyWith(bottom: 0),
+                              child: ShopDetailHeaderKpis(
+                                shop: shop,
+                                vehicleCount: _vehicleCount,
+                                bookingCount: _bookingCount,
+                                creditsBalance: _creditsBalance,
+                              ),
                             ),
                           ),
-                          TabBar(
-                            isScrollable: true,
-                            tabAlignment: TabAlignment.start,
-                            tabs: [
-                              Tab(text: l10n.admin2_sidebarGroupOverview),
-                              Tab(text: l10n.admin2_shopDetailKycDocs),
-                              Tab(text: l10n.adminTabFleetCars),
-                              Tab(text: l10n.admin2_navBookings),
-                              Tab(text: l10n.adminNavPackagesCredits),
-                            ],
-                          ),
-                          Expanded(
-                            child: TabBarView(
-                              children: [
-                                ShopDetailOverviewTab(
-                                  shop: shop,
-                                  padding: padding,
-                                  onViewCars: () => _goScoped(RouteNames.adminCars),
-                                ),
-                                ShopDetailKycTab(
-                                  shop: shop,
-                                  padding: padding,
-                                  onReviewApplication: _reviewApplication,
-                                ),
-                                ShopDetailCarsTab(
-                                  shopId: shop.shopId,
-                                  padding: padding,
-                                ),
-                                ShopDetailBookingsTab(
-                                  shopId: shop.shopId,
-                                  padding: padding,
-                                ),
-                                ShopDetailPackagesTab(
-                                  shop: shop,
-                                  creditsBalance: _creditsBalance,
-                                  padding: padding,
-                                  onUpdated: _load,
-                                ),
+                          SliverToBoxAdapter(
+                            child: TabBar(
+                              isScrollable: true,
+                              tabAlignment: TabAlignment.start,
+                              tabs: [
+                                Tab(text: l10n.admin2_sidebarGroupOverview),
+                                Tab(text: l10n.admin2_shopDetailKycDocs),
+                                Tab(text: l10n.adminTabFleetCars),
+                                Tab(text: l10n.admin2_navBookings),
+                                Tab(text: l10n.adminNavPackagesCredits),
                               ],
                             ),
                           ),
                         ],
+                        body: TabBarView(
+                          children: [
+                            ShopDetailOverviewTab(
+                              shop: shop,
+                              padding: padding,
+                              onViewCars: () => _goScoped(RouteNames.adminCars),
+                            ),
+                            ShopDetailKycTab(
+                              shop: shop,
+                              padding: padding,
+                              onReviewApplication: _reviewApplication,
+                            ),
+                            ShopDetailCarsTab(
+                              shopId: shop.shopId,
+                              padding: padding,
+                            ),
+                            ShopDetailBookingsTab(
+                              shopId: shop.shopId,
+                              padding: padding,
+                            ),
+                            ShopDetailPackagesTab(
+                              shop: shop,
+                              creditsBalance: _creditsBalance,
+                              padding: padding,
+                              onUpdated: _load,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
     );
