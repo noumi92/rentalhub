@@ -3,34 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — RentalHub</title>
+  <title>Privacy Policy — RentalHub Pakistan</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
   <style>
-    :root { --navy: #0F1336; --orange: #F95700; --bg: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --muted: #475569; }
+    :root { --navy: #0F1336; --orange: #F95700; --bg: #F8FAFC; --card: #FFFFFF; --text: #0F172A; --muted: #475569; --border: #E2E8F0; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
-    header { background: var(--navy); color: #fff; padding: 28px 20px; text-align: center; }
-    header h1 { margin: 0; font-size: 1.6rem; }
+    .nav { background: var(--navy); border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .nav-inner { max-width: 920px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { color: #fff; font-weight: 800; font-size: 1.15rem; text-decoration: none; }
+    .brand span { color: var(--orange); }
+    .nav-links { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.9rem; }
+    .nav-links a { color: rgba(255,255,255,0.82); text-decoration: none; font-weight: 500; }
+    .nav-links a:hover, .nav-links a.active { color: #fff; text-decoration: underline; }
+    header { background: linear-gradient(135deg, var(--navy), #1B1E5C); color: #fff; padding: 32px 20px; text-align: center; }
+    header h1 { margin: 0; font-size: 1.7rem; }
     header span { color: var(--orange); }
     header p { margin: 6px 0 0; opacity: 0.85; font-size: 0.9rem; }
-    main { max-width: 780px; margin: 28px auto; padding: 0 16px 48px; }
-    .card { background: var(--card); border-radius: 14px; padding: 24px; box-shadow: 0 2px 12px rgba(15, 19, 54, 0.08); margin-bottom: 18px; }
+    main { max-width: 820px; margin: 28px auto; padding: 0 16px 56px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; box-shadow: 0 2px 12px rgba(15, 19, 54, 0.05); margin-bottom: 18px; }
     h2 { margin-top: 0; font-size: 1.15rem; color: var(--navy); }
     p, li { color: var(--muted); font-size: 0.95rem; }
     ul { padding-left: 20px; }
     a { color: var(--orange); text-decoration: none; font-weight: 600; }
     a:hover { text-decoration: underline; }
+    footer { text-align: center; color: var(--muted); font-size: 0.86rem; padding: 0 16px 36px; }
   </style>
 </head>
 <body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="brand">Rental<span>Hub</span></a>
+      <div class="nav-links">
+        <a href="/">Home</a>
+        <a href="privacy.html" class="active">Privacy Policy</a>
+        <a href="delete-account.html">Delete Account</a>
+        <a href="terms.html">Terms</a>
+      </div>
+    </div>
+  </nav>
   <header>
     <h1>Rental<span>Hub</span> — Privacy Policy</h1>
-    <p>Effective Date: November 28, 2026 &middot; Pakistan</p>
+    <p>Effective Date: November 29, 2026 &middot; Pakistan</p>
   </header>
   <main>
     <div class="card">
       <h2>1. Who We Are</h2>
       <p>
-        RentalHub (<strong>pk.rentalhub.rentalhub</strong>) is a car rental marketplace and showroom fleet management platform operating in Pakistan. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our Android app or web services.
+        RentalHub (<strong>pk.rentalhub.rentalhub</strong>, hosted at <strong>rentalhub.primedigitsolutions.com</strong>) is a car rental marketplace and showroom fleet management platform operating in Pakistan. This Privacy Policy explains how we collect, use, store, and protect your personal information when you use our Android app or web services.
       </p>
     </div>
 
@@ -40,7 +60,7 @@
         <li><strong>Account &amp; Profile Details:</strong> Name, phone number, email address, city, and residential/showroom address.</li>
         <li><strong>Government Identity &amp; KYC Verification:</strong> CNIC number, CNIC front/back images, driving licence number and photos, customer/owner/guarantor digital signatures, and rear-camera 4-finger verification photographs (collected solely as visual verification photos — no biometric fingerprint scanner SDK is used).</li>
         <li><strong>Vehicle &amp; Rental Records:</strong> Booking dates, vehicle photos, handover/return odometer and fuel readings, signed rental agreements, and payment/deposit receipts.</li>
-        <li><strong>Location Data:</strong> Approximate and precise foreground location (only with your permission) to discover nearby showrooms and set showroom map pins. We do not collect background location.</li>
+        <li><strong>Location Data:</strong> Approximate and precise foreground location (only with your permission) to discover nearby showrooms, calculate shop distances, and set showroom map pins. We do not collect background location.</li>
         <li><strong>Camera &amp; Photos:</strong> Accessed only when you actively capture KYC documents, vehicle photos, or scan booking QR codes.</li>
         <li><strong>Device &amp; App Activity:</strong> Firebase Cloud Messaging (FCM) push tokens, app diagnostics, and booking/notification history.</li>
       </ul>
@@ -59,7 +79,7 @@
     <div class="card">
       <h2>4. Data Security &amp; Third-Party Services</h2>
       <p>
-        All data is encrypted in transit using HTTPS/TLS. We use Google Firebase (Authentication, Cloud Firestore, Cloud Functions, Cloud Messaging) and secure HTTPS object storage to host application data and documents. We do not sell your personal information to third parties or advertisers.
+        All data is encrypted in transit using HTTPS/TLS. We use Google Firebase (Authentication, Cloud Firestore, Cloud Messaging) and secure HTTPS object storage to host application data and documents. We do not sell your personal information to third parties or advertisers.
       </p>
     </div>
 
@@ -69,7 +89,7 @@
         You may permanently delete your account at any time inside the app under <strong>Settings &rarr; Delete Account</strong>, or submit a web deletion request at <a href="delete-account.html">Account &amp; Data Deletion</a>.
       </p>
       <p>
-        Upon deletion, your login credentials, profile, CNIC/licence KYC documents, notifications, and push tokens are permanently removed. Completed rental receipts, financial settlement records, and active fraud/dispute records may be retained in restricted or anonymized form for up to 5 years where required by Pakistani law.
+        Upon deletion, your login credentials, profile, CNIC/licence KYC documents, saved GPS locations, notifications, and push tokens are permanently removed. Completed rental receipts, financial settlement records, and active fraud/dispute records may be retained in restricted or anonymized form for up to 5 years where required by Pakistani law.
       </p>
     </div>
 
@@ -83,9 +103,10 @@
     <div class="card">
       <h2>7. Contact Us</h2>
       <p>
-        For privacy questions, blacklist appeals, or data requests, contact us at <strong>support@rentalhub.pk</strong>. Also see our <a href="terms.html">Terms of Service</a>.
+        For privacy questions, blacklist appeals, or data requests, contact us at <a href="mailto:support@rentalhub.pk">support@rentalhub.pk</a>. Also see our <a href="terms.html">Terms of Service</a> and <a href="delete-account.html">Account &amp; Data Deletion Request</a> page.
       </p>
     </div>
   </main>
+  <footer>&copy; 2026 RentalHub Pakistan &middot; <a href="/">Back to Home</a></footer>
 </body>
 </html>

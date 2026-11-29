@@ -1,7 +1,10 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
-  
+
+  # Serve the marketing landing page at the exact root "/"
+  RewriteRule ^$ landing.html [L]
+
   # Exclude /storage/ directory from rewrite so PHP backend works directly
   RewriteRule ^storage/ - [L]
 

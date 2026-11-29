@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RentalHub Pakistan — Verified Car Rental Marketplace &amp; Showroom Fleet Management</title>
+  <meta name="description" content="Rent verified cars across Pakistan with transparent rates, digital agreements, and showroom fleet management. Download the RentalHub Android app." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <style>
+    :root {
+      --navy: #0F1336;
+      --navy-mid: #1B1E5C;
+      --orange: #F95700;
+      --orange-dark: #D94B00;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #475569;
+      --border: #E2E8F0;
+      --success-bg: #DCFCE7;
+      --success-fg: #166534;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Navbar */
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 19, 54, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .nav-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--orange);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1rem;
+      color: #fff;
+    }
+    .brand span { color: var(--orange); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      cursor: pointer;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--orange); color: #fff; border: 1px solid var(--orange); }
+    .btn-primary:hover { background: var(--orange-dark); border-color: var(--orange-dark); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-outline {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--navy); }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 65%, #231942 100%);
+      color: #fff;
+      padding: 72px 20px 84px;
+    }
+    .hero-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(249, 87, 0, 0.18);
+      border: 1px solid rgba(249, 87, 0, 0.45);
+      color: #FFD5BF;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2rem, 4.2vw, 3.1rem);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 span { color: var(--orange); }
+    .hero p.lead {
+      margin: 0 0 28px;
+      color: rgba(255, 255, 255, 0.82);
+      font-size: 1.06rem;
+      max-width: 560px;
+    }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .hero-cta .btn { padding: 13px 22px; font-size: 0.98rem; }
+    .apk-meta {
+      margin-top: 14px;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.68);
+    }
+    .hero-card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .hero-card h3 { margin: 0 0 14px; font-size: 1.05rem; color: #fff; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .stat-box strong { display: block; font-size: 1.15rem; color: #fff; }
+    .stat-box span { font-size: 0.82rem; color: rgba(255, 255, 255, 0.72); }
+
+    /* Sections */
+    .section { max-width: 1120px; margin: 0 auto; padding: 68px 20px; }
+    .section-head { text-align: center; max-width: 680px; margin: 0 auto 42px; }
+    .section-head .eyebrow {
+      color: var(--orange);
+      font-weight: 700;
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .section-head h2 {
+      margin: 8px 0 10px;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      color: var(--navy);
+      letter-spacing: -0.02em;
+    }
+    .section-head p { margin: 0; color: var(--muted); }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 2px 12px rgba(15, 19, 54, 0.04);
+    }
+    .icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #FFF1EA;
+      color: var(--orange);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .icon-box.navy { background: #EEF0FF; color: var(--navy); }
+    .card h3 { margin: 0 0 8px; font-size: 1.08rem; color: var(--navy); }
+    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+    .card ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.93rem; }
+    .card li { margin-bottom: 6px; }
+
+    /* Compliance Band */
+    .trust-band {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .trust-links {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 24px;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--navy);
+      color: rgba(255, 255, 255, 0.78);
+      padding: 40px 20px;
+    }
+    .footer-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .footer-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; }
+    .footer-links a:hover { color: #fff; text-decoration: underline; }
+
+    @media (max-width: 860px) {
+      .hero-inner, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+      .hero { padding: 48px 20px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge">RH</span>
+        Rental<span>Hub</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#audiences">Customers &amp; Showrooms</a>
+        <a href="#compliance">Privacy &amp; Safety</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="delete-account.html">Delete Account</a>
+      </div>
+      <div class="nav-actions">
+        <a href="/admin-login" class="btn btn-ghost">Admin Portal</a>
+        <a href="/apk/app-release.apk" class="btn btn-primary" id="navApkBtn">Download APK</a>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="pill">Pakistan's Verified Car Rental &amp; Showroom Platform</div>
+        <h1>Rent Verified Cars.<br />Run Smarter <span>Showrooms.</span></h1>
+        <p class="lead">
+          Discover trusted car rental showrooms near you with live GPS distance, transparent self-drive and chauffeur rates, digital A4 rental agreements, and complete showroom fleet &amp; KYC management.
+        </p>
+        <div class="hero-cta">
+          <a href="/apk/app-release.apk" class="btn btn-primary" id="heroApkBtn">Download Android App (APK)</a>
+          <a href="/admin-login" class="btn btn-ghost">Open Admin Panel</a>
+        </div>
+        <div class="apk-meta" id="apkMeta">Android 8.0+ &middot; Direct release APK</div>
+      </div>
+
+      <div class="hero-card">
+        <h3>Built for Trust &amp; Transparency</h3>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <strong>Live GPS Map</strong>
+            <span>Find verified showrooms within 1–100 km</span>
+          </div>
+          <div class="stat-box">
+            <strong>CNIC &amp; KYC</strong>
+            <span>Digital verification for renters &amp; guarantors</span>
+          </div>
+          <div class="stat-box">
+            <strong>A4 PDF Contracts</strong>
+            <span>Digital signatures, handover photos &amp; QR pass</span>
+          </div>
+          <div class="stat-box">
+            <strong>Emergency SOS</strong>
+            <span>1-tap Police 15, Rescue 1122 &amp; live location</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="section-head">
+      <div class="eyebrow">Platform Capabilities</div>
+      <h2>Everything you need from discovery to return settlement</h2>
+      <p>Designed specifically for Pakistan's car rental market in both English and Urdu.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="icon-box">01</div>
+        <h3>Verified Showroom Discovery</h3>
+        <p>Browse showrooms by city, radius (1–100 km or All), vehicle availability, and transparent daily, 12-hour, or out-of-city packages.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box navy">02</div>
+        <h3>Digital Handover &amp; Signatures</h3>
+        <p>Record odometer, fuel level, inspection photos, and full-screen customer, host, and guarantor signatures directly into an A4 PDF agreement.</p>
+      </div>
+      <div class="card">
+        <div class="icon-box">03</div>
+        <h3>Showroom Finance &amp; Protection</h3>
+        <p>Track advances, security deposits, late fees, walk-in bookings, and protect your fleet with the shared showroom blacklist &amp; dispute tribunal.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="audiences" style="padding-top: 12px;">
+    <div class="grid-2">
+      <div class="card">
+        <div class="icon-box">C</div>
+        <h3>For Customers &amp; Renters</h3>
+        <p>Book confidently with verified showrooms across Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, and more.</p>
+        <ul>
+          <li>Real GPS distances and north-up interactive showroom map</li>
+          <li>Save favorite showrooms and manage your KYC profile once</li>
+          <li>Pickup QR pass, booking receipts, and dedicated support tickets</li>
+          <li>Direct Showroom Call/WhatsApp &amp; live location sharing per booking</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="icon-box navy">S</div>
+        <h3>For Showroom Owners</h3>
+        <p>Replace paper registers with an all-in-one showroom operating system built for both online bookings and walk-in customers.</p>
+        <ul>
+          <li>Fleet calendar, rate matrix, fixed routes, and out-of-city rules</li>
+          <li>Walk-in CRM with CNIC/license KYC, guarantor records, and statements</li>
+          <li>Automated return settlement, damage notes, and cash closing</li>
+          <li>Real-time push notifications and staff role access</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust-band" id="compliance">
+    <div class="section" style="padding: 54px 20px;">
+      <div class="section-head" style="margin-bottom: 16px;">
+        <div class="eyebrow">Privacy, Safety &amp; Data Control</div>
+        <h2>Your data stays protected and under your control</h2>
+        <p>
+          All traffic is encrypted over HTTPS/TLS. We never sell personal data. You can review our privacy commitments or request permanent account and data deletion at any time.
+        </p>
+      </div>
+      <div class="trust-links">
+        <a href="privacy.html" class="btn btn-outline">Read Privacy Policy</a>
+        <a href="delete-account.html" class="btn btn-outline">Account &amp; Data Deletion Request</a>
+        <a href="terms.html" class="btn btn-outline">Terms of Service</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <div class="brand" style="margin-bottom: 6px;">
+          <span class="brand-badge">RH</span>
+          Rental<span>Hub</span>
+        </div>
+        <div style="font-size: 0.86rem;">&copy; 2026 RentalHub Pakistan &middot; Support: <a href="mailto:support@rentalhub.pk" style="color: #FFD5BF;">support@rentalhub.pk</a></div>
+      </div>
+      <div class="footer-links">
+        <a href="/">Home</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="delete-account.html">Delete Account</a>
+        <a href="terms.html">Terms</a>
+        <a href="/admin-login">Admin Portal</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    fetch('/apk/version.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        if (!v || !v.versionName) return;
+        var meta = document.getElementById('apkMeta');
+        if (meta) {
+          meta.textContent = 'Latest Release: v' + v.versionName + ' (Build #' + (v.build || v.versionCode || '1') + ') · Android 8.0+';
+        }
+      })
+      .catch(function () {});
+  </script>
+</body>
+</html>
