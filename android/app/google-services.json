@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1060084252462-1832asd15do4lid1mtlr7hiaue9f8vjo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pk.rentalhub.rentalhub",
+            "certificate_hash": "7acf13533df1d053b69e808b8d690dccab98f7cf"
+          }
+        },
+        {
           "client_id": "1060084252462-t49at9ldcsg2ihqrt2p7riobb8k44p4h.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

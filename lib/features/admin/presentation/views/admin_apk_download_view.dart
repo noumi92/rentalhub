@@ -100,10 +100,35 @@ class _AdminApkDownloadViewState extends State<AdminApkDownloadView> {
                       'Ask a super admin for the latest build.',
                   icon: Icons.lock_rounded,
                 )
-              : AdminApkDownloadCard(
-                  adminRole: _role,
-                  service: widget.service,
-                ),
+              : widget.service != null
+                  ? AdminApkDownloadCard(
+                      adminRole: _role,
+                      service: widget.service,
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AdminApkDownloadCard(
+                            adminRole: _role,
+                            service: AdminApkReleaseService(
+                              folder: 'apk/release',
+                            ),
+                            titleOverride: 'Production Release APK (Signed)',
+                            subtitleOverride:
+                                'Signed release build hosted for public download on the landing page.',
+                          ),
+                          AdminApkDownloadCard(
+                            adminRole: _role,
+                            service: AdminApkReleaseService(folder: 'apk'),
+                            titleOverride: 'Dev / CI Build APK',
+                            subtitleOverride:
+                                'Latest automated CI test build from master.',
+                          ),
+                        ],
+                      ),
+                    ),
     );
   }
 }

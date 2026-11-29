@@ -22,6 +22,8 @@ class AdminApkDownloadCard extends StatefulWidget {
     this.adminRole,
     this.resolveAdminRole,
     this.service,
+    this.titleOverride,
+    this.subtitleOverride,
   });
 
   /// The signed-in admin's role. Tests pass it directly; the router
@@ -35,6 +37,12 @@ class AdminApkDownloadCard extends StatefulWidget {
   /// Release service override for tests. Defaults to a service that
   /// reads `apk/version.json` relative to the panel's own URL.
   final AdminApkReleaseService? service;
+
+  /// Optional custom card title (e.g. "Production Release APK" vs "Dev / CI APK").
+  final String? titleOverride;
+
+  /// Optional custom card subtitle.
+  final String? subtitleOverride;
 
   @override
   State<AdminApkDownloadCard> createState() => _AdminApkDownloadCardState();
@@ -161,12 +169,14 @@ class _AdminApkDownloadCardState extends State<AdminApkDownloadCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l10n?.admin2_apkDownloadTitle ??
+                        widget.titleOverride ??
+                            l10n?.admin2_apkDownloadTitle ??
                             'Android app (APK)',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       Text(
-                        l10n?.admin2_apkDownloadSubtitle ??
+                        widget.subtitleOverride ??
+                            l10n?.admin2_apkDownloadSubtitle ??
                             'Latest release build published by CI.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),

@@ -64,17 +64,22 @@ class AppReleaseInfo {
 /// Returns null when the file is unreachable (no build published yet);
 /// throws [FormatException] when the file exists but is not valid JSON.
 class AdminApkReleaseService {
-  AdminApkReleaseService({http.Client? client, Uri? baseUri})
-      : _client = client ?? http.Client(),
-        _baseUri = baseUri ?? Uri.base;
+  AdminApkReleaseService({
+    http.Client? client,
+    Uri? baseUri,
+    String folder = 'apk',
+  })  : _client = client ?? http.Client(),
+        _baseUri = baseUri ?? Uri.base,
+        _folder = folder.replaceAll(RegExp(r'^/+|/+$'), '');
 
   final http.Client _client;
   final Uri _baseUri;
+  final String _folder;
 
-  Uri get versionJsonUri => _baseUri.resolve('apk/version.json');
+  Uri get versionJsonUri => _baseUri.resolve('$_folder/version.json');
 
   Uri downloadUriFor(AppReleaseInfo info) =>
-      _baseUri.resolve('apk/${info.apkFileNameOrDefault}');
+      _baseUri.resolve('$_folder/${info.apkFileNameOrDefault}');
 
   Future<AppReleaseInfo?> fetchLatest() async {
     http.Response response;
