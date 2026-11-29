@@ -680,6 +680,7 @@ class _FakeProofDataSource extends BookingRemoteDataSource {
     required String bookingId,
     required String paymentProofUrl,
     required String transactionId,
+    int? advancePaid,
   }) async {
     updatePaymentProofCalls++;
     return booking.copyWith(
@@ -736,6 +737,7 @@ class _GuardRepo implements BookingRepository {
     required String bookingId,
     required String paymentProofUrl,
     required String transactionId,
+    int? advancePaid,
   }) async {
     updatePaymentProofCalls++;
     lastProofUrl = paymentProofUrl;

@@ -61,6 +61,7 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     required String bookingId,
     required String paymentProofUrl,
     required String transactionId,
+    int? advancePaid,
   }) async {
     updatePaymentProofCalls++;
     lastProofUrl = paymentProofUrl;
