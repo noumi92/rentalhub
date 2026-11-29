@@ -6,10 +6,197 @@ on:
   pull_request:
     branches: [ master, main ]
   workflow_dispatch:
+    inputs:
+      target:
+        description: 'Which pipeline target to run manually'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - static_web
+          - web_admin
+          - android_apk
+          - storage
 
 jobs:
+  detect_changes:
+    name: Detect Changed Components
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      static_web: ${{ steps.filter.outputs.static_web }}
+      storage: ${{ steps.filter.outputs.storage }}
+      flutter_test: ${{ steps.filter.outputs.flutter_test }}
+      web_admin: ${{ steps.filter.outputs.web_admin }}
+      android_apk: ${{ steps.filter.outputs.android_apk }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Classify Changed Files
+        id: filter
+        run: |
+          # Manual workflow_dispatch target override
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ inputs.target }}"
+            echo "Manual dispatch target: $TARGET"
+            echo "static_web=$([ "$TARGET" = "static_web" ] && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "storage=$([ "$TARGET" = "all" ] || [ "$TARGET" = "storage" ] && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "flutter_test=$([ "$TARGET" = "all" ] || [ "$TARGET" = "web_admin" ] || [ "$TARGET" = "android_apk" ] && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "web_admin=$([ "$TARGET" = "all" ] || [ "$TARGET" = "web_admin" ] && echo true || echo false)" >> $GITHUB_OUTPUT
+            echo "android_apk=$([ "$TARGET" = "all" ] || [ "$TARGET" = "android_apk" ] && echo true || echo false)" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          # Determine diff base
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+          fi
+
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No valid base commit ($BASE) — running full pipeline."
+            echo "static_web=false" >> $GITHUB_OUTPUT
+            echo "storage=true" >> $GITHUB_OUTPUT
+            echo "flutter_test=true" >> $GITHUB_OUTPUT
+            echo "web_admin=true" >> $GITHUB_OUTPUT
+            echo "android_apk=true" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          CHANGED=$(git diff --name-only "$BASE" "${{ github.sha }}")
+          echo "Changed files:"
+          echo "$CHANGED"
+
+          STATIC_WEB=false
+          STORAGE=false
+          FLUTTER_TEST=false
+          WEB_ADMIN=false
+          ANDROID_APK=false
+
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              web/landing.html|web/privacy.html|web/delete-account.html|web/terms.html|web/.htaccess|web/favicon.png|web/landing_assets/*)
+                STATIC_WEB=true
+                ;;
+              web/*)
+                WEB_ADMIN=true
+                FLUTTER_TEST=true
+                ;;
+              backend/cpanel_storage/*)
+                STORAGE=true
+                ;;
+              android/*)
+                ANDROID_APK=true
+                FLUTTER_TEST=true
+                ;;
+              lib/features/admin/*)
+                WEB_ADMIN=true
+                FLUTTER_TEST=true
+                ;;
+              lib/core/*|lib/l10n/*|lib/main.dart|lib/firebase_options.dart|pubspec.yaml|pubspec.lock|l10n.yaml|assets/*)
+                WEB_ADMIN=true
+                ANDROID_APK=true
+                FLUTTER_TEST=true
+                ;;
+              lib/*)
+                ANDROID_APK=true
+                FLUTTER_TEST=true
+                ;;
+              test/*|analysis_options.yaml)
+                FLUTTER_TEST=true
+                ;;
+              .github/workflows/ci.yml)
+                STORAGE=true
+                WEB_ADMIN=true
+                ANDROID_APK=true
+                FLUTTER_TEST=true
+                ;;
+            esac
+          done <<< "$CHANGED"
+
+          echo "Routing summary -> static_web=$STATIC_WEB storage=$STORAGE flutter_test=$FLUTTER_TEST web_admin=$WEB_ADMIN android_apk=$ANDROID_APK"
+          echo "static_web=$STATIC_WEB" >> $GITHUB_OUTPUT
+          echo "storage=$STORAGE" >> $GITHUB_OUTPUT
+          echo "flutter_test=$FLUTTER_TEST" >> $GITHUB_OUTPUT
+          echo "web_admin=$WEB_ADMIN" >> $GITHUB_OUTPUT
+          echo "android_apk=$ANDROID_APK" >> $GITHUB_OUTPUT
+
+  deploy_static_web:
+    name: Deploy Landing & Legal Pages (Fast Path)
+    needs: detect_changes
+    if: >-
+      needs.detect_changes.outputs.static_web == 'true' &&
+      needs.detect_changes.outputs.web_admin != 'true' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Check Hostinger FTP Secrets
+        id: check_secrets
+        run: |
+          if [ -n "${{ secrets.CPANEL_FTP_SERVER }}" ]; then
+            echo "has_cpanel=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_cpanel=false" >> $GITHUB_OUTPUT
+            echo "CPANEL_FTP_SERVER secret not configured. Skipping static web deploy."
+          fi
+
+      - name: Upload Static Landing & Legal Files via lftp
+        if: steps.check_secrets.outputs.has_cpanel == 'true'
+        env:
+          CPANEL_SERVER: ${{ secrets.CPANEL_FTP_SERVER }}
+          CPANEL_USER: ${{ secrets.CPANEL_FTP_USERNAME }}
+          CPANEL_PASS: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          CPANEL_PORT: ${{ secrets.CPANEL_FTP_PORT }}
+          CPANEL_PROTO: ${{ secrets.CPANEL_FTP_PROTOCOL }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+          mkdir -p static-dist
+          for f in landing.html privacy.html delete-account.html terms.html .htaccess favicon.png; do
+            [ -f "web/$f" ] && cp "web/$f" "static-dist/$f"
+          done
+          [ -d "web/landing_assets" ] && cp -r web/landing_assets static-dist/landing_assets
+
+          PROTO="${CPANEL_PROTO:-ftp}"
+          PORT="${CPANEL_PORT:-21}"
+
+          echo "Deploying static landing & legal pages via $PROTO:$PORT..."
+
+          if [ "$PROTO" = "sftp" ]; then
+            lftp -u "$CPANEL_USER","$CPANEL_PASS" -p "$PORT" "sftp://$CPANEL_SERVER" <<EOF
+          set sftp:auto-confirm yes
+          set net:timeout 30
+          set net:max-retries 3
+          mirror -R --verbose static-dist/ ./
+          quit
+          EOF
+          else
+            lftp -u "$CPANEL_USER","$CPANEL_PASS" -p "$PORT" "$CPANEL_SERVER" <<EOF
+          set ftp:ssl-allow true
+          set ssl:verify-certificate no
+          set ftp:passive-mode true
+          set net:timeout 30
+          set net:max-retries 3
+          mirror -R --verbose static-dist/ ./
+          quit
+          EOF
+          fi
+
   lint_and_test:
     name: Lint & Automated Test Suite
+    needs: detect_changes
+    if: needs.detect_changes.outputs.flutter_test == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -39,7 +226,8 @@ jobs:
 
   build_android:
     name: Build Android APK
-    needs: lint_and_test
+    needs: [detect_changes, lint_and_test]
+    if: needs.detect_changes.outputs.android_apk == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -91,7 +279,7 @@ jobs:
             echo "cPanel server configured: ${{ secrets.CPANEL_FTP_SERVER }}"
           else
             echo "has_cpanel=false" >> $GITHUB_OUTPUT
-            echo "CPANEL_FTP_SERVER secret not configured. Skipping APK upload to cPanel."
+            echo "CPANEL_FTP_SERVER secret not configured. Skipping APK upload."
           fi
 
       - name: Prepare APK distribution files
@@ -114,7 +302,7 @@ jobs:
           }
           EOF
 
-      - name: Upload APK to cPanel via FTP
+      - name: Upload APK to Hostinger via FTP
         if: steps.check_secrets.outputs.has_cpanel == 'true' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
@@ -131,7 +319,8 @@ jobs:
 
   build_web_admin:
     name: Build Flutter Web Admin Panel
-    needs: lint_and_test
+    needs: [detect_changes, lint_and_test]
+    if: needs.detect_changes.outputs.web_admin == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -161,10 +350,10 @@ jobs:
             echo "cPanel server configured: ${{ secrets.CPANEL_FTP_SERVER }}"
           else
             echo "has_cpanel=false" >> $GITHUB_OUTPUT
-            echo "CPANEL_FTP_SERVER secret not configured. Skipping automated cPanel deployment."
+            echo "CPANEL_FTP_SERVER secret not configured. Skipping Web Admin deployment."
           fi
 
-      - name: Deploy Web Admin to cPanel via lftp
+      - name: Deploy Web Admin to Hostinger via lftp
         if: steps.check_secrets.outputs.has_cpanel == 'true' && github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           CPANEL_SERVER: ${{ secrets.CPANEL_FTP_SERVER }}
@@ -178,14 +367,14 @@ jobs:
           PROTO="${CPANEL_PROTO:-ftp}"
           PORT="${CPANEL_PORT:-21}"
 
-          echo "Deploying Web Admin to cPanel root via $PROTO:$PORT..."
+          echo "Deploying Web Admin to Hostinger root via $PROTO:$PORT..."
 
           if [ "$PROTO" = "sftp" ]; then
             lftp -u "$CPANEL_USER","$CPANEL_PASS" -p "$PORT" "sftp://$CPANEL_SERVER" <<EOF
           set sftp:auto-confirm yes
           set net:timeout 30
           set net:max-retries 3
-          mirror -R --verbose -x '^storage/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
+          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
           quit
           EOF
           else
@@ -195,15 +384,18 @@ jobs:
           set ftp:passive-mode true
           set net:timeout 30
           set net:max-retries 3
-          mirror -R --verbose -x '^storage/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
+          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
           quit
           EOF
           fi
 
   deploy_cpanel_storage:
-    name: Deploy Storage Server to cPanel
-    needs: lint_and_test
-    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    name: Deploy Storage Server to Hostinger
+    needs: detect_changes
+    if: >-
+      needs.detect_changes.outputs.storage == 'true' &&
+      github.ref == 'refs/heads/master' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -218,7 +410,7 @@ jobs:
             echo "cPanel server configured: ${{ secrets.CPANEL_FTP_SERVER }}"
           else
             echo "has_cpanel=false" >> $GITHUB_OUTPUT
-            echo "CPANEL_FTP_SERVER secret not configured. Skipping automated cPanel deployment."
+            echo "CPANEL_FTP_SERVER secret not configured. Skipping Storage deployment."
           fi
 
       - name: Deploy Storage Backend via lftp
@@ -243,7 +435,7 @@ jobs:
             PORT="$CPANEL_PORT"
           fi
 
-          echo "Initiating deployment via protocol: $PROTO on port: $PORT"
+          echo "Initiating storage deployment via protocol: $PROTO on port: $PORT"
 
           if [ "$PROTO" = "sftp" ]; then
             lftp -u "$CPANEL_USER","$CPANEL_PASS" -p "$PORT" "sftp://$CPANEL_SERVER" <<EOF
