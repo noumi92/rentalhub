@@ -143,8 +143,11 @@ class FinanceTransferDataSource {
             .get();
         for (final d in snap.docs) {
           final remote = FinanceTransferModel.fromMap(d.data());
-          if (!_inMemory
-              .any((m) => m.transferId == remote.transferId)) {
+          final idx = _inMemory
+              .indexWhere((m) => m.transferId == remote.transferId);
+          if (idx >= 0) {
+            _inMemory[idx] = remote;
+          } else {
             _inMemory.add(remote);
           }
         }
@@ -171,8 +174,11 @@ class FinanceTransferDataSource {
         final snap = await query.get();
         for (final d in snap.docs) {
           final remote = FinanceTransferModel.fromMap(d.data());
-          if (!_inMemory
-              .any((m) => m.transferId == remote.transferId)) {
+          final idx = _inMemory
+              .indexWhere((m) => m.transferId == remote.transferId);
+          if (idx >= 0) {
+            _inMemory[idx] = remote;
+          } else {
             _inMemory.add(remote);
           }
         }

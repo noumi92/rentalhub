@@ -345,6 +345,7 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     String? rejectionReason,
     String? selectedPaymentAccount,
     DateTime? paymentDeadline,
+    int? kmLimit,
   }) async {
     calls++;
     lastStatus = status;
@@ -354,6 +355,7 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
       status: status,
       selectedPaymentAccount: selectedPaymentAccount,
       paymentDeadline: paymentDeadline,
+      kmLimit: kmLimit,
     );
   }
 }

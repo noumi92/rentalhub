@@ -16,6 +16,7 @@ import '../widgets/operations/return_fare_payment_section.dart';
 import '../widgets/operations/return_fuel_adjustment_card.dart';
 import '../widgets/operations/return_inspection_sections.dart';
 import '../widgets/operations/return_late_fee_section.dart';
+import '../widgets/operations/return_mileage_fee_section.dart';
 import '../widgets/operations/return_payment_steps.dart';
 import '../widgets/operations/settlement_summary_receipt_widget.dart';
 import '../../../../core/utils/money_format.dart';
@@ -47,7 +48,8 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
   final _damageChargeController = TextEditingController();
   final _lateFeeController = TextEditingController();
   final _fuelChargeController = TextEditingController();
-  bool _lateFeeTouched = false, _fuelChargeTouched = false;
+  final _mileageFeeController = TextEditingController();
+  bool _lateFeeTouched = false, _fuelChargeTouched = false, _mileageFeeTouched = false;
   String _returnFuel = '4/4 (Full)';
   String? _handoverFuelLevel;
   List<String> _returnDamageNotes = const [];
@@ -83,6 +85,11 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
     _returnOdometerController = TextEditingController();
     _returnOdometerController.addListener(() {
       if (!_suppressOdometerListener) _odometerTouched = true;
+      if (!_mileageFeeTouched && _perKm == null) {
+        final ex = (_totalKmDriven - _kmAllowance).clamp(0, 1 << 30);
+        final fee = ex * _extraKmPkr;
+        _mileageFeeController.text = fee > 0 ? '$fee' : '';
+      }
       setState(() {});
     });
     _loadRealValues();
@@ -121,44 +128,33 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
 
   @override
   void dispose() {
-    _returnOdometerController.dispose(); _damageChargeController.dispose(); _lateFeeController.dispose(); _fuelChargeController.dispose();
+    _returnOdometerController.dispose(); _damageChargeController.dispose(); _lateFeeController.dispose(); _fuelChargeController.dispose(); _mileageFeeController.dispose();
     super.dispose();
   }
 
   int? get _returnOdometer => int.tryParse(_returnOdometerController.text.trim());
   int get _totalKmDriven => ((_returnOdometer ?? _initialOdometer) - _initialOdometer).clamp(0, 99999);
   int get _damageCharge => (int.tryParse(_damageChargeController.text.trim()) ?? 0).clamp(0, 999999999);
-  int? get _fuelChargeOverride {
-    final text = _fuelChargeController.text.trim();
-    if (text.isEmpty) return _fuelChargeTouched ? 0 : null;
-    return (int.tryParse(text) ?? 0).clamp(0, 999999999);
+  int? _overrideFor(TextEditingController c, bool touched) {
+    final t = c.text.trim();
+    return t.isEmpty ? (touched ? 0 : null) : (int.tryParse(t) ?? 0).clamp(0, 999999999);
   }
-  int? get _lateFeeOverride {
-    final text = _lateFeeController.text.trim();
-    if (text.isEmpty) return _lateFeeTouched ? 0 : null;
-    return (int.tryParse(text) ?? 0).clamp(0, 999999999);
-  }
-  int get _overtimeHours {
-    final late = DateTime.now().difference(widget.booking.returnTime);
-    return late.isNegative ? 0 : (late.inMinutes / 60).ceil();
-  }
+  int? get _fuelChargeOverride => _overrideFor(_fuelChargeController, _fuelChargeTouched);
+  int? get _lateFeeOverride => _overrideFor(_lateFeeController, _lateFeeTouched);
+  int? get _mileageFeeOverride => _overrideFor(_mileageFeeController, _mileageFeeTouched);
+  int get _overtimeHours { final l = DateTime.now().difference(widget.booking.returnTime); return l.isNegative ? 0 : (l.inMinutes / 60).ceil(); }
 
   SettlementBreakdown get _breakdown => SettlementCalculator.calculate(
-        totalKmDriven: _totalKmDriven, kmAllowance: _kmAllowance, extraKmPkr: _perKm != null ? 0 : _extraKmPkr,
+        totalKmDriven: _totalKmDriven, kmAllowance: _kmAllowance, extraKmPkr: _perKm != null ? 0 : _extraKmPkr, excessKmFeeOverride: _mileageFeeOverride,
         fuelLevel: _returnFuel, handoverFuelLevel: _handoverFuelLevel, fuelDeficitOverride: _fuelChargeOverride,
         damageCharge: _damageCharge + _deductibleDamage, overtimeHours: _overtimeHours, extraHourPkr: _extraHourPkr, overtimeFeeOverride: _lateFeeOverride, securityDeposit: _deposit, extraCharges: _extraCharges,
       );
 
-  // Gap (c): the live per-km reconciliation; null for non-per-km bookings.
   PerKmSettlement? get _perKm => ReturnSettlementService.perKmSettlementFor(booking: widget.booking, totalKmDriven: _totalKmDriven, pricing: _perKmPricing);
 
   void _onDamageChargeChanged(String value) {
-    // Keep the field and the receipt consistent: a negative charge is reset to 0 as soon as it is typed.
-    final parsed = int.tryParse(value.trim());
-    if (parsed != null && parsed < 0) {
-      _damageChargeController.text = '0';
-      _damageChargeController.selection = const TextSelection.collapsed(offset: 1);
-    }
+    final p = int.tryParse(value.trim());
+    if (p != null && p < 0) { _damageChargeController.text = '0'; _damageChargeController.selection = const TextSelection.collapsed(offset: 1); }
     setState(() {});
   }
 
@@ -178,7 +174,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
         condition: _condition, returnPhotoUrls: _returnPhotos, deductibleDamage: _deductibleDamage, extraCharges: _extraCharges,
         remainingRentCollected: _collected.amount, paymentMethod: _collected.method, perKmSettlement: _perKm,
         extraFareCollected: _extraFareCollected.amount, extraFarePaymentMethod: _extraFareCollected.method,
-        overtimeFeeOverride: _lateFeeOverride,
+        overtimeFeeOverride: _lateFeeOverride, excessKmFeeOverride: _mileageFeeOverride,
       );
       if (mounted) {
         AppFeedback.showSuccess(context, l10n.returnSettled(formatRs(breakdown.netRefund)));
@@ -226,6 +222,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
                       TextField(controller: _damageChargeController, keyboardType: TextInputType.number, onChanged: _onDamageChargeChanged, decoration: InputDecoration(labelText: l10n.returnDamageChargeLabel, hintText: l10n.returnDamageChargeHint, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), filled: true, fillColor: Theme.of(context).colorScheme.surfaceContainerHighest)),
                       const SizedBox(height: 12),
                       ReturnLateFeeSection(overtimeHours: _overtimeHours, extraHourPkr: _extraHourPkr, controller: _lateFeeController, onChanged: (_) => setState(() => _lateFeeTouched = true)),
+                      if (_perKm == null) ...[const SizedBox(height: 12), ReturnMileageFeeSection(excessKm: breakdown.excessKm, extraKmPkr: _extraKmPkr, controller: _mileageFeeController, onChanged: (_) => setState(() => _mileageFeeTouched = true))],
                       const SizedBox(height: 16),
                       ReturnFarePaymentSection(booking: widget.booking, onCollected: (amount, method) => setState(() => _collected = (amount: amount, method: method)), extraFareDue: _perKm?.extraDue ?? 0, onExtraFareCollected: (amount, method) => setState(() => _extraFareCollected = (amount: amount, method: method)), onReturnedFromExtraCharges: _loadRealValues),
                       const SizedBox(height: 16),

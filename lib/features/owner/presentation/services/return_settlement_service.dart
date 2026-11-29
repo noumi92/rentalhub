@@ -230,6 +230,7 @@ class ReturnSettlementService {
     int extraFareCollected = 0,
     String? extraFarePaymentMethod,
     int? overtimeFeeOverride,
+    int? excessKmFeeOverride,
   }) async {
     final totalKmDriven = (returnOdometer - initialOdometer).clamp(0, 99999);
     final overtimeHours = _overtimeHours(booking.returnTime);
@@ -262,6 +263,7 @@ class ReturnSettlementService {
       totalKmDriven: totalKmDriven,
       kmAllowance: kmAllowance,
       extraKmPkr: effectiveExtraKmPkr,
+      excessKmFeeOverride: excessKmFeeOverride,
       fuelLevel: fuelLevel,
       handoverFuelLevel: handoverFuelLevel,
       fuelDeficitOverride: fuelDeficitOverride,
@@ -391,6 +393,26 @@ class ReturnSettlementService {
         extraDue: extraDue,
         collected: extraCollected,
       );
+    } else if ((perKmSettlement?.refundDue ?? 0) > 0) {
+      await bookingDs.recordFareReduction(
+        bookingId: booking.bookingId,
+        reduction: perKmSettlement!.refundDue,
+      );
+    }
+    // Unpaid excess deductions (totalDeductions > deposit) flow into
+    // remainingBalance so they surface in OwnerDuesView for collection.
+    final settlementSnap = await sl<FirestoreService>()
+        .getDocument('return_settlements', booking.bookingId);
+    final owedAlreadyPaid =
+        (settlementSnap?['owedCollected'] as num?)?.toInt() ?? 0;
+    final unpaidOwed =
+        (breakdown.amountOwed - owedAlreadyPaid).clamp(0, 1 << 30);
+    if (unpaidOwed > 0) {
+      await bookingDs.recordExtraFare(
+        bookingId: booking.bookingId,
+        extraDue: unpaidOwed,
+        collected: 0,
+      );
     }
     await bookingDs.updateBookingStatus(
       bookingId: booking.bookingId,
@@ -489,12 +511,16 @@ class ReturnSettlementService {
       if (settlement == null) return;
       final refunded = (settlement['depositRefunded'] as num?)?.toInt() ?? 0;
       if (settlement['refundRecorded'] == true && refunded > 0) {
+        final handover = await sl<HandoverLocalDataSource>()
+            .getHandover(booking.bookingId);
         await ledger.postOnce(
           booking: booking,
           event: 'deposit-refund',
           kind: 'expense',
           category: 'deposit_refund',
           amount: refunded,
+          paymentMethod:
+              booking.depositPaymentMethod ?? handover?.depositPaymentMethod,
           note: 'Security refund for ${booking.bookingId}',
         );
       }
@@ -599,12 +625,16 @@ class ReturnSettlementService {
       booking ??=
           await sl<BookingRemoteDataSource>().getBookingById(bookingId);
       if (booking == null) return;
+      final handover =
+          await sl<HandoverLocalDataSource>().getHandover(bookingId);
       await sl<BookingLedgerService>().postOnce(
         booking: booking,
         event: 'deposit-refund',
         kind: 'expense',
         category: 'deposit_refund',
         amount: amount,
+        paymentMethod:
+            booking.depositPaymentMethod ?? handover?.depositPaymentMethod,
         note: 'Security refund for $bookingId',
       );
     } catch (_) {}

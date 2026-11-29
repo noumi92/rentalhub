@@ -66,6 +66,16 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
     _loadRefundState();
   }
 
+  @override
+  void didUpdateWidget(covariant ReturnPaymentSteps oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.netRefund != oldWidget.netRefund &&
+        _refundRecorded &&
+        _refundAmount != widget.netRefund) {
+      _refundRecorded = false;
+    }
+  }
+
   Future<void> _loadRefundState() async {
     final state =
         await ReturnSettlementService.loadRefundState(widget.bookingId);

@@ -98,6 +98,7 @@ class SettlementCalculator {
     required int totalKmDriven,
     required int kmAllowance,
     required int extraKmPkr,
+    int? excessKmFeeOverride,
     required String fuelLevel,
     String? handoverFuelLevel,
     int? fuelDeficitOverride,
@@ -109,7 +110,9 @@ class SettlementCalculator {
     int extraCharges = 0,
   }) {
     final excessKm = (totalKmDriven - kmAllowance).clamp(0, 1 << 30);
-    final excessKmCharge = excessKm * extraKmPkr;
+    final excessKmCharge = excessKmFeeOverride != null
+        ? excessKmFeeOverride.clamp(0, 1 << 30)
+        : excessKm * extraKmPkr;
     final fuelDeficit = fuelDeficitOverride != null
         ? fuelDeficitOverride.clamp(0, 1 << 30)
         : fuelDeficitFor(fuelLevel, handoverFuelLevel: handoverFuelLevel);

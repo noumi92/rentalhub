@@ -122,6 +122,10 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
 class _OwnerManualBookingConfirmViewState
     extends State<OwnerManualBookingConfirmView> {
   bool _isCreating = false;
+  late final _kmController = TextEditingController(text: widget.package.kmIncluded > 0 ? '${widget.package.kmIncluded}' : '');
+
+  @override
+  void dispose() { _kmController.dispose(); super.dispose(); }
 
   int get _discount => (widget.discountAmountPkr ?? 0).round();
   int get _total => (widget.rentAmount + widget.driverAmount - _discount).clamp(0, 1 << 30);
@@ -130,18 +134,7 @@ class _OwnerManualBookingConfirmViewState
   int get _nights => nightStayNightsFor(widget.pickupTime, widget.returnTime);
   int get _nightStay => nightStayTotalFor(vehicle: widget.vehicle, isWithDriver: widget.isWithDriver, isOutOfCity: widget.isOutOfCity, pickup: widget.pickupTime, returnTime: widget.returnTime);
 
-  String _methodLabel(AppLocalizations l10n, String method) {
-    switch (method) {
-      case 'jazzcash':
-        return l10n.returnPaymentJazzCash;
-      case 'easypaisa':
-        return l10n.returnPaymentEasyPaisa;
-      case 'bank_transfer':
-        return l10n.returnPaymentBankTransfer;
-      default:
-        return l10n.returnPaymentCash;
-    }
-  }
+  String _methodLabel(AppLocalizations l10n, String m) => m == 'jazzcash' ? l10n.returnPaymentJazzCash : m == 'easypaisa' ? l10n.returnPaymentEasyPaisa : m == 'bank_transfer' ? l10n.returnPaymentBankTransfer : l10n.returnPaymentCash;
 
   Future<void> _confirm() async {
     final l10n = AppLocalizations.of(context)!;
@@ -151,6 +144,7 @@ class _OwnerManualBookingConfirmViewState
     }
     setState(() => _isCreating = true);
     try {
+      final km = int.tryParse(_kmController.text.trim());
       final booking = await WalkInBookingService.createWalkInBooking(
         name: widget.customerName, phone: widget.customerPhone, cnic: widget.customerCnic, guarantor: widget.guarantor,
         vehicle: widget.vehicle, package: widget.package, isWithDriver: widget.isWithDriver, rentAmount: _total,
@@ -158,6 +152,7 @@ class _OwnerManualBookingConfirmViewState
         tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', fixedRoute: widget.fixedRoute, advanceReceived: widget.advanceReceived,
         customerId: widget.customerId, depositAmountPkr: widget.depositAmountPkr, discountAmountPkr: widget.discountAmountPkr,
         paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod,
+        kmLimit: (km != null && km > 0) ? km : null,
       );
       if (!mounted) return;
       AppFeedback.showSuccess(context, l10n.manualBookingRegistered(booking.bookingId));
@@ -217,6 +212,8 @@ class _OwnerManualBookingConfirmViewState
                       const SizedBox(height: 12),
                       ManualBookingOutCityExtras(nights: _nights, nightStay: _nightStay, tollsIncluded: widget.vehicle.tollsPaidBy == 'included'),
                     ],
+                    const SizedBox(height: 12),
+                    TextField(key: const ValueKey('manual_confirm_allowed_km_field'), controller: _kmController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Allowed KM', suffixText: 'km', prefixIcon: const Icon(Icons.speed_rounded, size: 18), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10))),
                     const SizedBox(height: 12),
                     Text(l10n.manualBookingAgreementNote, style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 20),

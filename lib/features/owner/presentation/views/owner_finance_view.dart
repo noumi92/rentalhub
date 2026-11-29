@@ -122,15 +122,12 @@ class _OwnerFinanceViewState extends State<OwnerFinanceView> {
   }
 
   int get _periodBookingRevenue {
-    final range = _range;
-    return _bookings
-        .where((b) =>
-            (b.status == 'completed' ||
-                b.status == 'paid' ||
-                b.status == 'active') &&
-            (range.from == null || !b.pickupTime.isBefore(range.from!)) &&
-            (range.to == null || b.pickupTime.isBefore(range.to!)))
-        .fold(0, (total, b) => total + b.totalAmount);
+    final r = _range;
+    return _bookings.where((b) =>
+            (b.status == 'completed' || b.status == 'paid' || b.status == 'active' || (b.status == 'cancelled' && b.advancePaid > 0)) &&
+            (r.from == null || !b.pickupTime.isBefore(r.from!)) &&
+            (r.to == null || b.pickupTime.isBefore(r.to!)))
+        .fold(0, (t, b) => t + (b.status == 'cancelled' ? b.advancePaid : b.totalAmount));
   }
 
   Future<void> _addAccount() async {

@@ -22,6 +22,14 @@ class FinanceSummary {
       t.bookingId != null &&
       (t.category == 'rent' || t.category == 'advance');
 
+  /// Security deposits are held liabilities (and refunds return them),
+  /// not shop/car revenue or operating expenses. They still affect
+  /// [accountBalance] and [expectedCashToday].
+  static bool isDepositLiabilityTransfer(FinanceTransferEntity t) =>
+      t.category == 'deposit' ||
+      t.category == 'deposit_refund' ||
+      t.category == 'deposit_cancel_refund';
+
   /// The live balance of one account: its opening balance plus
   /// every transfer posted to it.
   static int accountBalance(
@@ -46,6 +54,7 @@ class FinanceSummary {
     for (final t in transfers) {
       if (from != null && t.createdAt.isBefore(from)) continue;
       if (to != null && !t.createdAt.isBefore(to)) continue;
+      if (isDepositLiabilityTransfer(t)) continue;
       if (t.kind == 'income') {
         // Booking revenue is counted once, from the bookings —
         // never again from the tagged cash (see
@@ -74,6 +83,7 @@ class FinanceSummary {
       if (t.kind != kind) continue;
       if (from != null && t.createdAt.isBefore(from)) continue;
       if (to != null && !t.createdAt.isBefore(to)) continue;
+      if (isDepositLiabilityTransfer(t)) continue;
       // The breakdown feeds the P&L report, so booking-tagged
       // rent / advance stays out of the income rows for the same
       // reason as [periodTotals] — it is already booking revenue.
@@ -96,9 +106,15 @@ class FinanceSummary {
             b.vehicleId == vehicleId &&
             (b.status == 'completed' ||
                 b.status == 'paid' ||
-                b.status == 'active'))
-        .fold<int>(0, (total, b) => total + b.totalAmount);
-    final tagged = transfers.where((t) => t.vehicleId == vehicleId);
+                b.status == 'active' ||
+                (b.status == 'cancelled' && b.advancePaid > 0)))
+        .fold<int>(
+          0,
+          (total, b) =>
+              total + (b.status == 'cancelled' ? b.advancePaid : b.totalAmount),
+        );
+    final tagged = transfers
+        .where((t) => t.vehicleId == vehicleId && !isDepositLiabilityTransfer(t));
     final income = tagged
         .where((t) => t.kind == 'income' && !isBookingRevenueTransfer(t))
         .fold<int>(0, (total, t) => total + t.amountPkr);
@@ -114,19 +130,19 @@ class FinanceSummary {
   }
 
   /// What the cash till should hold right now: the cash account's
-  /// opening balance plus today's cash transfers.
+  /// opening balance plus all cash transfers up to the end of [day].
   static int expectedCashToday({
     required FinanceAccountEntity cashAccount,
     required List<FinanceTransferEntity> transfers,
     DateTime? day,
   }) {
     final today = day ?? DateTime.now();
-    final start = DateTime(today.year, today.month, today.day);
-    final end = start.add(const Duration(days: 1));
+    final end = DateTime(today.year, today.month, today.day)
+        .add(const Duration(days: 1));
     var cash = cashAccount.openingBalancePkr;
     for (final t in transfers) {
       if (t.accountId != cashAccount.accountId) continue;
-      if (t.createdAt.isBefore(start) || !t.createdAt.isBefore(end)) {
+      if (!t.createdAt.isBefore(end)) {
         continue;
       }
       cash += t.kind == 'income' ? t.amountPkr : -t.amountPkr;

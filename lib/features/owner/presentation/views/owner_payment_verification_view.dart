@@ -64,7 +64,10 @@ class _OwnerPaymentVerificationViewState
   void initState() {
     super.initState();
     _trust = widget.trustResult;
-    _amountController.text = _booking.advanceRequired.toString();
+    _amountController.text = (_booking.advancePaid > 0
+            ? _booking.advancePaid
+            : _booking.advanceRequired)
+        .toString();
     if (_trust == null) {
       const TrustScoreService().compute(_booking.customerId).then((r) {
         if (mounted && r != null) setState(() => _trust = r);

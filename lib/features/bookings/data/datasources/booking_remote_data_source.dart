@@ -551,6 +551,7 @@ class BookingRemoteDataSource {
     String? rejectionReason,
     String? selectedPaymentAccount,
     DateTime? paymentDeadline,
+    int? kmLimit,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -569,6 +570,7 @@ class BookingRemoteDataSource {
       rejectionReason: rejectionReason,
       selectedPaymentAccount: selectedPaymentAccount,
       paymentDeadline: paymentDeadline,
+      kmLimit: kmLimit,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -582,6 +584,9 @@ class BookingRemoteDataSource {
     }
     if (paymentDeadline != null) {
       fields['paymentDeadline'] = paymentDeadline.toIso8601String();
+    }
+    if (kmLimit != null) {
+      fields['kmLimit'] = kmLimit;
     }
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {
@@ -674,11 +679,13 @@ class BookingRemoteDataSource {
       );
     }
     final proofSubmittedAt = DateTime.now();
+    final clampedAdvance = advancePaid?.clamp(0, existing.totalAmount);
+    final resolvedAdvance = clampedAdvance ?? existing.advancePaid;
     final updated = existing.copyWith(
       status: 'payment_submitted',
       paymentProofUrl: paymentProofUrl.isEmpty ? null : paymentProofUrl,
       transactionId: transactionId,
-      advancePaid: advancePaid ?? existing.advancePaid,
+      advancePaid: resolvedAdvance,
       proofSubmittedAt: proofSubmittedAt,
       clearRejectionReason: true,
     );
@@ -695,6 +702,10 @@ class BookingRemoteDataSource {
       'rejectionReason': null,
       'proofSubmittedAt': proofSubmittedAt.toIso8601String(),
     };
+    if (clampedAdvance != null) {
+      fields['advancePaid'] = model.advancePaid;
+      fields['remainingBalance'] = model.remainingBalance;
+    }
     if (paymentProofUrl.isNotEmpty) {
       fields['paymentProofUrl'] = paymentProofUrl;
     }
@@ -860,11 +871,41 @@ class BookingRemoteDataSource {
     _inMemoryFallback[bookingId] = model;
 
     final fields = <String, dynamic>{
+      'totalAmount': updated.totalAmount,
       'advancePaid': updated.advancePaid,
       'remainingBalance': updated.remainingBalance,
     };
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {
+      await _queueWrite('booking_update', bookingId, {'fields': fields});
+    } else {
+      await _syncBookedSlot(model);
+    }
+    _notifyBookingChanged();
+    return model;
+  }
+
+  /// Reduces [totalAmount] (and recomputes [remainingBalance]) when a
+  /// per-km trip drove fewer km than estimated (`refundDue > 0`).
+  Future<BookingEntity> recordFareReduction({
+    required String bookingId,
+    required int reduction,
+  }) async {
+    final existing = await getBookingById(bookingId);
+    if (existing == null) throw Exception('Booking not found: $bookingId');
+    final drop = reduction.clamp(0, existing.totalAmount);
+    if (drop <= 0) return existing;
+    final newTotal = existing.totalAmount - drop;
+    final updated = existing.copyWith(
+      totalAmount: newTotal,
+    );
+    final model = BookingModel.fromEntity(updated);
+    _inMemoryFallback[bookingId] = model;
+    final fields = <String, dynamic>{
+      'totalAmount': model.totalAmount,
+      'remainingBalance': model.remainingBalance,
+    };
+    if (!await _writeBookingDoc(bookingId, fields)) {
       await _queueWrite('booking_update', bookingId, {'fields': fields});
     } else {
       await _syncBookedSlot(model);

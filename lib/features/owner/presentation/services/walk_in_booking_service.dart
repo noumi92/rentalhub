@@ -65,6 +65,7 @@ class WalkInBookingService {
     // could never post the counter cash to the right account.
     String? paymentMethod,
     String? depositMethod,
+    int? kmLimit,
   }) async {
     final ds = sl<BookingRemoteDataSource>();
     // Shop-id mismatch (2026-11-15, rulebook D12): the booking (and
@@ -107,6 +108,7 @@ class WalkInBookingService {
       totalAmount: rentAmount,
       advanceRequired: advanceRequired,
       tripType: tripType,
+      kmLimit: kmLimit,
       fixedRouteId: fixedRoute?.routeId,
       fixedRouteSummary: fixedRoute?.displayName,
       outCityMode: vehicle.outCityMode,
