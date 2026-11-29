@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:signature/signature.dart';
 
 import '../../../../../core/theme/card_decoration.dart';
+import '../../../../../core/widgets/fullscreen_signature_dialog.dart';
 import '../../../../../l10n/app_localizations.dart';
 
 /// Item 9 (O30): one signature slot on the agreement step — the
@@ -82,20 +83,43 @@ class HandoverWizardSignatureBlock extends StatelessWidget {
               ],
             ),
           ] else ...[
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Signature(
-                  controller: controller,
-                  backgroundColor: Colors.white,
-                ),
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final inlineSize = Size(constraints.maxWidth, 120);
+                return Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Signature(
+                            controller: controller,
+                            backgroundColor: Colors.white,
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: SignatureExpandButton(
+                            onPressed: () => showFullscreenSignatureDialog(
+                              context,
+                              title: title,
+                              controller: controller,
+                              inlineSize: inlineSize,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             Align(
               alignment: Alignment.centerRight,

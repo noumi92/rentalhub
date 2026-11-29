@@ -4,6 +4,7 @@ import '../../../../core/widgets/app_state_views.dart';
 import '../../../auth/presentation/utils/sign_out_confirm_dialog.dart';
 import '../../../auth/presentation/utils/sign_out_helper.dart';
 import 'profile_identity_card.dart';
+import 'profile_location_card.dart';
 import 'profile_menu_section.dart';
 import 'profile_sign_out_tile.dart';
 import 'profile_trust_section.dart';
@@ -73,6 +74,8 @@ class ProfileBody extends StatelessWidget {
             address: address,
             onEdit: onEdit,
           ),
+          const SizedBox(height: 16),
+          const ProfileLocationCard(),
           const SizedBox(height: 16),
           ProfileTrustSection(
             trustScore: trustScore,

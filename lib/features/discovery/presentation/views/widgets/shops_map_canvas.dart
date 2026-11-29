@@ -1,3 +1,5 @@
+import 'dart:math' show cos, pi, sin;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -44,6 +46,7 @@ class ShopsMapCanvas extends StatefulWidget {
     // CU-m11: the "nearby" radius, in km — the canvas draws the
     // matching circle around the user pin. Null = no circle.
     this.radiusKm,
+    this.selectedShopId,
   });
 
   /// Whole-Pakistan viewport: bounds roughly lat 23.5–37.5,
@@ -76,6 +79,7 @@ class ShopsMapCanvas extends StatefulWidget {
   /// CU-m11: the "nearby" radius in km, drawn as a circle around the
   /// user pin. Null draws no circle.
   final double? radiusKm;
+  final String? selectedShopId;
 
   @override
   State<ShopsMapCanvas> createState() => _ShopsMapCanvasState();
@@ -143,6 +147,9 @@ class _ShopsMapCanvasState extends State<ShopsMapCanvas> {
         initialZoom: widget.initialZoom,
         minZoom: 4.0,
         maxZoom: 18.0,
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+        ),
         onTap: (_, __) => widget.onMapTap?.call(),
       ),
       children: [
@@ -164,6 +171,7 @@ class _ShopsMapCanvasState extends State<ShopsMapCanvas> {
           ),
         MarkerLayer(
           markers: [
+            ..._buildShopMarkers(context, l10n, pinnable),
             if (userPoint != null)
               Marker(
                 point: userPoint,
@@ -222,93 +230,93 @@ class _ShopsMapCanvasState extends State<ShopsMapCanvas> {
                   ),
                 ),
               ),
-            ...pinnable.map((shop) {
-              final verified = isShopVerified(shop);
-              final pos = ll.LatLng(
-                shop.geoLocation.latitude,
-                shop.geoLocation.longitude,
-              );
-              return Marker(
-                point: pos,
-                width: 140,
-                height: 76,
-                alignment: Alignment.bottomCenter,
-                child: Semantics(
-                  button: true,
-                  label:
-                      '${l10n.mapShowShop(shop.shopName)}, ${verified ? l10n.verified : l10n.shops_unverified}${shop.hasRealDistance ? ', ${shop.distanceKm.toStringAsFixed(1)} km' : ''}',
-                  child: GestureDetector(
-                    onTap: () => widget.onShopSelected(shop),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.bottomCenter,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              // CU-M1: white small text on #F95700 /
-                              // #F59E0B fails AA — verified uses the
-                              // darker orangeFill (5.18:1), unverified
-                              // the dark amber (white on it ~6.8:1).
-                              color: verified
-                                  ? AppColors.orangeFill
-                                  : AppColors.warningOnContainer,
-                              borderRadius: BorderRadius.circular(10),
-                              boxShadow: [
-                                BoxShadow(
-                                  color:
-                                      Colors.black.withValues(alpha: 0.3),
-                                  blurRadius: 6,
-                                ),
-                              ],
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  shop.shopName,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(
-                                          fontWeight: FontWeight.w500,
-                                          color: Colors.white),
-                                ),
-                                Text(
-                                  verified
-                                      ? l10n.verified
-                                      : l10n.shops_unverified,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(color: Colors.white),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Icon(
-                            Icons.location_on_rounded,
-                            size: 28,
-                            color: verified
-                                ? AppColors.secondary
-                                : AppColors.warning,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
           ],
         ),
         const AppOsmAttribution(alignment: Alignment.topLeft),
       ],
     );
+  }
+
+  /// Separates co-located shops that share identical coordinates (within ~11m)
+  /// into a small radial cluster (~45m) so every shop icon stays visible and
+  /// tappable on the map, and renders clean icon-only markers (name & details
+  /// appear in the preview card when tapped).
+  List<Marker> _buildShopMarkers(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<ShopEntity> pinnable,
+  ) {
+    final groups = <String, List<ShopEntity>>{};
+    for (final s in pinnable) {
+      final key =
+          '${(s.geoLocation.latitude * 10000).round()}_${(s.geoLocation.longitude * 10000).round()}';
+      groups.putIfAbsent(key, () => []).add(s);
+    }
+
+    final markers = <Marker>[];
+    for (final group in groups.values) {
+      for (var i = 0; i < group.length; i++) {
+        final shop = group[i];
+        var lat = shop.geoLocation.latitude;
+        var lng = shop.geoLocation.longitude;
+        if (group.length > 1) {
+          final angle = (2 * pi * i) / group.length;
+          const offsetDeg = 0.00045;
+          lat += offsetDeg * sin(angle);
+          lng += offsetDeg * cos(angle);
+        }
+        final verified = isShopVerified(shop);
+        final selected = widget.selectedShopId == shop.shopId;
+        final pinColor = verified
+            ? AppColors.orangeFill
+            : AppColors.warningOnContainer;
+
+        markers.add(
+          Marker(
+            point: ll.LatLng(lat, lng),
+            width: selected ? 52 : 44,
+            height: selected ? 52 : 44,
+            alignment: Alignment.center,
+            child: Semantics(
+              button: true,
+              label:
+                  '${l10n.mapShowShop(shop.shopName)}, ${verified ? l10n.verified : l10n.shops_unverified}${shop.hasRealDistance ? ', ${shop.distanceKm.toStringAsFixed(1)} km' : ''}',
+              child: GestureDetector(
+                key: ValueKey('shop_pin_${shop.shopId}'),
+                onTap: () => widget.onShopSelected(shop),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: selected ? 46 : 38,
+                  height: selected ? 46 : 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? AppColors.primary : pinColor,
+                    border: Border.all(
+                      color: Colors.white,
+                      width: selected ? 3 : 2.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(
+                          alpha: selected ? 0.38 : 0.28,
+                        ),
+                        blurRadius: selected ? 10 : 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.directions_car_filled_rounded,
+                    size: selected ? 23 : 20,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+    return markers;
   }
 }

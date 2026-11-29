@@ -4,6 +4,7 @@ import 'package:signature/signature.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/theme/card_decoration.dart';
+import '../../../../../core/widgets/fullscreen_signature_dialog.dart';
 
 /// Phase B (E2): two real signature pads. The caller owns the
 /// controllers and exports the PNG bytes at handover time — the old
@@ -75,20 +76,43 @@ class DualSignaturePadWidget extends StatelessWidget {
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant)),
         const SizedBox(height: 6),
-        Container(
-          height: 120,
-          decoration: BoxDecoration(
-            color: AppColors.backgroundLight,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Theme.of(context).dividerColor),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Signature(
-              controller: controller,
-              backgroundColor: Colors.white,
-            ),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final inlineSize = Size(constraints.maxWidth, 120);
+            return Container(
+              height: 120,
+              decoration: BoxDecoration(
+                color: AppColors.backgroundLight,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Theme.of(context).dividerColor),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Signature(
+                        controller: controller,
+                        backgroundColor: Colors.white,
+                      ),
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: SignatureExpandButton(
+                        onPressed: () => showFullscreenSignatureDialog(
+                          context,
+                          title: title,
+                          controller: controller,
+                          inlineSize: inlineSize,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
         Align(
           alignment: Alignment.centerRight,

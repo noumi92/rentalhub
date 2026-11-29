@@ -49,6 +49,7 @@ class RouteNames {
   static const String customerAnnouncement = '/customer/announcement/:id';
   static const String customerSavedShops = '/customer/saved-shops';
   static const String customerNotifications = '/customer/notifications';
+  static const String customerFaqs = '/customer/faqs';
 
   // Owner Routes
   static const String ownerOnboarding = '/owner/onboarding';

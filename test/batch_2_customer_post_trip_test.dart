@@ -13,6 +13,7 @@ import 'package:rentalhub/features/customer/presentation/views/customer_reputati
 import 'package:rentalhub/features/customer/presentation/views/customer_saved_shops_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_settings_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_sos_view.dart';
+import 'package:rentalhub/features/customer/presentation/views/customer_faqs_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_support_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_wallet_view.dart';
 import 'package:rentalhub/core/auth/signed_in_user.dart';
@@ -189,39 +190,35 @@ supportedLocales: AppLocalizations.supportedLocales,
           findsOneWidget);
     });
 
-    testWidgets('CustomerSupportView: searches FAQs and triggers contact options', (tester) async {
-      bool filedDispute = false;
-
+    testWidgets('CustomerSupportView: shows focused ticket form; FAQs live on CustomerFaqsView', (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-localizationsDelegates: AppLocalizations.localizationsDelegates,
-supportedLocales: AppLocalizations.supportedLocales,
-          home: CustomerSupportView(
-            onFileDispute: () => filedDispute = true,
-          ),
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomerSupportView(),
         ),
       );
       await tester.pumpAndSettle();
 
       expect(find.text('Help & Support Center'), findsOneWidget);
-      // G1: the contact cards reach the customer's own showroom now —
-      // no invented RentalHub helpline number.
-      expect(find.text('Call your showroom'), findsOneWidget);
-      expect(find.text('WhatsApp your showroom'), findsOneWidget);
       expect(find.text('Message Support'), findsOneWidget);
-      expect(find.text('Frequently Asked Questions'), findsOneWidget);
+      // Showroom contact & FAQs were moved out of Support to Booking Detail & FAQs screen.
+      expect(find.text('Call your showroom'), findsNothing);
+      expect(find.text('Frequently Asked Questions'), findsNothing);
 
-      // Search FAQ — the ticket form adds a second TextField, so the
-      // search box is the first one in the tree.
+      // Dedicated FAQs screen supports live search.
+      await tester.pumpWidget(
+        const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: CustomerFaqsView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Frequently Asked Questions'), findsWidgets);
       await tester.enterText(find.byType(TextField).first, 'Security');
       await tester.pumpAndSettle();
-
       expect(find.text('When is my Security returned?'), findsOneWidget);
-
-      // Tap dispute banner
-      await tester.tap(find.text('File a Formal Complaint / Dispute'));
-      await tester.pumpAndSettle();
-      expect(filedDispute, isTrue);
     });
 
     testWidgets('CustomerDisputeView: toggles category and files dispute claim', (tester) async {
@@ -441,7 +438,9 @@ supportedLocales: AppLocalizations.supportedLocales,
       expect(find.text('Emergency SOS Assistance'), findsOneWidget);
       expect(find.text('SOS'), findsOneWidget);
       expect(find.text('Call Police Emergency 15'), findsOneWidget);
-      expect(find.text('Share Live Location via WhatsApp'), findsOneWidget);
+      expect(find.text('Call Rescue 1122'), findsOneWidget);
+      // Share Live Location moved to Booking Detail.
+      expect(find.text('Share Live Location via WhatsApp'), findsNothing);
 
       await tester.tap(find.text('SOS'));
       await tester.pumpAndSettle();

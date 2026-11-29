@@ -5,6 +5,8 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../../discovery/data/models/shop_model.dart';
 import '../../../discovery/domain/entities/shop_entity.dart';
+import '../../../discovery/presentation/views/widgets/shops_filter_logic.dart';
+import '../../../discovery/presentation/views/widgets/shops_tab_data.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../owner/presentation/widgets/owner_route_loaders.dart';
@@ -178,7 +180,21 @@ class ShopRouteLoader extends StatefulWidget {
     }
     final doc = await fs.collection('shops').doc(shopId).get();
     if (doc.exists && doc.data() != null) {
-      return ShopModel.fromMap(doc.data()!, id: doc.id);
+      final data = Map<String, dynamic>.from(doc.data()!)
+        ..remove('distance_km');
+      ShopEntity shop = ShopModel.fromMap(data, id: doc.id);
+      if (shop.hasRealLocation) {
+        final userPt = await ShopsTabData.resolveCustomerPoint();
+        if (userPt != null) {
+          shop = shop.withDistance(haversineKm(
+            userPt.latitude,
+            userPt.longitude,
+            shop.geoLocation.latitude,
+            shop.geoLocation.longitude,
+          ));
+        }
+      }
+      return shop;
     }
     return null;
   }

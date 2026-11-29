@@ -6,6 +6,7 @@ import 'package:signature/signature.dart';
 import '../../l10n/app_localizations.dart';
 import '../constants/app_colors.dart';
 import '../widgets/app_feedback.dart';
+import 'fullscreen_signature_dialog.dart';
 
 /// Reusable editable signature card for Customer KYC (walk-in & online),
 /// Owner KYC/Shop Settings, and Guarantor personal data.
@@ -168,19 +169,42 @@ class _ProfileSignatureCardState extends State<ProfileSignatureCard> {
               child: Image.memory(_savedPng!, fit: BoxFit.contain),
             )
           else if (showPad) ...[
-            Container(
-              height: 120,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Theme.of(context).dividerColor),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Signature(
-                controller: _controller,
-                backgroundColor: Colors.white,
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final inlineSize = Size(constraints.maxWidth, 120);
+                return Container(
+                  height: 120,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Signature(
+                          controller: _controller,
+                          backgroundColor: Colors.white,
+                        ),
+                      ),
+                      Positioned(
+                        top: 6,
+                        right: 6,
+                        child: SignatureExpandButton(
+                          onPressed: () => showFullscreenSignatureDialog(
+                            context,
+                            title: widget.title,
+                            controller: _controller,
+                            inlineSize: inlineSize,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 8),
             SizedBox(

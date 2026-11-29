@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart' as ll;
 
@@ -104,10 +106,19 @@ class ShopsTabData {
   static bool isKnownCity(String city) => kShopsMajorCities.any(
       (c) => (c['name'] as String).toLowerCase() == city.toLowerCase());
 
-  /// Resolves the online customer's live GPS point when permission is
-  /// granted, falling back to their saved [CustomerLocationStore] point.
-  /// Returns null when neither is available so shop cards hide distance.
+  /// Resolves the online customer's location for distance calculation:
+  /// 1) Saved local [CustomerLocationStore] (from Profile / Location Picker)
+  /// 2) Live GPS when permission is granted
+  /// 3) Saved `users/{uid}` `latitude`/`longitude` in Firestore.
+  /// Returns null when none is available so shop cards hide distance.
   static Future<ll.LatLng?> resolveCustomerPoint() async {
+    try {
+      final stored = await CustomerLocationStore().load();
+      if (stored != null &&
+          (stored.latitude != 0 || stored.longitude != 0)) {
+        return ll.LatLng(stored.latitude, stored.longitude);
+      }
+    } catch (_) {}
     try {
       if (await locationAvailable()) {
         final pos = await Geolocator.getCurrentPosition()
@@ -116,10 +127,18 @@ class ShopsTabData {
       }
     } catch (_) {}
     try {
-      final stored = await CustomerLocationStore().load();
-      if (stored != null &&
-          (stored.latitude != 0 || stored.longitude != 0)) {
-        return ll.LatLng(stored.latitude, stored.longitude);
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        final snap = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
+        final data = snap.data();
+        final lat = (data?['latitude'] as num?)?.toDouble();
+        final lng = (data?['longitude'] as num?)?.toDouble();
+        if (lat != null && lng != null && (lat != 0 || lng != 0)) {
+          return ll.LatLng(lat, lng);
+        }
       }
     } catch (_) {}
     return null;

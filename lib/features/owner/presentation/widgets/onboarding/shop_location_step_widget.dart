@@ -139,6 +139,9 @@ class ShopLocationStepWidget extends StatelessWidget {
                   options: MapOptions(
                     initialCenter: shopPin,
                     initialZoom: 14.0,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                    ),
                     onTap: (tapPosition, point) {
                       onPinChanged(point);
                     },
@@ -299,6 +302,10 @@ class ShopLocationStepWidget extends StatelessWidget {
                         options: MapOptions(
                           initialCenter: pin,
                           initialZoom: 15.0,
+                          interactionOptions: const InteractionOptions(
+                            flags:
+                                InteractiveFlag.all & ~InteractiveFlag.rotate,
+                          ),
                           onTap: (_, point) {
                             setDialogState(() => pin = point);
                             onPinChanged(point);

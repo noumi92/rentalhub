@@ -32,6 +32,7 @@ import '../../features/customer/presentation/views/customer_rate_trip_view.dart'
 import '../../features/customer/presentation/views/customer_reputation_view.dart';
 import '../../features/customer/presentation/views/customer_saved_shops_view.dart';
 import '../../features/customer/presentation/views/customer_settings_view.dart';
+import '../../features/customer/presentation/views/customer_faqs_view.dart';
 import '../../features/customer/presentation/views/customer_sos_view.dart';
 import '../../features/customer/presentation/views/customer_support_view.dart';
 import '../../features/customer/presentation/views/customer_wallet_view.dart';
@@ -717,9 +718,15 @@ class AppRouter {
       GoRoute(
         path: RouteNames.customerSupport,
         builder: (context, state) => CustomerSupportView(
+          onBack: () => context.pop(),
           onFileDispute: () => context.push(RouteNames.customerDisputes),
           onOpenSos: () => context.push(RouteNames.customerSos),
         ),
+      ),
+      GoRoute(
+        path: RouteNames.customerFaqs,
+        builder: (context, state) =>
+            CustomerFaqsView(onBack: () => context.pop()),
       ),
       GoRoute(
         path: RouteNames.customerNotifications,

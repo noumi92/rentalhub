@@ -106,7 +106,7 @@ void main() {
 
   List<Marker> shopMarkers(WidgetTester tester) {
     final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
-    return layer.markers.where((m) => m.width == 140).toList();
+    return layer.markers.where((m) => m.width != 48).toList();
   }
 
   /// Tap a verification chip (scoped: the same words also appear on
@@ -274,10 +274,7 @@ void main() {
       // preview's View Fleet button opens the shop page. Tap the
       // Karachi pin (not the auto-selected Lahore one) so the test
       // proves the tap switched the preview: opened must be 'khi'.
-      await tester.tap(find.descendant(
-        of: find.byType(MarkerLayer),
-        matching: find.text('Karachi Rentals'),
-      ));
+      await tester.tap(find.byKey(const ValueKey('shop_pin_khi')));
       await tester.pump();
       await tester.tap(find.text('View Fleet'));
       await tester.pump();
@@ -382,9 +379,9 @@ void main() {
       final filters = ShopsFilterState()
         ..userPoint = const ll.LatLng(31.5204, 74.3587);
       await pumpMap(tester, filters: filters);
-      // Nearest to Lahore on load: the preview shows Lahore Motors.
-      expect(find.text('Lahore Motors'), findsWidgets);
+      // Nearest to Lahore on load: first shop marker is Lahore.
       final before = shopMarkers(tester).map((m) => m.point).toList();
+      expect(before.first.latitude, closeTo(31.5204, 0.01));
 
       // Drag the user pin west + south, towards Karachi.
       final pinCenter =
@@ -395,11 +392,9 @@ void main() {
 
       expect(filters.userPoint!.longitude, lessThan(70));
       expect(filters.userPoint!.latitude, lessThan(28));
-      // Re-sorted: Karachi is now nearest, its preview shows.
-      expect(find.text('Karachi Rentals'), findsWidgets);
-      // Shop pins never moved (same set of points; their order in
-      // the layer follows the distance sort, so compare as a set).
+      // Re-sorted: Karachi is now nearest; shop pins never moved.
       final after = shopMarkers(tester).map((m) => m.point).toList();
+      expect(after.first.latitude, closeTo(24.8607, 0.01));
       expect(after.toSet(), before.toSet());
       expect(after.length, before.length);
     });
@@ -651,15 +646,22 @@ void main() {
   });
 
   group('Floating radius control', () {
-    testWidgets('chip + 1/2/3/5 km menu, selection drives the canvas',
+    testWidgets('chip + All/50/100 km menu, selection drives the canvas',
         (tester) async {
       await pumpMap(tester);
       expect(find.byType(FloatingRadiusControl), findsOneWidget);
-      expect(find.text('Radius: 3 km'), findsOneWidget);
-      await tester.tap(find.text('Radius: 3 km'));
+      // Default is All (no circle drawn).
+      expect(find.text('Radius: All'), findsOneWidget);
+      final initialCanvas =
+          tester.widget<ShopsMapCanvas>(find.byType(ShopsMapCanvas));
+      expect(initialCanvas.radiusKm, isNull);
+
+      await tester.tap(find.text('Radius: All'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('5 km'), findsOneWidget);
+      expect(find.text('50 km'), findsOneWidget);
+      expect(find.text('100 km'), findsOneWidget);
       await tester.tap(find.text('5 km'));
       await tester.pump();
       expect(find.text('Radius: 5 km'), findsOneWidget);

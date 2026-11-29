@@ -127,12 +127,11 @@ class _CustomerShopsViewState extends State<CustomerShopsView> {
 
   Future<void> _checkLocation() async {
     final available = await ShopsTabData.locationAvailable();
-    final point = await ShopsTabData.resolveCustomerPoint();
     if (!mounted) return;
-    setState(() {
-      _locationAvailable = available;
-      _customerPoint = point;
-    });
+    setState(() => _locationAvailable = available);
+    final point = await ShopsTabData.resolveCustomerPoint();
+    if (!mounted || point == null) return;
+    setState(() => _customerPoint = point);
   }
 
   void _selectCity(Map<String, dynamic> city) {

@@ -150,6 +150,10 @@ class _CustomerLocationPromptViewState
                             initialZoom: 13.5,
                             minZoom: 4.0,
                             maxZoom: 18.0,
+                            interactionOptions: const InteractionOptions(
+                              flags:
+                                  InteractiveFlag.all & ~InteractiveFlag.rotate,
+                            ),
                             onPositionChanged: (camera, hasGesture) {
                               if (!hasGesture) return;
                               final nearest = ShopsTabData.nearestKnownCity(

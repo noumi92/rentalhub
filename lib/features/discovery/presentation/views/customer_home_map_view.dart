@@ -143,7 +143,7 @@ class _CustomerHomeMapViewState extends State<CustomerHomeMapView> {
       _radiusKm = km;
       _radiusFilterActive = true;
     });
-    final zoom = km <= 2 ? 14.0 : (km <= 5 ? 12.5 : (km <= 10 ? 11.5 : 10.5));
+    final zoom = km <= 2 ? 14.0 : (km <= 5 ? 12.5 : (km <= 10 ? 11.5 : (km <= 25 ? 10.5 : (km <= 50 ? 9.2 : 8.2))));
     try {
       _mapController.move(_userPoint, zoom);
     } catch (_) {}
@@ -210,7 +210,8 @@ class _CustomerHomeMapViewState extends State<CustomerHomeMapView> {
                               userPoint: _userPoint,
                               onUserPointChanged: _filters.setUserPoint,
                               onUserPointChangeEnd: (pt) => persistCustomerPoint(pt, city: _filters.city),
-                              radiusKm: _radiusKm,
+                              radiusKm: _radiusFilterActive ? _radiusKm : null,
+                              selectedShopId: _selectedShop?.shopId,
                             ),
                             if (_loading) const AppLoadingState(),
                             Positioned(

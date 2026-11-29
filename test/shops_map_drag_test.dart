@@ -30,7 +30,7 @@ void main() {
 
   List<Marker> shopMarkers(WidgetTester tester) {
     final layer = tester.widget<MarkerLayer>(find.byType(MarkerLayer));
-    return layer.markers.where((m) => m.width == 140).toList();
+    return layer.markers.where((m) => m.width != 48).toList();
   }
 
   testWidgets('dragging the user pin moves it; shop pins do not move',
@@ -98,8 +98,10 @@ void main() {
     expect(after, before);
   });
 
-  testWidgets('pins carry Verified/Unverified text', (tester) async {
+  testWidgets('pins show icon only (no name text) and open card on tap',
+      (tester) async {
     final controller = MapController();
+    ShopEntity? tapped;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -116,7 +118,7 @@ void main() {
                     verified: false),
               ],
               isOnline: true,
-              onShopSelected: (_) {},
+              onShopSelected: (s) => tapped = s,
               userPoint: const ll.LatLng(30.5, 68.25),
             ),
           ),
@@ -125,8 +127,12 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Verified'), findsOneWidget);
-    expect(find.text('Unverified'), findsOneWidget);
+    expect(find.text('Lahore Motors'), findsNothing);
+    expect(find.text('Karachi Rentals'), findsNothing);
+    expect(find.byIcon(Icons.directions_car_filled_rounded), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey('shop_pin_lhr')));
+    await tester.pump();
+    expect(tapped?.shopId, 'lhr');
   });
 
   testWidgets('offline shows the honest note, no map', (tester) async {

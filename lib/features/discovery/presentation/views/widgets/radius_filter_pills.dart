@@ -58,11 +58,25 @@ class FloatingRadiusControl extends StatelessWidget {
     this.onClearRadius,
   });
 
-  static const List<double> _radii = [1.0, 2.0, 3.0, 5.0, 10.0, 25.0];
+  static const List<double> _radii = [
+    1.0,
+    2.0,
+    3.0,
+    5.0,
+    10.0,
+    25.0,
+    50.0,
+    100.0,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final showAllLabel = onClearRadius != null && !filterActive;
+    final chipLabel = showAllLabel
+        ? '${l10n.shops_radiusChip('').replaceAll('km', '').trim()} ${l10n.filterAll}'
+            .trim()
+        : l10n.shops_radiusChip(selectedRadiusKm.toInt().toString());
     return Material(
       elevation: 4,
       color: Theme.of(context).colorScheme.surface,
@@ -72,8 +86,7 @@ class FloatingRadiusControl extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: PopupMenuButton<double>(
-        tooltip: l10n.shops_radiusChip(
-            selectedRadiusKm.toInt().toString()),
+        tooltip: chipLabel,
         onSelected: (value) {
           if (value <= 0) {
             onClearRadius?.call();
@@ -127,8 +140,7 @@ class FloatingRadiusControl extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                l10n.shops_radiusChip(
-                    selectedRadiusKm.toInt().toString()),
+                chipLabel,
                 style: Theme.of(context)
                     .textTheme
                     .labelMedium

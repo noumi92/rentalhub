@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../widgets/booking_contact_share_card.dart';
 import '../widgets/booking_detail_actions.dart';
 import '../widgets/booking_detail_summary.dart';
 import '../widgets/booking_ticket_card.dart';
@@ -111,6 +112,8 @@ class CustomerBookingDetailView extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     BookingDetailSummary(booking: b),
+                    const SizedBox(height: 14),
+                    BookingContactShareCard(booking: b),
                     if (b.status == 'rejected' &&
                         (b.rejectionReason ?? '').isNotEmpty) ...[
                       const SizedBox(height: 14),

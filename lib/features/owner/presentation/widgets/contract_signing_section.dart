@@ -6,6 +6,7 @@ import '../../../../l10n/app_localizations.dart';
 
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/debounced_button.dart';
+import '../../../../core/widgets/fullscreen_signature_dialog.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
@@ -279,20 +280,43 @@ class _ContractSigningSectionState extends State<ContractSigningSection> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 6),
-            Container(
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Signature(
-                  controller: _guarantorSig,
-                  backgroundColor: Colors.white,
-                ),
-              ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final inlineSize = Size(constraints.maxWidth, 120);
+                return Container(
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Theme.of(context).dividerColor),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Signature(
+                            controller: _guarantorSig,
+                            backgroundColor: Colors.white,
+                          ),
+                        ),
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: SignatureExpandButton(
+                            onPressed: () => showFullscreenSignatureDialog(
+                              context,
+                              title: l10n.contractGuarantorTitle,
+                              controller: _guarantorSig,
+                              inlineSize: inlineSize,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
             Align(
               alignment: Alignment.centerRight,

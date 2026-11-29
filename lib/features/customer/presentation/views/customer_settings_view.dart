@@ -13,6 +13,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../data/datasources/customer_remote_data_source.dart';
 import '../../domain/entities/customer_entity.dart';
 import '../../../settings/presentation/widgets/delete_account_section.dart';
+import '../widgets/customer_settings_support_section.dart';
 import '../widgets/profile_sign_out_tile.dart';
 import '../widgets/settings_section_card.dart';
 
@@ -213,6 +214,8 @@ class _CustomerSettingsViewState extends State<CustomerSettingsView> {
                             ],
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        const CustomerSettingsSupportSection(),
                         const SizedBox(height: 16),
                         SettingsSectionCard(
                           title: l10n.appVersion,

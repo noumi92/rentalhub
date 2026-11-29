@@ -71,33 +71,22 @@ class _ShopDetailViewState extends State<ShopDetailView> {
 
   Future<void> _toggleSaved() async {
     final l10n = AppLocalizations.of(context)!;
-    final customer = _customer;
+    var customer = _customer;
     if (customer == null) {
-      AppFeedback.showInfo(context, l10n.shopSaveSignIn);
-      return;
+      User? fbUser;
+      try { fbUser = FirebaseAuth.instance.currentUser; } catch (_) {}
+      if (fbUser == null) { AppFeedback.showInfo(context, l10n.shopSaveSignIn); return; }
+      customer = CustomerEntity(customerId: fbUser.uid, shopId: '', name: (fbUser.displayName ?? '').trim().isNotEmpty ? fbUser.displayName!.trim() : (fbUser.email?.split('@').first ?? 'Customer'), phone: fbUser.phoneNumber ?? '', createdAt: DateTime.now());
     }
     final ids = List<String>.from(customer.savedShopIds);
     final nowSaved = !ids.contains(widget.shop.shopId);
-    if (nowSaved) {
-      ids.add(widget.shop.shopId);
-    } else {
-      ids.remove(widget.shop.shopId);
-    }
+    nowSaved ? ids.add(widget.shop.shopId) : ids.remove(widget.shop.shopId);
     final updated = customer.copyWith(savedShopIds: ids);
-    setState(() {
-      _customer = updated;
-      _saved = nowSaved;
-    });
+    setState(() { _customer = updated; _saved = nowSaved; });
     try {
       await sl<CustomerRemoteDataSource>().upsertCustomer(updated);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _customer = customer;
-          _saved = !nowSaved;
-        });
-        AppFeedback.showError(context, l10n.shopSaveError);
-      }
+      if (mounted) { setState(() { _customer = customer; _saved = !nowSaved; }); AppFeedback.showError(context, l10n.shopSaveError); }
     }
   }
 
