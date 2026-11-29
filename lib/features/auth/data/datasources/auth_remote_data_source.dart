@@ -50,8 +50,11 @@ class AuthRemoteDataSource {
   // sign-in call. It is a PUBLIC client ID (not a secret — it ships
   // in every OAuth redirect), but it is environment config, so it
   // lives here as one named constant instead of a string literal.
+  // Firebase project rentalhub-pk (2026-11-29 migration): the web
+  // client ID below must match the current project's google-services
+  // client_type 3 entry, or sign-in fails with ApiException: 10.
   static const String googleServerClientId =
-      '139498327816-k5sjvum2hpuo30oiooh7u6ap8nsu71m7.apps.googleusercontent.com';
+      '1060084252462-hi4pkigvh9uvfvkiquqlrmmr07aapigo.apps.googleusercontent.com';
 
   GoogleSignIn? _sharedGoogleSignIn;
 
