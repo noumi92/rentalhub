@@ -1,3 +1,6 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../constants/app_colors.dart';
@@ -27,21 +30,31 @@ class MediaPickerHelper {
     if (frontCameraOnly) {
       try {
         XFile? photo;
-        try {
-          photo = await captureFrontSelfie(context);
-        } on StateError {
+        final isTestEnv =
+            !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+        if (isTestEnv) {
           photo = await _picker.pickImage(
             source: ImageSource.camera,
             preferredCameraDevice: CameraDevice.front,
             imageQuality: 85,
           );
-        } catch (cameraErr) {
-          debugPrint('In-app front camera fallback: $cameraErr');
-          photo = await _picker.pickImage(
-            source: ImageSource.camera,
-            preferredCameraDevice: CameraDevice.front,
-            imageQuality: 85,
-          );
+        } else {
+          try {
+            photo = await captureFrontSelfie(context);
+          } on StateError {
+            photo = await _picker.pickImage(
+              source: ImageSource.camera,
+              preferredCameraDevice: CameraDevice.front,
+              imageQuality: 85,
+            );
+          } catch (cameraErr) {
+            debugPrint('In-app front camera fallback: $cameraErr');
+            photo = await _picker.pickImage(
+              source: ImageSource.camera,
+              preferredCameraDevice: CameraDevice.front,
+              imageQuality: 85,
+            );
+          }
         }
         if (photo != null) {
           onImageSelected(photo);

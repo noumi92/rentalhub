@@ -321,7 +321,7 @@ supportedLocales: AppLocalizations.supportedLocales,
       expect(find.text('Rs. 1,500'), findsOneWidget);
       expect(find.text('Transaction Reference / TID'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField), 'JAZZ-902189');
+      await tester.enterText(find.byType(TextField).last, 'JAZZ-902189');
       await tester.pumpAndSettle();
 
       expect(find.text('JAZZ-902189'), findsOneWidget);

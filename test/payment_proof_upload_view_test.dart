@@ -171,11 +171,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('From Gallery'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('From Gallery'));
     await tester.pumpAndSettle();
     expect(find.text('Screenshot Ready'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'JAZZ-902189');
+    await tester.enterText(find.byType(TextField).last, 'JAZZ-902189');
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(DebouncedButton));

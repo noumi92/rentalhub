@@ -18,9 +18,7 @@ class PackagePricing {
     int? driverRatePerDayPkr,
   }) {
     if (!isWithDriver || vehicle == null) return 0;
-    final fromSettings = driverRatePerDayPkr ?? 0;
-    final vehicleSurcharge = vehicle.withDriverSurchargePkr ?? 0;
-    final perDay = fromSettings > 0 ? fromSettings : vehicleSurcharge;
+    final perDay = driverRatePerDayPkr ?? 0;
     if (perDay <= 0) return 0;
     if (tier.hours >= 24) return perDay * (tier.hours ~/ 24);
     return (perDay * tier.hours / 24).round();
