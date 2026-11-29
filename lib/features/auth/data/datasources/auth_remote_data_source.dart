@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as fb;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import '../../../../core/data/queued_upload.dart';
 import '../../../../core/error/exceptions.dart';
 import '../../../../core/network/cpanel_storage_client.dart';
 import '../../../../core/network/firestore_service.dart';
+import '../../../../core/platform/app_platform.dart';
 import '../models/user_model.dart';
 import '../../../notifications/data/services/push_token_service.dart';
 
@@ -30,6 +32,10 @@ class AuthRemoteDataSource {
   /// failed profile-photo upload is queued instead of filed as a
   /// made-up URL.
   final OfflineSyncQueue? syncQueue;
+  final FirebaseFirestore? firestore;
+
+  static const String adminMobileBlockedMessage =
+      'Admin accounts can only sign in on the Admin Web Panel.';
 
   static const String _isLoggedInKey = 'rentalhub_is_logged_in';
   static const String _onboardingCompletedKey = 'rentalhub_onboarding_completed';
@@ -222,7 +228,52 @@ class AuthRemoteDataSource {
     this.storageClient,
     this.syncQueue,
     this.googleSignIn,
+    this.firestore,
   });
+
+  /// Returns true when the `users/{uid}` document belongs to an admin account
+  /// (`role` is `'admin'`/`'super_admin'` or `admin_role` is non-empty).
+  Future<bool> _isAdminAccount(String uid, UserModel? existingUser) async {
+    final modelRole = existingUser?.role?.trim().toLowerCase();
+    if (modelRole == 'admin' || modelRole == 'super_admin') return true;
+    try {
+      final fs = firestore ?? FirebaseFirestore.instance;
+      final snap = await fs.collection('users').doc(uid).get();
+      final data = snap.data();
+      if (data == null) return false;
+      final rawAdminRole = (data['admin_role'] as String?)?.trim() ?? '';
+      if (rawAdminRole.isNotEmpty) return true;
+      final rawRole = (data['role'] as String?)?.trim().toLowerCase() ?? '';
+      return rawRole == 'admin' || rawRole == 'super_admin';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Blocks admin accounts from signing into the mobile app before any local
+  /// prefs or Firestore user fields are written.
+  Future<void> _rejectAdminOnMobile(
+    String uid,
+    UserModel? existingUser, {
+    bool fromGoogle = false,
+  }) async {
+    if (AppPlatform.isWeb) return;
+    if (!await _isAdminAccount(uid, existingUser)) return;
+    try {
+      if (auth != null) {
+        await auth!.signOut();
+      } else {
+        await fb.FirebaseAuth.instance.signOut();
+      }
+    } catch (_) {}
+    if (fromGoogle) {
+      try {
+        await _googleSignInInstance.signOut();
+        await _googleSignInInstance.disconnect();
+      } catch (_) {}
+    }
+    throw const ServerException(message: adminMobileBlockedMessage);
+  }
 
   Future<UserModel> signInWithGoogle() async {
     // Audit SH-C1 (Critical): this method used to start from hardcoded
@@ -300,6 +351,10 @@ class AuthRemoteDataSource {
       throw ServerException(message: 'Google Sign-In failed: $e');
     }
 
+    final existingUser =
+        firestoreService != null ? await firestoreService!.getUser(uid) : null;
+    await _rejectAdminOnMobile(uid, existingUser, fromGoogle: true);
+
     await prefs.setString(_emailKey, email);
     await prefs.setString(_uidKey, uid);
     if (fullName.isNotEmpty && (prefs.getString(_fullNameKey) == null || prefs.getString(_fullNameKey)!.isEmpty)) {
@@ -307,7 +362,6 @@ class AuthRemoteDataSource {
     }
     await prefs.setBool(_isLoggedInKey, true);
 
-    final existingUser = firestoreService != null ? await firestoreService!.getUser(uid) : null;
     // Phone-test #2: restore the Firestore role/profile into the
     // local cache BEFORE the destination is resolved, so a returning
     // user on a fresh device goes to their dashboard, not the role
@@ -405,11 +459,14 @@ class AuthRemoteDataSource {
       throw ServerException(message: 'Authentication error: $e');
     }
 
+    final existingUser =
+        firestoreService != null ? await firestoreService!.getUser(uid) : null;
+    await _rejectAdminOnMobile(uid, existingUser);
+
     await prefs.setString(_emailKey, trimmedEmail);
     await prefs.setString(_uidKey, uid);
     await prefs.setBool(_isLoggedInKey, true);
 
-    final existingUser = firestoreService != null ? await firestoreService!.getUser(uid) : null;
     // Phone-test #2: restore the Firestore role/profile into the
     // local cache BEFORE the destination is resolved (see Google
     // sign-in above).

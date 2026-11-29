@@ -77,6 +77,9 @@ class AuthRouteGuard {
       return isLoggedIn ? RouteNames.adminDashboard : RouteNames.adminLogin;
     }
     if (!isLoggedIn) return RouteNames.auth;
+    if (lockedRole == 'admin' || lockedRole == 'super_admin') {
+      return RouteNames.auth;
+    }
     if (isOnboardingCompleted) {
       return resolveDashboardRoute();
     }
