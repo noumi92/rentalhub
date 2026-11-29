@@ -532,10 +532,11 @@ jobs:
           flutter build apk --release --target-platform android-arm,android-arm64
           flutter build appbundle --release
 
-      - name: Prepare Production Release APK Files
+      - name: Prepare Production Release APK & AAB Files
         run: |
           mkdir -p apk-release-dist
           cp build/app/outputs/flutter-apk/app-release.apk apk-release-dist/app-release.apk
+          cp build/app/outputs/bundle/release/app-release.aab apk-release-dist/app-release.aab
           version=$(grep '^version:' pubspec.yaml | sed 's/version: //;s/ //g')
           version_name=${version%%+*}
           version_code=${version##*+}
@@ -548,11 +549,12 @@ jobs:
             "build": ${{ github.run_number }},
             "commit": "${{ github.sha }}",
             "apk": "app-release.apk",
+            "aab": "app-release.aab",
             "updatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
 
-      - name: Upload Signed Release APK to Hostinger (/apk/release/)
+      - name: Upload Signed Release APK & AAB to Hostinger (/apk/release/)
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.CPANEL_FTP_SERVER }}
@@ -565,10 +567,3 @@ jobs:
           timeout: 60000
           security: 'loose'
           dangerous-clean-slate: false
-
-      - name: Upload Play Store AAB Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: rentalhub-play-store-aab
-          path: build/app/outputs/bundle/release/app-release.aab
-          retention-days: 30
