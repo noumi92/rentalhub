@@ -144,15 +144,12 @@ void main() {
       await tester.pumpWidget(const MaterialApp(
           home: AdminTeamView(adminRole: 'super_admin')));
       await tester.pumpAndSettle();
+      expect(find.text('Total Admins'), findsOneWidget);
       expect(find.text('Team members'), findsOneWidget);
-      // Phase 2 (2.5): invites and the invite form live on the
-      // Invites tab now.
-      await tester.tap(find.text('Invites'));
-      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('admin_create_member_btn')),
+          findsOneWidget);
       expect(find.text('Pending invites'), findsOneWidget);
-      expect(find.text('Invite an admin'), findsOneWidget);
       expect(find.text('team-view-test@rentalhub.pk'), findsOneWidget);
-      expect(find.text('Save invite'), findsOneWidget);
     });
 
     testWidgets('team view hides management for non-super admins',
