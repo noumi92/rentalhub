@@ -3,22 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RentalHub Pakistan — Verified Car Rental Marketplace &amp; Showroom Fleet Management</title>
-  <meta name="description" content="Rent verified cars across Pakistan with transparent rates, digital agreements, and showroom fleet management. Download the RentalHub Android app." />
-  <link rel="icon" type="image/png" href="favicon.png" />
+  <title>RentalHub Pakistan — Verified Car Rental Marketplace &amp; Showroom Operating System</title>
+  <meta name="description" content="Rent verified cars across Pakistan with live GPS distance, transparent self-drive & chauffeur rates, digital A4 agreements, and complete showroom fleet management." />
+  <link rel="icon" type="image/png" href="landing_assets/app_logo.png" />
   <style>
     :root {
       --navy: #0F1336;
       --navy-mid: #1B1E5C;
       --orange: #F95700;
       --orange-dark: #D94B00;
+      --orange-soft: #FFF1EA;
       --bg: #F8FAFC;
       --card: #FFFFFF;
       --text: #0F172A;
       --muted: #475569;
       --border: #E2E8F0;
-      --success-bg: #DCFCE7;
-      --success-fg: #166534;
+      --green-soft: #ECFDF5;
+      --green-fg: #047857;
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -28,22 +29,24 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.6;
+      overflow-x: hidden;
     }
     a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; display: block; }
 
     /* Navbar */
     .nav {
       position: sticky;
       top: 0;
-      z-index: 50;
+      z-index: 60;
       background: rgba(15, 19, 54, 0.96);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .nav-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -59,16 +62,12 @@
       color: #fff;
       letter-spacing: -0.02em;
     }
-    .brand-badge {
-      width: 34px;
-      height: 34px;
+    .brand img {
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
-      background: var(--orange);
-      display: grid;
-      place-items: center;
-      font-weight: 900;
-      font-size: 1rem;
-      color: #fff;
+      object-fit: cover;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
     }
     .brand span { color: var(--orange); }
     .nav-links {
@@ -79,26 +78,33 @@
     }
     .nav-links a {
       color: rgba(255, 255, 255, 0.82);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 500;
       transition: color 0.15s;
     }
     .nav-links a:hover { color: #fff; }
     .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    /* Buttons */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       padding: 10px 18px;
-      border-radius: 10px;
+      border-radius: 11px;
       font-weight: 600;
       font-size: 0.92rem;
-      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s, box-shadow 0.15s;
       cursor: pointer;
     }
     .btn:active { transform: translateY(1px); }
-    .btn-primary { background: var(--orange); color: #fff; border: 1px solid var(--orange); }
+    .btn-primary {
+      background: var(--orange);
+      color: #fff;
+      border: 1px solid var(--orange);
+      box-shadow: 0 8px 20px rgba(249, 87, 0, 0.28);
+    }
     .btn-primary:hover { background: var(--orange-dark); border-color: var(--orange-dark); }
     .btn-ghost {
       background: rgba(255, 255, 255, 0.08);
@@ -111,19 +117,40 @@
       color: var(--navy);
       border: 1px solid var(--border);
     }
-    .btn-outline:hover { border-color: var(--navy); }
+    .btn-outline:hover { border-color: var(--navy); box-shadow: 0 4px 12px rgba(15, 19, 54, 0.08); }
+
+    /* Google Play Badge Button */
+    .gplay-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      background: #000;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 12px;
+      padding: 9px 18px 9px 14px;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+    .gplay-btn:hover { background: #141414; border-color: rgba(255, 255, 255, 0.55); transform: translateY(-1px); }
+    .gplay-btn svg { width: 26px; height: 26px; flex-shrink: 0; }
+    .gplay-text { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+    .gplay-small { font-size: 0.66rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+    .gplay-big { font-size: 1.06rem; font-weight: 700; letter-spacing: -0.01em; }
 
     /* Hero */
     .hero {
-      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 65%, #231942 100%);
+      position: relative;
+      background: radial-gradient(circle at 82% 24%, rgba(249, 87, 0, 0.22), transparent 44%),
+                  linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 62%, #1E1640 100%);
       color: #fff;
-      padding: 72px 20px 84px;
+      padding: 64px 20px 84px;
     }
     .hero-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
+      grid-template-columns: 1.05fr 0.95fr;
       gap: 44px;
       align-items: center;
     }
@@ -136,104 +163,291 @@
       color: #FFD5BF;
       padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-weight: 600;
       margin-bottom: 18px;
     }
     .hero h1 {
       margin: 0 0 16px;
-      font-size: clamp(2rem, 4.2vw, 3.1rem);
-      line-height: 1.15;
+      font-size: clamp(2.1rem, 4.4vw, 3.3rem);
+      line-height: 1.12;
       letter-spacing: -0.03em;
     }
     .hero h1 span { color: var(--orange); }
     .hero p.lead {
       margin: 0 0 28px;
-      color: rgba(255, 255, 255, 0.82);
+      color: rgba(255, 255, 255, 0.84);
       font-size: 1.06rem;
       max-width: 560px;
     }
     .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    .hero-cta .btn { padding: 13px 22px; font-size: 0.98rem; }
     .apk-meta {
       margin-top: 14px;
       font-size: 0.84rem;
-      color: rgba(255, 255, 255, 0.68);
+      color: rgba(255, 255, 255, 0.72);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
-    .hero-card {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      padding: 26px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    .hero-visual {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+      background: #0B0E2A;
     }
-    .hero-card h3 { margin: 0 0 14px; font-size: 1.05rem; color: #fff; }
-    .stat-grid {
+    .hero-visual img { width: 100%; height: auto; display: block; }
+    .floating-tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      background: rgba(15, 19, 54, 0.9);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .floating-tags span {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #E2E8F0;
+      background: rgba(255, 255, 255, 0.09);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    /* Trust / Infographic KPI Strip */
+    .kpi-strip {
+      max-width: 1180px;
+      margin: -34px auto 0;
+      padding: 0 20px;
+      position: relative;
+      z-index: 10;
+    }
+    .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
     }
-    .stat-box {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 14px;
-      padding: 14px;
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 10px 30px rgba(15, 19, 54, 0.08);
     }
-    .stat-box strong { display: block; font-size: 1.15rem; color: #fff; }
-    .stat-box span { font-size: 0.82rem; color: rgba(255, 255, 255, 0.72); }
+    .kpi-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--orange-soft);
+      color: var(--orange);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .kpi-icon.navy { background: #EEF0FF; color: var(--navy); }
+    .kpi-icon.green { background: var(--green-soft); color: var(--green-fg); }
+    .kpi-card strong { display: block; font-size: 1.04rem; color: var(--navy); line-height: 1.25; }
+    .kpi-card span { font-size: 0.82rem; color: var(--muted); }
 
     /* Sections */
-    .section { max-width: 1120px; margin: 0 auto; padding: 68px 20px; }
-    .section-head { text-align: center; max-width: 680px; margin: 0 auto 42px; }
-    .section-head .eyebrow {
+    .section { max-width: 1180px; margin: 0 auto; padding: 72px 20px; }
+    .section-head { text-align: center; max-width: 720px; margin: 0 auto 44px; }
+    .eyebrow {
+      display: inline-block;
       color: var(--orange);
       font-weight: 700;
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
+      background: var(--orange-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
     }
     .section-head h2 {
-      margin: 8px 0 10px;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      margin: 0 0 10px;
+      font-size: clamp(1.65rem, 3.2vw, 2.35rem);
       color: var(--navy);
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
     }
-    .section-head p { margin: 0; color: var(--muted); }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1rem; }
 
-    .grid-3 {
+    /* Screenshots Gallery */
+    .screens-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    .screen-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 28px rgba(15, 19, 54, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .screen-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(15, 19, 54, 0.11); }
+    .screen-media {
+      background: #F1F5F9;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .screen-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .screen-body { padding: 20px 22px 24px; }
+    .screen-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--orange);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+    .screen-body h3 { margin: 0 0 8px; font-size: 1.12rem; color: var(--navy); }
+    .screen-body p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+
+    /* Infographic 4-Step Flow */
+    .flow-wrap {
+      background: #fff;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      position: relative;
+    }
+    .flow-step {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 20px;
+      position: relative;
+    }
+    .step-num {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+    }
+    .flow-step:nth-child(even) .step-num { background: var(--orange); }
+    .flow-step h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--navy); }
+    .flow-step p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+    /* Feature Grids */
+    .role-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 11px 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+      box-shadow: 0 8px 20px rgba(15, 19, 54, 0.18);
+    }
+    .features-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 20px;
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 22px;
-    }
-    .card {
-      background: var(--card);
+    .feat-card {
+      background: #fff;
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 2px 12px rgba(15, 19, 54, 0.04);
     }
-    .icon-box {
+    .feat-icon {
       width: 44px;
       height: 44px;
       border-radius: 12px;
-      background: #FFF1EA;
+      background: var(--orange-soft);
       color: var(--orange);
       display: grid;
       place-items: center;
-      font-size: 1.25rem;
-      font-weight: 700;
       margin-bottom: 14px;
     }
-    .icon-box.navy { background: #EEF0FF; color: var(--navy); }
-    .card h3 { margin: 0 0 8px; font-size: 1.08rem; color: var(--navy); }
-    .card p { margin: 0; color: var(--muted); font-size: 0.94rem; }
-    .card ul { margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 0.93rem; }
-    .card li { margin-bottom: 6px; }
+    .feat-icon.navy { background: #EEF0FF; color: var(--navy); }
+    .feat-icon.green { background: var(--green-soft); color: var(--green-fg); }
+    .feat-card h3 { margin: 0 0 8px; font-size: 1.05rem; color: var(--navy); }
+    .feat-card p { margin: 0; font-size: 0.91rem; color: var(--muted); }
+
+    /* Fleet & Showroom Photos */
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .photo-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(15, 19, 54, 0.05);
+    }
+    .photo-card .img-wrap {
+      height: 150px;
+      background: linear-gradient(135deg, #EEF2FF, #FFF7ED);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .photo-card .img-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .photo-card .img-wrap.contain img { object-fit: contain; padding: 12px; }
+    .photo-card .caption { padding: 12px 14px; }
+    .photo-card strong { display: block; font-size: 0.95rem; color: var(--navy); }
+    .photo-card span { font-size: 0.82rem; color: var(--muted); }
+
+    /* CTA Banner */
+    .cta-banner {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      color: #fff;
+      border-radius: 24px;
+      padding: 46px 32px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(15, 19, 54, 0.22);
+    }
+    .cta-banner h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+    .cta-banner p { margin: 0 auto 26px; max-width: 600px; color: rgba(255, 255, 255, 0.82); }
+    .cta-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; align-items: center; }
 
     /* Compliance Band */
     .trust-band {
@@ -246,17 +460,17 @@
       gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
-      margin-top: 24px;
+      margin-top: 22px;
     }
 
     /* Footer */
     footer {
       background: var(--navy);
       color: rgba(255, 255, 255, 0.78);
-      padding: 40px 20px;
+      padding: 44px 20px;
     }
     .footer-inner {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
@@ -267,146 +481,410 @@
     .footer-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; }
     .footer-links a:hover { color: #fff; text-decoration: underline; }
 
-    @media (max-width: 860px) {
-      .hero-inner, .grid-3, .grid-2 { grid-template-columns: 1fr; }
-      .hero { padding: 48px 20px 56px; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .hero-inner, .screens-grid, .features-grid { grid-template-columns: 1fr; }
+      .kpi-grid, .flow-grid, .photo-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 580px) {
+      .kpi-grid, .flow-grid, .photo-grid { grid-template-columns: 1fr; }
+      .hero { padding: 44px 16px 64px; }
     }
   </style>
 </head>
 <body>
+  <!-- Sticky Header -->
   <nav class="nav">
     <div class="nav-inner">
       <a href="/" class="brand">
-        <span class="brand-badge">RH</span>
+        <img src="landing_assets/app_logo.png" alt="RentalHub Logo" />
         Rental<span>Hub</span>
       </a>
       <div class="nav-links">
+        <a href="#screenshots">App Preview</a>
+        <a href="#how-it-works">How It Works</a>
         <a href="#features">Features</a>
-        <a href="#audiences">Customers &amp; Showrooms</a>
-        <a href="#compliance">Privacy &amp; Safety</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="delete-account.html">Delete Account</a>
       </div>
       <div class="nav-actions">
         <a href="/admin-login" class="btn btn-ghost">Admin Portal</a>
-        <a href="/apk/app-release.apk" class="btn btn-primary" id="navApkBtn">Download APK</a>
+        <a href="/apk/app-release.apk" class="btn btn-primary">Download APK</a>
       </div>
     </div>
   </nav>
 
+  <!-- Hero Section -->
   <section class="hero">
     <div class="hero-inner">
       <div>
-        <div class="pill">Pakistan's Verified Car Rental &amp; Showroom Platform</div>
+        <div class="pill">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Pakistan's Verified Car Rental &amp; Showroom Platform
+        </div>
         <h1>Rent Verified Cars.<br />Run Smarter <span>Showrooms.</span></h1>
         <p class="lead">
-          Discover trusted car rental showrooms near you with live GPS distance, transparent self-drive and chauffeur rates, digital A4 rental agreements, and complete showroom fleet &amp; KYC management.
+          Discover trusted car rental showrooms near you with live GPS distances, transparent self-drive and chauffeur rates, digital A4 PDF agreements, and complete showroom fleet, KYC &amp; finance management.
         </p>
+
         <div class="hero-cta">
-          <a href="/apk/app-release.apk" class="btn btn-primary" id="heroApkBtn">Download Android App (APK)</a>
-          <a href="/admin-login" class="btn btn-ghost">Open Admin Panel</a>
+          <!-- Google Play Download Button -->
+          <a href="https://play.google.com/store/apps/details?id=pk.rentalhub.rentalhub" target="_blank" rel="noopener noreferrer" class="gplay-btn" aria-label="Get RentalHub on Google Play">
+            <svg viewBox="0 0 512 512" aria-hidden="true">
+              <path fill="#4285F4" d="M48 59.49v393a14.14 14.14 0 0 0 21.14 12.27L316.2 256 69.14 47.22A14.14 14.14 0 0 0 48 59.49z"/>
+              <path fill="#34A853" d="M316.2 256 69.14 47.22l298.7 167.35z"/>
+              <path fill="#FBBC05" d="M446.6 239.46 367.84 195.4 316.2 256l51.64 60.6 78.76-44.06a19.1 19.1 0 0 0 0-33.08z"/>
+              <path fill="#EA4335" d="M69.14 464.78 367.84 297.43 316.2 256z"/>
+            </svg>
+            <span class="gplay-text">
+              <span class="gplay-small">Get it on</span>
+              <span class="gplay-big">Google Play</span>
+            </span>
+          </a>
+
+          <!-- Direct APK Button -->
+          <a href="/apk/app-release.apk" class="btn btn-primary" style="padding: 13px 20px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Direct APK Download
+          </a>
         </div>
-        <div class="apk-meta" id="apkMeta">Android 8.0+ &middot; Direct release APK</div>
+
+        <div class="apk-meta" id="apkMeta">
+          <span>Android 8.0+</span> &middot; <span>English &amp; اردو</span> &middot; <span>Free for Customers</span>
+        </div>
       </div>
 
-      <div class="hero-card">
-        <h3>Built for Trust &amp; Transparency</h3>
-        <div class="stat-grid">
-          <div class="stat-box">
-            <strong>Live GPS Map</strong>
-            <span>Find verified showrooms within 1–100 km</span>
-          </div>
-          <div class="stat-box">
-            <strong>CNIC &amp; KYC</strong>
-            <span>Digital verification for renters &amp; guarantors</span>
-          </div>
-          <div class="stat-box">
-            <strong>A4 PDF Contracts</strong>
-            <span>Digital signatures, handover photos &amp; QR pass</span>
-          </div>
-          <div class="stat-box">
-            <strong>Emergency SOS</strong>
-            <span>1-tap Police 15, Rescue 1122 &amp; live location</span>
-          </div>
+      <div class="hero-visual">
+        <img src="landing_assets/hero_showcase.jpg" alt="RentalHub Android App — Live Showroom Map and Car Booking" />
+        <div class="floating-tags">
+          <span>Live GPS Showroom Map</span>
+          <span>Verified CNIC KYC</span>
+          <span>Full-Screen Digital Signatures</span>
+          <span>A4 PDF Rental Agreements</span>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- Infographic KPI Strip -->
+  <div class="kpi-strip">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        </div>
+        <div>
+          <strong>1–100 km Radar</strong>
+          <span>Live GPS shop distances</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <div>
+          <strong>Verified KYC</strong>
+          <span>CNIC, license &amp; guarantor</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <div>
+          <strong>A4 PDF Contracts</strong>
+          <span>Signed digitally on screen</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </div>
+        <div>
+          <strong>English &amp; اردو</strong>
+          <span>Full RTL bilingual support</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Screenshots Showcase -->
+  <section class="section" id="screenshots">
+    <div class="section-head">
+      <div class="eyebrow">App Screenshots</div>
+      <h2>Designed for effortless booking &amp; showroom control</h2>
+      <p>Clean Material 3 interfaces built for both everyday renters and busy car rental showrooms across Pakistan.</p>
+    </div>
+    <div class="screens-grid">
+      <div class="screen-card">
+        <div class="screen-media">
+          <img src="landing_assets/hero_showcase.jpg" alt="Nearby Showrooms GPS Map & Car Booking Screen" />
+        </div>
+        <div class="screen-body">
+          <div class="screen-tag">Customer Discovery</div>
+          <h3>Live GPS Map &amp; Instant Booking</h3>
+          <p>Explore verified showrooms on a north-up map with 1–100 km or All-city filters, real GPS distances, and transparent self-drive or with-driver pricing.</p>
+        </div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-media">
+          <img src="landing_assets/handover_kyc_mockup.jpg" alt="QR Pickup Pass, CNIC KYC & Digital Handover Screen" />
+        </div>
+        <div class="screen-body">
+          <div class="screen-tag">Handover &amp; Trust</div>
+          <h3>QR Pickup Pass &amp; Digital Handover</h3>
+          <p>Scan the booking QR pass, verify CNIC KYC, log odometer &amp; fuel levels, and capture enlarged full-screen signatures directly into a legal A4 PDF contract.</p>
+        </div>
+      </div>
+
+      <div class="screen-card">
+        <div class="screen-media">
+          <img src="landing_assets/owner_dashboard_mockup.jpg" alt="Showroom Owner Dashboard & Fleet Management Screen" />
+        </div>
+        <div class="screen-body">
+          <div class="screen-tag">Showroom Owner OS</div>
+          <h3>Complete Fleet, CRM &amp; Finance Hub</h3>
+          <p>Manage online &amp; walk-in bookings, vehicle calendars, security deposits, late fees, daily cash closing, and shared blacklist alerts from one dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4-Step Visual Infographic -->
+  <section class="flow-wrap" id="how-it-works">
+    <div class="section">
+      <div class="section-head">
+        <div class="eyebrow">How It Works</div>
+        <h2>From search to keys-in-hand in 4 simple steps</h2>
+        <p>Zero paperwork confusion. Every rate, photo, deposit, and signature is recorded transparently.</p>
+      </div>
+      <div class="flow-grid">
+        <div class="flow-step">
+          <div class="step-num">01</div>
+          <h3>Find Nearby Showrooms</h3>
+          <p>Filter verified showrooms by city, distance radius (1–100 km or All), vehicle type, and self-drive or chauffeur availability.</p>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">02</div>
+          <h3>Submit Request &amp; KYC</h3>
+          <p>Pick your rental package (12h, 24h, weekly, monthly, or fixed route), upload CNIC/license KYC once, and track approval live.</p>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">03</div>
+          <h3>QR Scan &amp; Sign Contract</h3>
+          <p>At pickup, verify odometer, fuel, and 4-side vehicle photos, sign full-screen on device, and get an instant A4 PDF agreement.</p>
+        </div>
+        <div class="flow-step">
+          <div class="step-num">04</div>
+          <h3>Return &amp; Settle</h3>
+          <p>Log return condition, fuel differences, and automatic late fees — receive a clear settlement receipt and rate your experience.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Features (Customers & Showroom Owners Switcher) -->
   <section class="section" id="features">
     <div class="section-head">
-      <div class="eyebrow">Platform Capabilities</div>
-      <h2>Everything you need from discovery to return settlement</h2>
-      <p>Designed specifically for Pakistan's car rental market in both English and Urdu.</p>
+      <div class="eyebrow">Detailed Features</div>
+      <h2>Built for every side of Pakistan's car rental industry</h2>
+      <p>Switch between Customer and Showroom Owner features below to explore everything inside RentalHub.</p>
     </div>
-    <div class="grid-3">
-      <div class="card">
-        <div class="icon-box">01</div>
-        <h3>Verified Showroom Discovery</h3>
-        <p>Browse showrooms by city, radius (1–100 km or All), vehicle availability, and transparent daily, 12-hour, or out-of-city packages.</p>
+
+    <div class="role-tabs" role="tablist">
+      <button class="tab-btn active" id="tabCustomer" type="button" onclick="showTab('customer')">For Customers &amp; Renters</button>
+      <button class="tab-btn" id="tabOwner" type="button" onclick="showTab('owner')">For Showroom Owners</button>
+      <button class="tab-btn" id="tabSafety" type="button" onclick="showTab('safety')">Safety, KYC &amp; Admin</button>
+    </div>
+
+    <!-- Customer Features -->
+    <div class="features-grid" id="panelCustomer">
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        </div>
+        <h3>North-Up GPS Map &amp; Real Distance</h3>
+        <p>Save your GPS location once in Profile to see exact distances to every showroom, with tap-to-preview pins and 1–100 km or All-city radius control.</p>
       </div>
-      <div class="card">
-        <div class="icon-box navy">02</div>
-        <h3>Digital Handover &amp; Signatures</h3>
-        <p>Record odometer, fuel level, inspection photos, and full-screen customer, host, and guarantor signatures directly into an A4 PDF agreement.</p>
+      <div class="feat-card">
+        <div class="feat-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13" rx="2"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <h3>Transparent Rate Packages</h3>
+        <p>Compare 12-hour, 24-hour, multi-day, out-of-city, per-km, and fixed-route fares upfront — with clear self-drive and with-driver options.</p>
       </div>
-      <div class="card">
-        <div class="icon-box">03</div>
-        <h3>Showroom Finance &amp; Protection</h3>
-        <p>Track advances, security deposits, late fees, walk-in bookings, and protect your fleet with the shared showroom blacklist &amp; dispute tribunal.</p>
+      <div class="feat-card">
+        <div class="feat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </div>
+        <h3>Saved Showrooms &amp; One-Time KYC</h3>
+        <p>Bookmark favorite showrooms for quick re-booking and store your verified CNIC, driving license, and digital signature once for faster approvals.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <h3>Per-Booking Showroom Contact &amp; Share</h3>
+        <p>Call or WhatsApp your showroom directly from any active booking and share your live GPS location in one tap when coordinating pickup or roadside help.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+        <h3>Real-Time Alerts, FAQs &amp; Tickets</h3>
+        <p>Stay informed with push notifications for every booking status change, searchable FAQs, and live support ticket tracking with admin replies.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <h3>1-Tap Emergency SOS</h3>
+        <p>Dedicated Emergency SOS screen with instant dialing for Police 15 and Rescue 1122 whenever you need urgent roadside or safety assistance.</p>
+      </div>
+    </div>
+
+    <!-- Showroom Owner Features -->
+    <div class="features-grid hidden" id="panelOwner">
+      <div class="feat-card">
+        <div class="feat-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <h3>Fleet &amp; Availability Calendar</h3>
+        <p>Manage unlimited vehicles with photos, rate matrices, fixed city-to-city routes, maintenance blocks, and conflict-free booking calendars.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h3>Walk-In + Online Customer CRM</h3>
+        <p>Register walk-in clients with CNIC, license, guarantor details, saved signatures, outstanding dues, and complete per-customer ledger statements.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        </div>
+        <h3>Handover Wizard &amp; A4 PDF Contracts</h3>
+        <p>Capture odometer, fuel gauge, 4-side inspection photos, and enlarged full-screen signatures (customer, host &amp; guarantor) to generate printable A4 agreements.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <h3>Finance Ledger &amp; Car P&amp;L</h3>
+        <p>Track advances, security deposits, fuel &amp; late charges, partner shares, per-vehicle profit &amp; loss, and end-of-day cash closing.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Shared Blacklist Protection</h3>
+        <p>Screen CNICs against verified showroom fraud/default reports and submit evidence-backed tribunal cases to protect the entire rental community.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h3>Staff Roles &amp; Offline Sync</h3>
+        <p>Assign showroom staff permissions and capture handovers even with patchy mobile data — queued updates sync automatically when back online.</p>
+      </div>
+    </div>
+
+    <!-- Safety, KYC & Admin Features -->
+    <div class="features-grid hidden" id="panelSafety">
+      <div class="feat-card">
+        <div class="feat-icon green">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </div>
+        <h3>Multi-Layer Identity &amp; KYC</h3>
+        <p>CNIC front/back verification, driving license checks, guarantor records, and signed digital contracts reduce disputes and vehicle risk.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon navy">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h3>Encrypted Cloud &amp; Signed Media</h3>
+        <p>All app traffic uses HTTPS/TLS with Firebase Authentication, strict Firestore security rules, and authenticated media access.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </div>
+        <h3>Dispute Tribunal &amp; Web Admin</h3>
+        <p>Dedicated platform moderators review showroom approvals, KYC queues, blacklist appeals, and booking disputes fairly through the Web Admin Panel.</p>
       </div>
     </div>
   </section>
 
-  <section class="section" id="audiences" style="padding-top: 12px;">
-    <div class="grid-2">
-      <div class="card">
-        <div class="icon-box">C</div>
-        <h3>For Customers &amp; Renters</h3>
-        <p>Book confidently with verified showrooms across Lahore, Karachi, Islamabad, Rawalpindi, Faisalabad, Multan, and more.</p>
-        <ul>
-          <li>Real GPS distances and north-up interactive showroom map</li>
-          <li>Save favorite showrooms and manage your KYC profile once</li>
-          <li>Pickup QR pass, booking receipts, and dedicated support tickets</li>
-          <li>Direct Showroom Call/WhatsApp &amp; live location sharing per booking</li>
-        </ul>
+  <!-- Vehicle & Showroom Visual Strip -->
+  <section class="section" style="padding-top: 0;">
+    <div class="photo-grid">
+      <div class="photo-card">
+        <div class="img-wrap contain"><img src="landing_assets/car_civic.png" alt="Self-Drive Sedans" /></div>
+        <div class="caption"><strong>Executive Sedans</strong><span>Self-drive &amp; chauffeur options</span></div>
       </div>
-      <div class="card">
-        <div class="icon-box navy">S</div>
-        <h3>For Showroom Owners</h3>
-        <p>Replace paper registers with an all-in-one showroom operating system built for both online bookings and walk-in customers.</p>
-        <ul>
-          <li>Fleet calendar, rate matrix, fixed routes, and out-of-city rules</li>
-          <li>Walk-in CRM with CNIC/license KYC, guarantor records, and statements</li>
-          <li>Automated return settlement, damage notes, and cash closing</li>
-          <li>Real-time push notifications and staff role access</li>
-        </ul>
+      <div class="photo-card">
+        <div class="img-wrap contain"><img src="landing_assets/car_sedan.png" alt="Daily & Out-of-City Rentals" /></div>
+        <div class="caption"><strong>City &amp; Out-of-City</strong><span>Transparent 12h / 24h / weekly rates</span></div>
+      </div>
+      <div class="photo-card">
+        <div class="img-wrap"><img src="landing_assets/showroom_1.jpg" alt="Verified Partner Showrooms" /></div>
+        <div class="caption"><strong>Verified Showrooms</strong><span>Admin-reviewed partner fleet</span></div>
+      </div>
+      <div class="photo-card">
+        <div class="img-wrap"><img src="landing_assets/showroom_2.jpg" alt="Instant Digital Handover" /></div>
+        <div class="caption"><strong>Paperless Handover</strong><span>QR pass &amp; A4 PDF agreements</span></div>
       </div>
     </div>
   </section>
 
+  <!-- Download CTA Banner -->
+  <section class="section" style="padding-top: 12px;">
+    <div class="cta-banner">
+      <h2>Ready to book your next ride or digitize your showroom?</h2>
+      <p>Install RentalHub on Android today — free for customers, with full showroom management tools built in.</p>
+      <div class="cta-actions">
+        <a href="https://play.google.com/store/apps/details?id=pk.rentalhub.rentalhub" target="_blank" rel="noopener noreferrer" class="gplay-btn">
+          <svg viewBox="0 0 512 512" aria-hidden="true">
+            <path fill="#4285F4" d="M48 59.49v393a14.14 14.14 0 0 0 21.14 12.27L316.2 256 69.14 47.22A14.14 14.14 0 0 0 48 59.49z"/>
+            <path fill="#34A853" d="M316.2 256 69.14 47.22l298.7 167.35z"/>
+            <path fill="#FBBC05" d="M446.6 239.46 367.84 195.4 316.2 256l51.64 60.6 78.76-44.06a19.1 19.1 0 0 0 0-33.08z"/>
+            <path fill="#EA4335" d="M69.14 464.78 367.84 297.43 316.2 256z"/>
+          </svg>
+          <span class="gplay-text">
+            <span class="gplay-small">Get it on</span>
+            <span class="gplay-big">Google Play</span>
+          </span>
+        </a>
+        <a href="/apk/app-release.apk" class="btn btn-primary" style="padding: 13px 22px;">Download Direct APK</a>
+        <a href="/admin-login" class="btn btn-ghost" style="padding: 13px 22px;">Admin Portal</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy & Compliance Band -->
   <section class="trust-band" id="compliance">
-    <div class="section" style="padding: 54px 20px;">
-      <div class="section-head" style="margin-bottom: 16px;">
-        <div class="eyebrow">Privacy, Safety &amp; Data Control</div>
-        <h2>Your data stays protected and under your control</h2>
-        <p>
-          All traffic is encrypted over HTTPS/TLS. We never sell personal data. You can review our privacy commitments or request permanent account and data deletion at any time.
-        </p>
+    <div class="section" style="padding: 52px 20px;">
+      <div class="section-head" style="margin-bottom: 14px;">
+        <div class="eyebrow">Privacy &amp; Data Control</div>
+        <h2>Transparent policies &amp; full control over your account</h2>
+        <p>We never sell personal data. Review our Privacy Policy, Terms of Service, or request permanent account and data deletion anytime.</p>
       </div>
       <div class="trust-links">
-        <a href="privacy.html" class="btn btn-outline">Read Privacy Policy</a>
+        <a href="privacy.html" class="btn btn-outline">Privacy Policy</a>
         <a href="delete-account.html" class="btn btn-outline">Account &amp; Data Deletion Request</a>
         <a href="terms.html" class="btn btn-outline">Terms of Service</a>
       </div>
     </div>
   </section>
 
+  <!-- Footer -->
   <footer>
     <div class="footer-inner">
       <div>
-        <div class="brand" style="margin-bottom: 6px;">
-          <span class="brand-badge">RH</span>
+        <div class="brand" style="margin-bottom: 8px;">
+          <img src="landing_assets/app_logo.png" alt="RentalHub Logo" />
           Rental<span>Hub</span>
         </div>
         <div style="font-size: 0.86rem;">&copy; 2026 RentalHub Pakistan &middot; Support: <a href="mailto:support@rentalhub.pk" style="color: #FFD5BF;">support@rentalhub.pk</a></div>
@@ -422,13 +900,24 @@
   </footer>
 
   <script>
+    function showTab(name) {
+      var tabs = ['customer', 'owner', 'safety'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        var btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+        var panel = document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+        if (btn) btn.classList.toggle('active', t === name);
+        if (panel) panel.classList.toggle('hidden', t !== name);
+      }
+    }
+
     fetch('/apk/version.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (v) {
         if (!v || !v.versionName) return;
         var meta = document.getElementById('apkMeta');
         if (meta) {
-          meta.textContent = 'Latest Release: v' + v.versionName + ' (Build #' + (v.build || v.versionCode || '1') + ') · Android 8.0+';
+          meta.innerHTML = '<span>Latest Release: <strong>v' + v.versionName + '</strong> (Build #' + (v.build || v.versionCode || '1') + ')</span> &middot; <span>Android 8.0+</span> &middot; <span>English &amp; اردو</span>';
         }
       })
       .catch(function () {});
