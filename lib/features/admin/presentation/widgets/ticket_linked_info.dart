@@ -40,9 +40,16 @@ class _TicketLinkedInfoState extends State<TicketLinkedInfo> {
     final shopId = widget.ticket.shopId;
     if (shopId == null) return;
     try {
-      final shop = await sl<AdminShopsDataSource>().getShop(shopId);
+      final ds = sl<AdminShopsDataSource>();
+      final shop = await ds.getShop(shopId);
       if (mounted && shop != null) {
         setState(() => _shopName = shop.shopName);
+        return;
+      }
+      final map = await ds.getShopNameMap();
+      final resolved = AdminShopsDataSource.resolveShopName(map, shopId);
+      if (mounted && resolved != shopId) {
+        setState(() => _shopName = resolved);
       }
     } catch (_) {
       // The chip falls back to the shop id below.

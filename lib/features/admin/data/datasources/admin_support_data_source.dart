@@ -787,10 +787,30 @@ class AdminSupportDataSource {
       // flags are computed at the return, once both snapshots
       // exist.
 
-      final shopsSnap = await firestore.collection('shops').limit(200).get();
+      final shopsSnap = await firestore.collection('shops').limit(500).get();
       final shopCity = <String, String>{};
+      final shopNameById = <String, String>{};
       for (final d in shopsSnap.docs) {
-        shopCity[d.id] = (d.data()['city'] as String?) ?? 'Unknown';
+        final data = d.data();
+        final city = (data['city'] as String?) ?? 'Unknown';
+        final name = (data['shop_name'] as String? ??
+                data['shopName'] as String? ??
+                data['name'] as String? ??
+                '')
+            .trim();
+        final ownerId =
+            (data['owner_id'] as String? ?? data['ownerId'] as String? ?? '')
+                .trim();
+        shopCity[d.id] = city;
+        if (name.isNotEmpty) shopNameById[d.id] = name;
+        if (ownerId.isNotEmpty) {
+          shopCity[ownerId] = city;
+          shopCity['shop_$ownerId'] = city;
+          if (name.isNotEmpty) {
+            shopNameById[ownerId] = name;
+            shopNameById['shop_$ownerId'] = name;
+          }
+        }
       }
 
       final bookingsByCity = <String, int>{};
@@ -799,8 +819,11 @@ class AdminSupportDataSource {
       for (final b in bookings) {
         final city = shopCity[b.shopId] ?? 'Unknown';
         bookingsByCity[city] = (bookingsByCity[city] ?? 0) + 1;
-        bookingsByShop[b.shopName ?? b.shopId] =
-            (bookingsByShop[b.shopName ?? b.shopId] ?? 0) + 1;
+        final resolvedShop = (b.shopName != null && b.shopName!.trim().isNotEmpty)
+            ? b.shopName!.trim()
+            : (shopNameById[b.shopId] ?? b.shopId);
+        bookingsByShop[resolvedShop] =
+            (bookingsByShop[resolvedShop] ?? 0) + 1;
         if (b.status == 'completed' || b.status == 'active' || b.status == 'paid') {
           revenue += b.totalAmount;
         }

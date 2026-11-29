@@ -7,6 +7,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../data/datasources/admin_people_data_source.dart';
+import '../../data/datasources/admin_shops_data_source.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_en.dart';
 import '../widgets/admin_section_tabs.dart';
@@ -25,6 +26,7 @@ class AdminBlacklistTribunalView extends StatefulWidget {
 
 class _AdminBlacklistTribunalViewState extends State<AdminBlacklistTribunalView> {
   List<AdminBlacklistRecord> _cases = [];
+  Map<String, String> _shopNames = const {};
   bool _isLoading = true;
   bool _hasError = false;
   String _sort = 'dateNewest';
@@ -45,7 +47,15 @@ class _AdminBlacklistTribunalViewState extends State<AdminBlacklistTribunalView>
       // carry the appeal state, so the people data source wraps it.
       final records = AdminPeopleDataSource.sortBlacklistRecords(
           await sl<AdminPeopleDataSource>().getBlacklistRecords(), _sort);
-      if (mounted) setState(() => _cases = records);
+      final shopNames = sl.isRegistered<AdminShopsDataSource>()
+          ? await sl<AdminShopsDataSource>().getShopNameMap()
+          : const <String, String>{};
+      if (mounted) {
+        setState(() {
+          _cases = records;
+          _shopNames = shopNames;
+        });
+      }
     } catch (_) {
       // Was silently swallowed: a failed load looked exactly like
       // an empty tribunal. Show the error state with a retry instead.
@@ -204,7 +214,7 @@ class _AdminBlacklistTribunalViewState extends State<AdminBlacklistTribunalView>
           const SizedBox(height: 4),
           Text(item.description, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: 4),
-          Text(l10n.admin2_tribunalReportedBy(item.reportedByShopId), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(l10n.admin2_tribunalReportedBy(AdminShopsDataSource.resolveShopName(_shopNames, item.reportedByShopId)), style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           if (!item.isActive && item.revertedReason != null) ...[
             const SizedBox(height: 8),
             Container(

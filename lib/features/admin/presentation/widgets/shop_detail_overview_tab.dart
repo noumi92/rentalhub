@@ -375,7 +375,7 @@ class ShopDetailOverviewTab extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Shop ID: ${shop.shopId}',
+                      '${shop.city.isNotEmpty ? shop.city : 'Showroom'} • ${shop.plan.toUpperCase()} Plan',
                       style: TextStyle(
                         fontSize: 12,
                         color: cs.onSurfaceVariant,

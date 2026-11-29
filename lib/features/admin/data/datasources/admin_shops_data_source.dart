@@ -328,6 +328,71 @@ class AdminShopsDataSource {
     return count.count ?? 0;
   }
 
+  Map<String, String>? _shopNameCache;
+  DateTime? _shopNameCacheAt;
+
+  /// Returns a cached map of every known shop identifier (`doc.id`,
+  /// `owner_id`, `shop_<owner_id>`) → `shopName`, so admin views never
+  /// have to display raw Firestore IDs.
+  Future<Map<String, String>> getShopNameMap({bool forceRefresh = false}) async {
+    final now = DateTime.now();
+    if (!forceRefresh &&
+        _shopNameCache != null &&
+        _shopNameCacheAt != null &&
+        now.difference(_shopNameCacheAt!) < const Duration(minutes: 5)) {
+      return _shopNameCache!;
+    }
+    final firestore = _resolvedFirestore;
+    if (firestore == null) return const {};
+    try {
+      final snap = await firestore.collection('shops').limit(500).get();
+      final map = <String, String>{};
+      for (final d in snap.docs) {
+        final data = d.data();
+        final name = (data['shop_name'] as String? ??
+                data['shopName'] as String? ??
+                data['name'] as String? ??
+                '')
+            .trim();
+        if (name.isEmpty) continue;
+        map[d.id] = name;
+        final ownerId =
+            (data['owner_id'] as String? ?? data['ownerId'] as String? ?? '')
+                .trim();
+        if (ownerId.isNotEmpty) {
+          map[ownerId] = name;
+          map['shop_$ownerId'] = name;
+        }
+        if (d.id.startsWith('shop_')) {
+          map[d.id.substring(5)] = name;
+        }
+      }
+      _shopNameCache = map;
+      _shopNameCacheAt = now;
+      return map;
+    } catch (_) {
+      return _shopNameCache ?? const {};
+    }
+  }
+
+  /// Resolves a raw [shopId] to a human-readable showroom name using
+  /// [shopNames], an optional [existingName], and `'admin'` → `'Platform Admin'`.
+  static String resolveShopName(
+    Map<String, String> shopNames,
+    String? shopId, {
+    String? existingName,
+  }) {
+    final cleanExisting = existingName?.trim() ?? '';
+    if (cleanExisting.isNotEmpty) return cleanExisting;
+    final cleanId = shopId?.trim() ?? '';
+    if (cleanId.isEmpty) return 'Unknown shop';
+    if (cleanId.toLowerCase() == 'admin') return 'Platform Admin';
+    return shopNames[cleanId] ??
+        (cleanId.startsWith('shop_') ? shopNames[cleanId.substring(5)] : null) ??
+        shopNames['shop_$cleanId'] ??
+        cleanId;
+  }
+
   /// F-M6: throws on a failed read; null only when the doc is
   /// missing (the detail view shows "not found").
   Future<ShopModel?> getShop(String shopId) async {

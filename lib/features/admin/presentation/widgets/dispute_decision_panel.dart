@@ -6,6 +6,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../customer/data/datasources/dispute_remote_data_source.dart';
 import '../../data/datasources/admin_platform_data_source.dart';
+import '../../data/datasources/admin_shops_data_source.dart';
 import '../../domain/admin_permissions.dart';
 import 'admin_permission_check.dart';
 import 'admin_status_chip.dart';
@@ -94,6 +95,7 @@ class _DisputeDecisionPanelState extends State<DisputeDecisionPanel> {
   final _noteController = TextEditingController();
   // AD-M11: no pre-selected decision — the admin must choose one.
   String? _decision;
+  String? _shopName;
   bool _isWorking = false;
 
   @override
@@ -106,6 +108,17 @@ class _DisputeDecisionPanelState extends State<DisputeDecisionPanel> {
       if (amount != null) _amountController.text = '$amount';
       final note = widget.dispute.adminNote;
       if (note != null) _noteController.text = note;
+    }
+    _resolveShopName();
+  }
+
+  Future<void> _resolveShopName() async {
+    final shopId = widget.dispute.shopId;
+    if (shopId == null || shopId.isEmpty || !sl.isRegistered<AdminShopsDataSource>()) return;
+    final map = await sl<AdminShopsDataSource>().getShopNameMap();
+    final resolved = AdminShopsDataSource.resolveShopName(map, shopId);
+    if (mounted && resolved != shopId) {
+      setState(() => _shopName = resolved);
     }
   }
 
@@ -188,7 +201,7 @@ class _DisputeDecisionPanelState extends State<DisputeDecisionPanel> {
         ]),
         _side(l10n.admin2_disputeShopSide, [
           l10n.admin2_disputeBookingLabel(d.bookingId),
-          if (d.shopId != null) l10n.admin2_disputeShopLabel(d.shopId!),
+          if (d.shopId != null) l10n.admin2_disputeShopLabel(_shopName ?? d.shopId!),
           l10n.admin2_disputeNoShopStatement,
         ]),
         const SizedBox(height: 8),

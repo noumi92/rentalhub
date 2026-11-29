@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/datasources/admin_platform_data_source.dart';
+import '../../data/datasources/admin_shops_data_source.dart';
 import '../widgets/admin_booking_handover_section.dart';
 import '../widgets/admin_detail_section.dart';
 import '../widgets/admin_shell.dart';
@@ -34,6 +35,7 @@ class AdminBookingDetailView extends StatefulWidget {
 
 class _AdminBookingDetailViewState extends State<AdminBookingDetailView> {
   BookingDetail? _detail;
+  String? _resolvedShopName;
   bool _isLoading = true;
   bool _hasError = false;
 
@@ -48,9 +50,20 @@ class _AdminBookingDetailViewState extends State<AdminBookingDetailView> {
     try {
       final detail = await sl<AdminPlatformDataSource>()
           .getBookingDetail(widget.bookingId);
+      String? shopName = detail?.booking.shopName;
+      if (detail != null &&
+          (shopName == null || shopName.trim().isEmpty) &&
+          sl.isRegistered<AdminShopsDataSource>()) {
+        final map = await sl<AdminShopsDataSource>().getShopNameMap();
+        shopName = AdminShopsDataSource.resolveShopName(
+          map,
+          detail.booking.shopId,
+        );
+      }
       if (mounted) {
         setState(() {
           _detail = detail;
+          _resolvedShopName = shopName;
           _isLoading = false;
         });
       }
@@ -71,7 +84,7 @@ class _AdminBookingDetailViewState extends State<AdminBookingDetailView> {
 ${l10n.admin2_bookingSummaryTitle(b.bookingId)}
 ${l10n.admin2_bookingSummaryStatusLine(humanizeStatus(b.status, l10n), humanizeStatus(b.tripType, l10n), b.kmLimit?.toString() ?? '—')}
 ${l10n.admin2_bookingSummaryVehicle(b.vehicleName ?? b.vehicleId, b.vehiclePlate ?? '—')}
-${l10n.admin2_bookingSummaryShop(b.shopName ?? b.shopId, b.customerName ?? b.customerId)}
+${l10n.admin2_bookingSummaryShop(_resolvedShopName ?? b.shopName ?? b.shopId, b.customerName ?? b.customerId)}
 ${l10n.admin2_bookingSummaryPickup(dateFormat.format(b.pickupTime), dateFormat.format(b.returnTime))}
 ${l10n.admin2_bookingSummaryTotal(l10n.amountRs(formatRs(b.totalAmount)), l10n.amountRs(formatRs(b.advanceRequired)), l10n.amountRs(formatRs(b.advancePaid)), l10n.amountRs(formatRs(b.remainingBalance)))}
 ${d.deposit == null ? l10n.admin2_bookingSummaryDepositNone : l10n.admin2_bookingSummaryDeposit(l10n.amountRs(formatRs(d.deposit!.amount)), humanizeStatus(d.deposit!.status, l10n))}
