@@ -6448,5 +6448,9 @@
   "handoverBackToBookings": "بکنگز پر واپس جائیں",
   "returnHandoverFuelCompare": "حوالگی فیول: {handover} ← واپسی فیول: {returned}",
   "returnFuelChargesLabel": "فیول چارجز (روپے)",
-  "returnFuelLowerHint": "واپسی پر فیول حوالگی ({handover}) سے کم ہے۔ فیول چارجز درج یا تصدیق کریں۔"
+  "returnFuelLowerHint": "واپسی پر فیول حوالگی ({handover}) سے کم ہے۔ فیول چارجز درج یا تصدیق کریں۔",
+  "profileLocationTitle": "میرا مقام (فاصلہ)",
+  "profileLocationHint": "دکانوں کا درست فاصلہ دیکھنے کے لیے اپنا جی پی ایس مقام محفوظ کریں۔",
+  "profileLocationSaveGps": "جی پی ایس محفوظ کریں",
+  "profileLocationPickOnMap": "نقشے پر منتخب کریں"
 }

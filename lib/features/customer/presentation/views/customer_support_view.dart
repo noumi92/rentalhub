@@ -13,13 +13,11 @@ import '../widgets/support_ticket_form.dart';
 class CustomerSupportView extends StatelessWidget {
   final VoidCallback? onFileDispute;
   final VoidCallback? onOpenSos;
-  final VoidCallback? onBack;
 
   const CustomerSupportView({
     super.key,
     this.onFileDispute,
     this.onOpenSos,
-    this.onBack,
   });
 
   @override
@@ -32,7 +30,6 @@ class CustomerSupportView extends StatelessWidget {
           children: [
             MinimalAppBar(
               title: l10n.supportTitle,
-              onBack: onBack,
             ),
             const Expanded(
               child: SingleChildScrollView(

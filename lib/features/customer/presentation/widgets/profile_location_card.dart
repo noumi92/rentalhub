@@ -9,6 +9,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/theme/card_decoration.dart';
 import '../../../../core/widgets/app_feedback.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../discovery/data/datasources/customer_location_store.dart';
 import '../../../discovery/presentation/cubit/shops_filter_state.dart';
 import '../../../discovery/presentation/views/widgets/shops_tab_data.dart';
@@ -131,12 +132,11 @@ class _ProfileLocationCardState extends State<ProfileLocationCard> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
-    final isUr = Localizations.localeOf(context).languageCode == 'ur';
+    final l10n = AppLocalizations.of(context);
     final loc = _saved;
     final statusText = loc == null
-        ? (isUr
-            ? 'دکانوں کا درست فاصلہ دیکھنے کے لیے اپنا جی پی ایس مقام محفوظ کریں۔'
-            : 'Save your GPS location to see accurate shop distances.')
+        ? (l10n?.profileLocationHint ??
+            'Save your GPS location to see accurate shop distances.')
         : '${loc.city} (${loc.latitude.toStringAsFixed(4)}, ${loc.longitude.toStringAsFixed(4)})';
 
     return Container(
@@ -172,7 +172,7 @@ class _ProfileLocationCardState extends State<ProfileLocationCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isUr ? 'میرا مقام (فاصلہ)' : 'My Location (Distance)',
+                      l10n?.profileLocationTitle ?? 'My Location (Distance)',
                       style: Theme.of(context)
                           .textTheme
                           .titleSmall
@@ -205,7 +205,7 @@ class _ProfileLocationCardState extends State<ProfileLocationCard> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.gps_fixed_rounded, size: 17),
-                  label: Text(isUr ? 'جی پی ایس محفوظ کریں' : 'Save GPS'),
+                  label: Text(l10n?.profileLocationSaveGps ?? 'Save GPS'),
                 ),
               ),
               const SizedBox(width: 10),
@@ -219,7 +219,7 @@ class _ProfileLocationCardState extends State<ProfileLocationCard> {
                     minimumSize: const Size(0, 44),
                   ),
                   icon: const Icon(Icons.map_outlined, size: 17),
-                  label: Text(isUr ? 'نقشے پر منتخب کریں' : 'Pick on Map'),
+                  label: Text(l10n?.profileLocationPickOnMap ?? 'Pick on Map'),
                 ),
               ),
             ],

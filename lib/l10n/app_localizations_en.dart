@@ -11448,4 +11448,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String returnFuelLowerHint(String handover) {
     return 'Return fuel is lower than handover ($handover). Enter or confirm fuel charges.';
   }
+
+  @override
+  String get profileLocationTitle => 'My Location (Distance)';
+
+  @override
+  String get profileLocationHint =>
+      'Save your GPS location to see accurate shop distances.';
+
+  @override
+  String get profileLocationSaveGps => 'Save GPS';
+
+  @override
+  String get profileLocationPickOnMap => 'Pick on Map';
 }

@@ -25,6 +25,7 @@ import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart'
 import 'package:rentalhub/features/bookings/presentation/views/owner_payment_accounts_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_bookings_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_profile_view.dart';
+import 'package:rentalhub/features/customer/presentation/views/customer_faqs_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_support_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_wallet_view.dart';
 import 'package:rentalhub/features/customer/presentation/widgets/profile_cnic_row.dart';
@@ -1080,9 +1081,9 @@ void main() {
     testWidgets(
         'customer Support: a search with no matches renders the '
         'shared empty state', (tester) async {
-      await pumpScreen(tester, const CustomerSupportView());
+      await pumpScreen(tester, const CustomerFaqsView());
       await tester.pumpAndSettle();
-      expect(find.text('Frequently Asked Questions'), findsOneWidget);
+      expect(find.text('Frequently Asked Questions'), findsAtLeastNWidgets(1));
       await tester.enterText(
         find.widgetWithText(TextField, 'Search help'),
         'zzzznope',

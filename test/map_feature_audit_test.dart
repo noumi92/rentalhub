@@ -134,19 +134,19 @@ void main() {
       expect(find.byType(AppOsmAttribution), findsOneWidget);
       expect(find.byType(FloatingActionButton), findsOneWidget);
 
-      // Both shops visible initially before radius filter is activated
-      expect(find.text('Gulberg Cars'), findsOneWidget);
-      expect(find.text('Ring Road Cars'), findsOneWidget);
+      // Both icon-only shop pins visible initially before radius filter is activated
+      expect(find.byKey(const ValueKey('shop_pin_near')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shop_pin_far')), findsOneWidget);
 
       // Selecting 3 km filters out the ~17 km distant shop
-      await tester.tap(find.text('Radius: 3 km'));
+      await tester.tap(find.text('Radius: All'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('3 km'));
       await tester.pump();
 
-      expect(find.text('Gulberg Cars'), findsOneWidget);
-      expect(find.text('Ring Road Cars'), findsNothing);
+      expect(find.byKey(const ValueKey('shop_pin_near')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shop_pin_far')), findsNothing);
     });
 
     testWidgets(

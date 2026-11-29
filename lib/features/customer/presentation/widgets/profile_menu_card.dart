@@ -74,14 +74,26 @@ class ProfileMenuCard extends StatelessWidget {
             return Column(
               children: [
                 ListTile(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
                   leading: _iconBadge(context, item),
-                  title: Text(item.title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
-                  subtitle: Text(item.subtitle,
-                      style: Theme.of(context).textTheme.labelSmall),
+                  title: Text(
+                    item.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    item.subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
                   trailing: Icon(
                       isRtl
                           ? Icons.chevron_left_rounded
@@ -91,7 +103,7 @@ class ProfileMenuCard extends StatelessWidget {
                           Theme.of(context).colorScheme.onSurfaceVariant),
                   onTap: item.onTap,
                 ),
-                if (!isLast) const Divider(height: 1, indent: 56),
+                if (!isLast) const Divider(height: 1, indent: 64, endIndent: 14),
               ],
             );
           }).toList(),
@@ -104,9 +116,12 @@ class ProfileMenuCard extends StatelessWidget {
     final colors =
         _badgeColors(Theme.of(context).brightness, item.badgeKind);
     return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: colors.bg),
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(11),
+        color: colors.bg,
+      ),
       child: IconTheme(
         data: IconThemeData(size: 20, color: colors.fg),
         child: item.leading ?? Icon(item.icon),

@@ -11465,4 +11465,17 @@ class AppLocalizationsUr extends AppLocalizations {
   String returnFuelLowerHint(String handover) {
     return 'واپسی پر فیول حوالگی ($handover) سے کم ہے۔ فیول چارجز درج یا تصدیق کریں۔';
   }
+
+  @override
+  String get profileLocationTitle => 'میرا مقام (فاصلہ)';
+
+  @override
+  String get profileLocationHint =>
+      'دکانوں کا درست فاصلہ دیکھنے کے لیے اپنا جی پی ایس مقام محفوظ کریں۔';
+
+  @override
+  String get profileLocationSaveGps => 'جی پی ایس محفوظ کریں';
+
+  @override
+  String get profileLocationPickOnMap => 'نقشے پر منتخب کریں';
 }

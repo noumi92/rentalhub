@@ -718,7 +718,6 @@ class AppRouter {
       GoRoute(
         path: RouteNames.customerSupport,
         builder: (context, state) => CustomerSupportView(
-          onBack: () => context.pop(),
           onFileDispute: () => context.push(RouteNames.customerDisputes),
           onOpenSos: () => context.push(RouteNames.customerSos),
         ),

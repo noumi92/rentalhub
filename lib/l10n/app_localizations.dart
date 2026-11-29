@@ -20350,6 +20350,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Return fuel is lower than handover ({handover}). Enter or confirm fuel charges.'**
   String returnFuelLowerHint(String handover);
+
+  /// No description provided for @profileLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Location (Distance)'**
+  String get profileLocationTitle;
+
+  /// No description provided for @profileLocationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your GPS location to see accurate shop distances.'**
+  String get profileLocationHint;
+
+  /// No description provided for @profileLocationSaveGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Save GPS'**
+  String get profileLocationSaveGps;
+
+  /// No description provided for @profileLocationPickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick on Map'**
+  String get profileLocationPickOnMap;
 }
 
 class _AppLocalizationsDelegate
