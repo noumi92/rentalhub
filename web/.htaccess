@@ -17,10 +17,16 @@
   RewriteRule ^ index.html [L]
 </IfModule>
 
-# Security Headers
+# Security & Cache-Busting Headers (prevent Hostinger CDN from caching stale Web Admin / version.json)
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
   Header set X-XSS-Protection "1; mode=block"
+
+  <FilesMatch "^(index\.html|landing\.html|flutter_bootstrap\.js|flutter_service_worker\.js|main\.dart\.js|version\.json)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
 </IfModule>
 
