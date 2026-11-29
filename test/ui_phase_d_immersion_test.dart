@@ -26,7 +26,6 @@ import 'package:rentalhub/features/bookings/presentation/views/owner_payment_acc
 import 'package:rentalhub/features/customer/presentation/views/customer_bookings_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_profile_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_faqs_view.dart';
-import 'package:rentalhub/features/customer/presentation/views/customer_support_view.dart';
 import 'package:rentalhub/features/customer/presentation/views/customer_wallet_view.dart';
 import 'package:rentalhub/features/customer/presentation/widgets/profile_cnic_row.dart';
 import 'package:rentalhub/features/customer/presentation/widgets/support_faq_list.dart';
