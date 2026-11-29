@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:equatable/equatable.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -147,10 +149,15 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
     emit(state.copyWith(themeMode: mode));
   }
 
-  /// Audit impl (O33): persist one notification preference. The
-  /// value is written first so a rebuild never shows a stale toggle.
+  /// Persist one notification preference locally in SharedPreferences
+  /// and best-effort sync `notification_prefs` onto `users/{uid}` in
+  /// Firestore so server-side push triggers can respect muted categories.
   Future<void> setNotificationPreference(
-      NotificationPreference pref, bool enabled) async {
+    NotificationPreference pref,
+    bool enabled, {
+    FirebaseFirestore? firestore,
+    String? uidOverride,
+  }) async {
     final key = switch (pref) {
       NotificationPreference.bookingRequests => notifBookingRequestsKey,
       NotificationPreference.paymentProofs => notifPaymentProofsKey,
@@ -159,7 +166,7 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
       NotificationPreference.maintenance => notifMaintenanceKey,
     };
     await prefs.setBool(key, enabled);
-    emit(switch (pref) {
+    final next = switch (pref) {
       NotificationPreference.bookingRequests =>
         state.copyWith(notifyBookingRequests: enabled),
       NotificationPreference.paymentProofs =>
@@ -170,6 +177,37 @@ class AppSettingsCubit extends Cubit<AppSettingsState> {
         state.copyWith(notifyReturns: enabled),
       NotificationPreference.maintenance =>
         state.copyWith(notifyMaintenance: enabled),
-    });
+    };
+    emit(next);
+    await _syncNotificationPrefsToFirestore(
+      next,
+      firestore: firestore,
+      uidOverride: uidOverride,
+    );
+  }
+
+  Future<void> _syncNotificationPrefsToFirestore(
+    AppSettingsState next, {
+    FirebaseFirestore? firestore,
+    String? uidOverride,
+  }) async {
+    try {
+      final uid = uidOverride ?? FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null || uid.isEmpty) return;
+      final fs = firestore ?? FirebaseFirestore.instance;
+      await fs.collection('users').doc(uid).set({
+        'notification_prefs': {
+          'booking_requests': next.notifyBookingRequests,
+          'payment_proofs': next.notifyPaymentProofs,
+          'handover': next.notifyHandover,
+          'returns': next.notifyReturns,
+          'maintenance': next.notifyMaintenance,
+        },
+        'notification_prefs_updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (_) {
+      // Offline or uninitialized Firebase (unit/widget tests): local pref is
+      // already saved and will re-sync on the next toggle.
+    }
   }
 }

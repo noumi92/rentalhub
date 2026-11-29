@@ -525,6 +525,10 @@ class AuthRemoteDataSource {
   }
 
   Future<void> signOut() async {
+    // Remove this device's FCM token while still authenticated so logged-out
+    // devices stop receiving account notifications.
+    await PushTokenService.unregisterToken();
+
     // Check Google session BEFORE signing out of FirebaseAuth — once
     // auth.signOut() runs, auth.currentUser becomes null and its
     // providerData can no longer reveal that this was a Google login.

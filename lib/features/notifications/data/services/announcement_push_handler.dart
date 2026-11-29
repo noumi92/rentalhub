@@ -3,29 +3,15 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-/// Admin-integration audit (2026-11-10) — the app-side half of the
-/// admin announcement delivery.
-///
-/// The `sendAnnouncement` Cloud Function sends FCM with
-/// `data: {announcementId}` and a notification payload. Before this,
-/// nothing in the app listened for that payload: a background push
-/// opened the app with no destination, and a foreground push was
-/// never shown at all — the announcement existed only as a system
-/// notification the user could dismiss.
-///
-/// This service listens for taps on announcement pushes
-/// ([FirebaseMessaging.onMessageOpenedApp] + [getInitialMessage] for
-/// a cold start from a terminated state) and emits the
-/// `announcementId` on [announcementOpened]. It never throws and it
-/// never navigates itself — navigation needs a router/view, which is
-/// the remaining view-level step (there is no announcement detail
-/// screen in the mobile app yet). Start it once from main.dart next
-/// to [PushTokenService]; listeners subscribe to the broadcast
-/// stream. Foreground display is intentionally out of scope here:
-/// FirebaseMessaging does not show a banner for foreground messages
-/// and the app has no local-notifications dependency.
+import 'local_notification_service.dart';
+
+/// Listens for taps on background/terminated FCM pushes
+/// ([FirebaseMessaging.onMessageOpenedApp] + [getInitialMessage]) and
+/// emits both legacy [announcementOpened] IDs and general [deepLinkOpened]
+/// targets (announcements, bookings, or explicit routes).
 class AnnouncementPushHandler {
   static StreamController<String>? _controller;
+  static StreamController<PushDeepLink>? _deepLinkController;
   static bool _started = false;
 
   /// Announcement ids from tapped pushes, in arrival order.
@@ -34,26 +20,38 @@ class AnnouncementPushHandler {
     return _controller!.stream;
   }
 
+  /// All parsed deep links from tapped background/terminated pushes.
+  static Stream<PushDeepLink> get deepLinkOpened {
+    _deepLinkController ??= StreamController<PushDeepLink>.broadcast();
+    return _deepLinkController!.stream;
+  }
+
+  static void _handleMessage(RemoteMessage? message) {
+    if (message == null) return;
+    final id = message.data['announcementId'];
+    if (id is String && id.isNotEmpty) {
+      _controller?.add(id);
+    }
+    final link = PushDeepLink.fromData(message.data);
+    if (link != null) {
+      _deepLinkController?.add(link);
+    }
+  }
+
   static void start() {
     if (_started) return;
     _started = true;
     _controller ??= StreamController<String>.broadcast();
+    _deepLinkController ??= StreamController<PushDeepLink>.broadcast();
     try {
-      FirebaseMessaging.onMessageOpenedApp.listen((message) {
-        final id = message.data['announcementId'];
-        if (id is String && id.isNotEmpty) {
-          _controller?.add(id);
-        }
-      }, onError: (Object e) {
-        debugPrint('Announcement push listener failed: $e');
-      });
-      unawaited(FirebaseMessaging.instance.getInitialMessage().then(
-        (message) {
-          final id = message?.data['announcementId'];
-          if (id is String && id.isNotEmpty) {
-            _controller?.add(id);
-          }
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        _handleMessage,
+        onError: (Object e) {
+          debugPrint('Announcement push listener failed: $e');
         },
+      );
+      unawaited(FirebaseMessaging.instance.getInitialMessage().then(
+        _handleMessage,
         onError: (Object e) {
           debugPrint('Announcement initial message failed: $e');
         },

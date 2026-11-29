@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'features/notifications/data/services/announcement_push_handler.dart';
+import 'features/notifications/data/services/local_notification_service.dart';
 import 'features/notifications/data/services/push_token_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,7 +17,6 @@ import 'core/di/injection_container.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/platform/app_platform.dart';
 import 'core/routing/app_router.dart';
-import 'core/routing/route_names.dart';
 import 'core/settings/app_settings_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
@@ -64,27 +64,25 @@ void main() async {
   if (connectivity.isOnline) {
     unawaited(syncEngine.drain());
   }
-  // Phase E (E3): listen for FCM token rotation and register the
-  // current token when the app starts (no-op when signed out).
+  // Phase E (E3) + Option 1: FCM token/topic registration, foreground OS
+  // heads-up banners, and deep-link tap routing for announcements & bookings.
   PushTokenService.startRefreshListener();
   await PushTokenService.registerToken();
-  // Admin-integration audit (2026-11-10): listen for taps on admin
-  // announcement pushes (data: {announcementId}); the subscription
-  // just below routes them to the announcement detail screen.
+  await LocalNotificationService.start();
   AnnouncementPushHandler.start();
-  // Admin final pass (2026-11-10): the consumer — a tapped push
-  // routes to the announcement detail screen. The handler never
-  // navigates itself and never throws; a bad id is still a route
-  // the detail screen answers with its not-found state.
-  AnnouncementPushHandler.announcementOpened.listen((id) {
+
+  void navigatePushLink(PushDeepLink link) {
+    final route = link.resolveRoute();
+    if (route == null) return;
     try {
-      AppRouter.router.go(
-        RouteNames.customerAnnouncement.replaceFirst(':id', id),
-      );
+      AppRouter.router.go(route);
     } catch (e) {
-      debugPrint('Announcement push navigation failed: $e');
+      debugPrint('Push deep-link navigation failed: $e');
     }
-  });
+  }
+
+  AnnouncementPushHandler.deepLinkOpened.listen(navigatePushLink);
+  LocalNotificationService.deepLinkOpened.listen(navigatePushLink);
   runApp(const RentalHubApp());
   // Web admin panel: there is no SplashView to dismiss the native
   // splash, so remove it once the first frame renders. Mobile keeps
