@@ -5,12 +5,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../auth/presentation/utils/sign_out_confirm_dialog.dart';
-import '../../../auth/domain/repositories/auth_repository.dart';
+import '../../../auth/presentation/utils/sign_out_helper.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/settings/app_settings_cubit.dart';
-import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/presentation/widgets/delete_account_section.dart';
@@ -75,18 +74,9 @@ class _OwnerSettingsViewState extends State<OwnerSettingsView> {
                         icon: const Icon(Icons.logout_rounded),
                         label: Text(l10n.signOut),
                         onPressed: () async {
-                          // Audit impl (worker C, O49): confirm first; on confirm sign out (same repository path as signOutToAuth, same error feedback) and land on the signed-out screen instead of /auth.
                           final confirmed = await showSignOutConfirmDialog(context);
                           if (!confirmed || !context.mounted) return;
-                          try {
-                            await sl<AuthRepository>().signOut();
-                          } catch (_) {
-                            if (!context.mounted) return;
-                            AppFeedback.showError(context, l10n.ownerSignOutError);
-                            return;
-                          }
-                          if (!context.mounted) return;
-                          context.go(RouteNames.ownerSignedOut);
+                          await signOutToAuth(context);
                         },
                       ),
                     ),

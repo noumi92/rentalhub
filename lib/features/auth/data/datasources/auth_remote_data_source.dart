@@ -543,10 +543,17 @@ class AuthRemoteDataSource {
       } catch (e) {
         debugPrint('FirebaseAuth signOut error: $e');
       }
+    } else {
+      try {
+        await fb.FirebaseAuth.instance.signOut();
+      } catch (_) {}
     }
     try {
       if (hadGoogleSession) {
         await _googleSignInInstance.signOut();
+        try {
+          await _googleSignInInstance.disconnect();
+        } catch (_) {}
       }
     } catch (e) {
       debugPrint('GoogleSignIn signOut error: $e');

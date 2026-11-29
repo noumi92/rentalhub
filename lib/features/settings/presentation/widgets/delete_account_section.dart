@@ -110,7 +110,7 @@ class DeleteAccountTile extends StatelessWidget {
       if (onDeleted != null) {
         onDeleted!.call();
       } else {
-        context.go(isOwner ? RouteNames.ownerSignedOut : RouteNames.auth);
+        context.go(RouteNames.auth);
       }
     } else {
       // keep brightness referenced cleanly
