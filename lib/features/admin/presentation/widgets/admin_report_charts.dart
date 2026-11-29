@@ -1,16 +1,16 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/utils/responsive.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/datasources/admin_support_data_source.dart';
 import '../../domain/report_series.dart';
 
-/// Phase 4 (4.2) — the Reports charts (fl_chart, the only chart
-/// dependency): bookings per bucket and finance income vs expense
-/// per bucket, over the selected date range, bucketed client-side
-/// from the already-fetched rows ([AdminReport.series]). Empty
-/// ranges render a muted "no data" line instead of a flat chart.
+/// Reports time-series charts: bookings per bucket and finance income vs
+/// expense per bucket. Side-by-side on expanded desktop screens, stacked
+/// on compact/medium. Empty ranges render a muted "no data" callout.
 class AdminReportCharts extends StatelessWidget {
   const AdminReportCharts({super.key, required this.report});
 
@@ -19,61 +19,97 @@ class AdminReportCharts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final expanded = windowSizeClassOf(context) == WindowSizeClass.expanded;
     final series = report.series;
     final hasData = series.any((p) =>
         p.bookings > 0 || p.income > 0 || p.expense > 0 || p.revenue > 0);
     if (series.isEmpty || !hasData) {
-      return Text(
-        l10n.admin2_reportsNoChartData,
-        style: TextStyle(
-            fontSize: 12,
-            color: Theme.of(context).colorScheme.onSurfaceVariant),
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cs.surfaceContainerLowest,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.show_chart_rounded,
+                size: 18, color: cs.onSurfaceVariant),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.admin2_reportsNoChartData,
+                style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final bookingsLines = [
+      _ChartLine(
+        label: l10n.admin2_reportsBookings,
+        color: cs.primary,
+        values: [for (final p in series) p.bookings.toDouble()],
+      ),
+    ];
+    final financeLines = [
+      _ChartLine(
+        label: l10n.admin2_reportsIncome,
+        color: AppColors.successTextFor(brightness),
+        values: [for (final p in series) p.income.toDouble()],
+      ),
+      _ChartLine(
+        label: l10n.admin2_reportsExpense,
+        color: cs.error,
+        values: [for (final p in series) p.expense.toDouble()],
+      ),
+    ];
+
+    final bookingsCard = _ChartCard(
+      icon: Icons.bar_chart_rounded,
+      title: l10n.admin2_reportsBookingsChart,
+      lines: bookingsLines,
+      child: _LineChart(series: series, lines: bookingsLines),
+    );
+    final financeCard = _ChartCard(
+      icon: Icons.account_balance_wallet_outlined,
+      title: l10n.admin2_reportsFinanceChart,
+      lines: financeLines,
+      child: _LineChart(series: series, isMoney: true, lines: financeLines),
+    );
+
+    if (expanded) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: bookingsCard),
+          const SizedBox(width: 16),
+          Expanded(child: financeCard),
+        ],
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _ChartCard(
-          title: l10n.admin2_reportsBookingsChart,
-          child: _LineChart(
-            series: series,
-            lines: [
-              _ChartLine(
-                label: l10n.admin2_reportsBookings,
-                color: Theme.of(context).colorScheme.primary,
-                values: [for (final p in series) p.bookings.toDouble()],
-              ),
-            ],
-          ),
-        ),
+        bookingsCard,
         const SizedBox(height: 16),
-        _ChartCard(
-          title: l10n.admin2_reportsFinanceChart,
-          child: _LineChart(
-            series: series,
-            isMoney: true,
-            lines: [
-              _ChartLine(
-                label: l10n.admin2_reportsIncome,
-                color: Colors.green.shade700,
-                values: [for (final p in series) p.income.toDouble()],
-              ),
-              _ChartLine(
-                label: l10n.admin2_reportsExpense,
-                color: Theme.of(context).colorScheme.error,
-                values: [for (final p in series) p.expense.toDouble()],
-              ),
-            ],
-          ),
-        ),
+        financeCard,
       ],
     );
   }
 }
 
 class _ChartLine {
-  const _ChartLine(
-      {required this.label, required this.color, required this.values});
+  const _ChartLine({
+    required this.label,
+    required this.color,
+    required this.values,
+  });
 
   final String label;
   final Color color;
@@ -81,28 +117,85 @@ class _ChartLine {
 }
 
 class _ChartCard extends StatelessWidget {
-  const _ChartCard({required this.title, required this.child});
+  const _ChartCard({
+    required this.icon,
+    required this.title,
+    required this.lines,
+    required this.child,
+  });
 
+  final IconData icon;
   final String title;
+  final List<_ChartLine> lines;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title,
-              style:
-                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 12),
-          SizedBox(height: 180, child: child),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 17, color: cs.primary),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 10,
+                runSpacing: 4,
+                children: [
+                  for (final line in lines)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: line.color,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          line.label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(height: 200, child: child),
         ],
       ),
     );
@@ -122,6 +215,7 @@ class _LineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final labels = [for (final p in series) p.label];
     final maxY = [
       for (final line in lines) ...line.values,
@@ -132,8 +226,16 @@ class _LineChart extends StatelessWidget {
         minX: 0,
         maxX: (series.length - 1).toDouble(),
         minY: 0,
-        maxY: maxY * 1.1,
-        gridData: const FlGridData(show: true),
+        maxY: maxY * 1.15,
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
+            strokeWidth: 1,
+            dashArray: const [4, 4],
+          ),
+        ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
           topTitles:
@@ -143,10 +245,10 @@ class _LineChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 44,
+              reservedSize: 48,
               getTitlesWidget: (value, _) => Text(
                 isMoney ? formatRs(value.toInt()) : '${value.toInt()}',
-                style: const TextStyle(fontSize: 10),
+                style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
               ),
             ),
           ),
@@ -159,9 +261,11 @@ class _LineChart extends StatelessWidget {
                 final i = value.toInt();
                 if (i < 0 || i >= labels.length) return const SizedBox();
                 return Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(labels[i],
-                      style: const TextStyle(fontSize: 10)),
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    labels[i],
+                    style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+                  ),
                 );
               },
             ),
@@ -175,9 +279,21 @@ class _LineChart extends StatelessWidget {
                   FlSpot(i.toDouble(), line.values[i]),
               ],
               isCurved: true,
+              preventCurveOverShooting: true,
               color: line.color,
-              barWidth: 2,
+              barWidth: 2.5,
               dotData: const FlDotData(show: false),
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    line.color.withValues(alpha: 0.16),
+                    line.color.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
             ),
         ],
         lineTouchData: LineTouchData(
@@ -187,7 +303,7 @@ class _LineChart extends StatelessWidget {
                 LineTooltipItem(
                   '${labels[spot.x.toInt()]}\n${lines[spot.barIndex].label}: '
                   '${isMoney ? formatRs(spot.y.toInt()) : spot.y.toInt()}',
-                  const TextStyle(fontSize: 12),
+                  const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
             ],
           ),
@@ -197,8 +313,7 @@ class _LineChart extends StatelessWidget {
   }
 }
 
-/// The trend block on the Reports screen: each KPI's current
-/// total vs the immediately preceding equal-length period.
+/// Period-over-period comparison card on the Reports screen.
 class AdminReportTrendSection extends StatelessWidget {
   const AdminReportTrendSection({
     super.key,
@@ -212,40 +327,65 @@ class AdminReportTrendSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.admin2_reportsTrendTitle,
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        AdminReportTrend(
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.compare_arrows_rounded, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.admin2_reportsTrendTitle,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          AdminReportTrend(
             label: l10n.admin2_reportsBookings,
             current: current.totalBookings,
-            previous: previous.totalBookings),
-        AdminReportTrend(
+            previous: previous.totalBookings,
+          ),
+          AdminReportTrend(
             label: l10n.admin2_reportsRevenue,
             current: current.bookingRevenue,
             previous: previous.bookingRevenue,
-            isMoney: true),
-        AdminReportTrend(
+            isMoney: true,
+          ),
+          AdminReportTrend(
             label: l10n.admin2_reportsIncome,
             current: current.financeIncome,
             previous: previous.financeIncome,
-            isMoney: true),
-        AdminReportTrend(
+            isMoney: true,
+          ),
+          AdminReportTrend(
             label: l10n.admin2_reportsExpense,
             current: current.financeExpense,
             previous: previous.financeExpense,
-            isMoney: true),
-      ],
+            isMoney: true,
+          ),
+        ],
+      ),
     );
   }
 }
 
-/// One trend line: a KPI's current total vs the immediately
-/// preceding equal-length period, as "12 (▲ 20% vs previous
-/// period)" — or "no previous data" when the previous total is 0.
+/// One trend line: a KPI's current total vs the immediately preceding
+/// equal-length period.
 class AdminReportTrend extends StatelessWidget {
   const AdminReportTrend({
     super.key,
@@ -263,25 +403,28 @@ class AdminReportTrend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
     final pct = trendPercent(current: current, previous: previous);
     final valueText = isMoney
         ? l10n.amountRs(formatRs(current))
         : '$current';
     final trendText = pct == null
         ? l10n.admin2_reportsTrendNoPrevious
-        : l10n.admin2_reportsTrend(pct >= 0 ? '+' : '',
-            pct.toStringAsFixed(0));
+        : l10n.admin2_reportsTrend(
+            pct >= 0 ? '+' : '',
+            pct.toStringAsFixed(0),
+          );
     final up = (pct ?? 0) >= 0;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Text(
         '$label: $valueText ($trendText)',
         style: TextStyle(
-          fontSize: 12,
+          fontSize: 12.5,
           color: pct == null
               ? Theme.of(context).colorScheme.onSurfaceVariant
               : up
-                  ? Colors.green.shade700
+                  ? AppColors.successTextFor(brightness)
                   : Theme.of(context).colorScheme.error,
         ),
       ),

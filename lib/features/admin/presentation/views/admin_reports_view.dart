@@ -2,22 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/routing/route_names.dart';
-import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../data/datasources/admin_support_data_source.dart';
-import '../widgets/admin_detail_section.dart';
+import '../widgets/admin_report_breakdowns.dart';
 import '../widgets/admin_report_charts.dart';
 import '../widgets/admin_report_widgets.dart';
 import '../widgets/admin_section_tabs.dart';
 import '../widgets/admin_shell.dart';
 
-/// Phase E (E4) — reports: a date range, live KPIs, bookings by
-/// city, top shops, the revenue split from the finance ledger,
-/// new customers, and dispute stats, with CSV and PDF export. The
-/// monthly email needs a Function and a sender decision (plan D8)
-/// — it is not in this screen.
+/// Admin Reports screen: quick period presets & date range, live executive
+/// KPIs with period-over-period deltas, time-series charts, proportional
+/// city/shop/finance breakdowns, and CSV/PDF export.
 class AdminReportsView extends StatefulWidget {
   const AdminReportsView({super.key});
 
@@ -31,6 +28,7 @@ class _AdminReportsViewState extends State<AdminReportsView> {
   bool _isLoading = false;
   bool _hasError = false;
   bool _rangeError = false;
+  AdminReportPreset? _activePreset = AdminReportPreset.d30;
   DateTime _from = DateTime.now().subtract(const Duration(days: 30));
   DateTime _to = DateTime.now();
 
@@ -40,9 +38,6 @@ class _AdminReportsViewState extends State<AdminReportsView> {
       _hasError = false;
     });
     try {
-      // Phase 4 (4.2): the trend compares this range against the
-      // immediately preceding equal-length period, fetched with
-      // the same query — no server aggregation exists for this.
       final ds = sl<AdminSupportDataSource>();
       final report = await ds.getReport(from: _from, to: _to);
       final length = _to.difference(_from);
@@ -66,6 +61,23 @@ class _AdminReportsViewState extends State<AdminReportsView> {
     }
   }
 
+  Future<void> _applyPreset(AdminReportPreset preset) async {
+    final now = DateTime.now();
+    final from = switch (preset) {
+      AdminReportPreset.d7 => now.subtract(const Duration(days: 7)),
+      AdminReportPreset.d30 => now.subtract(const Duration(days: 30)),
+      AdminReportPreset.d90 => now.subtract(const Duration(days: 90)),
+      AdminReportPreset.ytd => DateTime(now.year, 1, 1),
+    };
+    setState(() {
+      _activePreset = preset;
+      _from = from;
+      _to = now;
+      _rangeError = false;
+    });
+    await _load();
+  }
+
   Future<void> _pickDate({required bool isFrom}) async {
     final picked = await showDatePicker(
       context: context,
@@ -76,15 +88,12 @@ class _AdminReportsViewState extends State<AdminReportsView> {
     if (picked == null) return;
     final from = isFrom ? picked : _from;
     final to = isFrom ? _to : picked;
-    // AD-m10: From after To used to reload and show the empty
-    // state ("No data for this range"), misdescribing an invalid
-    // range as an empty one. Reject it with an inline error and
-    // keep the last valid range instead.
     if (from.isAfter(to)) {
       setState(() => _rangeError = true);
       return;
     }
     setState(() {
+      _activePreset = null;
       _from = from;
       _to = to;
       _rangeError = false;
@@ -101,9 +110,10 @@ class _AdminReportsViewState extends State<AdminReportsView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final cs = Theme.of(context).colorScheme;
     final r = _report;
-    final compact =
-        windowSizeClassOf(context) == WindowSizeClass.compact;
+    final compact = windowSizeClassOf(context) == WindowSizeClass.compact;
+
     return AdminShell(
       activeRoute: RouteNames.adminReports,
       title: l10n.admin2_navReports,
@@ -118,36 +128,18 @@ class _AdminReportsViewState extends State<AdminReportsView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            AdminReportDateRange(
+            AdminReportToolbar(
               from: _from,
               to: _to,
-              rangeError:
-                  _rangeError ? l10n.adminAuditInvalidRange : null,
+              rangeError: _rangeError ? l10n.adminAuditInvalidRange : null,
+              activePreset: _activePreset,
+              onSelectPreset: _applyPreset,
               onPickFrom: () => _pickDate(isFrom: true),
               onPickTo: () => _pickDate(isFrom: false),
+              report: r,
+              compact: compact,
             ),
-            const SizedBox(height: 12),
-            // Compact: the two export buttons stack full-width —
-            // side by side they overflow at 360px.
-            if (compact) ...[
-              SizedBox(
-                width: double.infinity,
-                child: AdminReportExportButton(report: r),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: AdminReportPdfButton(report: r),
-              ),
-            ] else
-              Row(
-                children: [
-                  AdminReportExportButton(report: r),
-                  const SizedBox(width: 12),
-                  AdminReportPdfButton(report: r),
-                ],
-              ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             if (_isLoading)
               const AppLoadingState()
             else if (_hasError)
@@ -161,77 +153,79 @@ class _AdminReportsViewState extends State<AdminReportsView> {
                 message: l10n.admin2_reportsEmptyHint,
               )
             else ...[
-              AdminReportKpiGrid(report: r, compact: compact),
-              // Phase 1 (1.4): booked value is not realised income —
-              // the reconciliation note, beside the two KPIs above.
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(
-                  l10n.admin2_reportsRevenueNote,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
+              AdminReportKpiGrid(
+                report: r,
+                previous: _previous,
+                compact: compact,
               ),
-              // Phase 4 (4.2): trend vs the previous period, the
-              // per-day/month charts, and the cap note when the
-              // 1,000-row fetch may have cut rows off.
-              if (_previous != null) ...[
-                const SizedBox(height: 20),
-                AdminReportTrendSection(
-                    current: r, previous: _previous!),
-              ],
-              const SizedBox(height: 20),
-              AdminReportCharts(report: r),
-              if (r.bookingsTruncated || r.transfersTruncated)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    l10n.admin2_reportsTruncatedNote,
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.error),
-                  ),
+              const SizedBox(height: 12),
+              _ReportNoteBanner(
+                icon: Icons.info_outline_rounded,
+                color: cs.onSurfaceVariant,
+                background: cs.surfaceContainerLowest,
+                text: l10n.admin2_reportsRevenueNote,
+              ),
+              if (r.bookingsTruncated || r.transfersTruncated) ...[
+                const SizedBox(height: 10),
+                _ReportNoteBanner(
+                  icon: Icons.warning_amber_rounded,
+                  color: cs.error,
+                  background: cs.errorContainer.withValues(alpha: 0.35),
+                  text: l10n.admin2_reportsTruncatedNote,
                 ),
-              const SizedBox(height: 20),
-              AdminDetailSection(
-                  title: l10n.admin2_reportsByCity,
-                  lines: r.bookingsByCity.entries
-                      .map((e) => '${e.key}: ${e.value}')
-                      .toList(),
-                  emptyText: l10n.admin2_reportsNone,
-                  muted: true),
-              AdminDetailSection(
-                  title: l10n.admin2_reportsTopShops,
-                  lines: r.topShops
-                      .map((e) => l10n.admin2_reportsTopShopsLine(e.key, e.value))
-                      .toList(),
-                  emptyText: l10n.admin2_reportsNone,
-                  muted: true),
-              AdminDetailSection(
-                  title: l10n.admin2_reportsIncomeByCategory,
-                  lines: r.incomeByCategory.entries
-                      .map((e) =>
-                          '${e.key}: ${l10n.amountRs(formatRs(e.value))}')
-                      .toList(),
-                  emptyText: l10n.admin2_reportsNone,
-                  muted: true),
-              AdminDetailSection(
-                  title: l10n.admin2_reportsExpenseByCategory,
-                  lines: r.expenseByCategory.entries
-                      .map((e) =>
-                          '${e.key}: ${l10n.amountRs(formatRs(e.value))}')
-                      .toList(),
-                  emptyText: l10n.admin2_reportsNone,
-                  muted: true),
+              ],
+              const SizedBox(height: 18),
+              AdminReportCharts(report: r),
+              if (_previous != null) ...[
+                const SizedBox(height: 18),
+                AdminReportTrendSection(current: r, previous: _previous!),
+              ],
+              const SizedBox(height: 18),
+              AdminReportBreakdowns(report: r),
             ],
           ],
         ),
       ),
     );
   }
+}
 
+class _ReportNoteBanner extends StatelessWidget {
+  const _ReportNoteBanner({
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.text,
+  });
 
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final String text;
 
-
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12, color: color, height: 1.35),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
