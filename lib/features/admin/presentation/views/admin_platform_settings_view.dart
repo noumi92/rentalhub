@@ -173,6 +173,13 @@ class _AdminPlatformSettingsViewState
           activeRoute: RouteNames.adminSettings,
         ),
         onRefresh: _load,
+        bottomBar: _isLoading || _hasError
+            ? null
+            : AdminSettingsSaveButton(
+                isSaving: _isSaving,
+                isDirty: _draft.isDirty,
+                onSave: _save,
+              ),
         child: _isLoading
             ? const AppLoadingState()
             : _hasError
