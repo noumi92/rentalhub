@@ -1,20 +1,20 @@
 {
   "project_info": {
-    "project_number": "139498327816",
-    "project_id": "rentalhub-dev-pk",
-    "storage_bucket": "rentalhub-dev-pk.firebasestorage.app"
+    "project_number": "1060084252462",
+    "project_id": "rentalhub-pk",
+    "storage_bucket": "rentalhub-pk.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:139498327816:android:5851f5a83201a6a285a6bd",
+        "mobilesdk_app_id": "1:1060084252462:android:789a82651b4dd380a844bf",
         "android_client_info": {
           "package_name": "pk.rentalhub.rentalhub"
         }
       },
       "oauth_client": [
         {
-          "client_id": "139498327816-05k2pth9bjdh8758goksd5ggp6vrg3qh.apps.googleusercontent.com",
+          "client_id": "1060084252462-t49at9ldcsg2ihqrt2p7riobb8k44p4h.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "pk.rentalhub.rentalhub",
@@ -22,7 +22,7 @@
           }
         },
         {
-          "client_id": "139498327816-phb31k1h5svvslg7v9cc7v560aossdtt.apps.googleusercontent.com",
+          "client_id": "1060084252462-vr0vrvor26lm1b933l0rsdj6oto706os.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "pk.rentalhub.rentalhub",
@@ -30,20 +30,20 @@
           }
         },
         {
-          "client_id": "139498327816-k5sjvum2hpuo30oiooh7u6ap8nsu71m7.apps.googleusercontent.com",
+          "client_id": "1060084252462-hi4pkigvh9uvfvkiquqlrmmr07aapigo.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBgtrxfnbhm9-9Lp28_aRHkIhG4Av78hPU"
+          "current_key": "AIzaSyDTT7KwdqN9d4hbSNTi2G01xa-fSVQlNCQ"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "139498327816-k5sjvum2hpuo30oiooh7u6ap8nsu71m7.apps.googleusercontent.com",
+              "client_id": "1060084252462-7lldi5uaj65a4uuo1ashu1o746n9t4ua.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
