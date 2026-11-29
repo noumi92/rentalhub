@@ -98,6 +98,7 @@ import '../../features/owner/presentation/views/owner_whatsapp_credits_added_vie
 import '../../features/owner/presentation/views/owner_whatsapp_history_view.dart';
 import '../../features/owner/presentation/views/owner_whatsapp_template_preview_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_calendar_view.dart';
+import '../../features/owner/presentation/views/owner_vehicle_maintenance_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_detail_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_published_view.dart';
 import '../../features/owner/presentation/views/owner_fare_table_view.dart';
@@ -830,6 +831,18 @@ class AppRouter {
                   vehicleId: state.pathParameters['vehicleId']!,
                   shopId: currentShopId(),
                   builder: (context, vehicle) => OwnerVehicleCalendarView(
+                    vehicle: vehicle,
+                    onBack: () => context.pop(),
+                  ),
+                ),
+              ),
+              // Fleet: ownerMaintenanceVehicle
+              GoRoute(
+                path: RouteNames.ownerMaintenanceVehicle,
+                builder: (context, state) => VehicleRouteLoader(
+                  vehicleId: state.pathParameters['vehicleId']!,
+                  shopId: currentShopId(),
+                  builder: (context, vehicle) => OwnerVehicleMaintenanceView(
                     vehicle: vehicle,
                     onBack: () => context.pop(),
                   ),

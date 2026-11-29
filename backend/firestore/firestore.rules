@@ -613,6 +613,30 @@ service cloud.firestore {
       );
     }
 
+    match /vehicle_maintenance/{id} {
+      allow get: if isSignedIn() && (
+        resource == null ||
+        isShopOwner(resource.data.get('shopId', '')) ||
+        isShopOwner(resource.data.get('shop_id', '')) ||
+        isSuperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        isShopOwner(resource.data.get('shopId', '')) ||
+        isShopOwner(resource.data.get('shop_id', '')) ||
+        isSuperAdmin()
+      );
+      allow create: if isSignedIn() && (
+        isShopOwner(request.resource.data.get('shopId', '')) ||
+        isShopOwner(request.resource.data.get('shop_id', '')) ||
+        isSuperAdmin()
+      );
+      allow update, delete: if isSignedIn() && (
+        isShopOwner(resource.data.get('shopId', '')) ||
+        isShopOwner(resource.data.get('shop_id', '')) ||
+        isSuperAdmin()
+      );
+    }
+
     match /cash_closings/{id} {
       allow get: if isSignedIn() && (
         resource == null ||

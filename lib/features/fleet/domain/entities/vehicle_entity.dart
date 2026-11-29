@@ -218,6 +218,9 @@ class VehicleEntity extends Equatable {
   /// without them use the defaults at display.
   final int? driverNightStayPkr;
   final String? tollsPaidBy;
+  final int? lastOilChangeKm;
+  final int? oilIntervalKm;
+  final int? nextOilDueKm;
 
   /// Phase B (B2): the vehicle's rentable packages. Empty means "never
   /// set" — readers must use [effectivePackages], which derives the seven
@@ -273,6 +276,9 @@ class VehicleEntity extends Equatable {
     this.outCityFixedRouteId,
     this.driverNightStayPkr,
     this.tollsPaidBy,
+    this.lastOilChangeKm,
+    this.oilIntervalKm,
+    this.nextOilDueKm,
   });
 
   /// Display name used across owner and customer screens.
@@ -375,6 +381,9 @@ class VehicleEntity extends Equatable {
     String? outCityFixedRouteId,
     int? driverNightStayPkr,
     String? tollsPaidBy,
+    int? lastOilChangeKm,
+    int? oilIntervalKm,
+    int? nextOilDueKm,
   }) {
     return VehicleEntity(
       vehicleId: vehicleId ?? this.vehicleId,
@@ -427,6 +436,9 @@ class VehicleEntity extends Equatable {
       outCityFixedRouteId: outCityFixedRouteId ?? this.outCityFixedRouteId,
       driverNightStayPkr: driverNightStayPkr ?? this.driverNightStayPkr,
       tollsPaidBy: tollsPaidBy ?? this.tollsPaidBy,
+      lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
+      oilIntervalKm: oilIntervalKm ?? this.oilIntervalKm,
+      nextOilDueKm: nextOilDueKm ?? this.nextOilDueKm,
     );
   }
 
@@ -480,6 +492,9 @@ class VehicleEntity extends Equatable {
         outCityFixedRouteId,
         driverNightStayPkr,
         tollsPaidBy,
+        lastOilChangeKm,
+        oilIntervalKm,
+        nextOilDueKm,
       ];
 }
 

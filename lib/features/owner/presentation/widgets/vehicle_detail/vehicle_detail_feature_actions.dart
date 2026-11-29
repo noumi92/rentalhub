@@ -24,12 +24,14 @@ class VehicleDetailFeatureActions extends StatelessWidget {
   final VoidCallback onCalendar;
   final VoidCallback onEdit;
   final VoidCallback onManageRates;
+  final VoidCallback? onMaintenance;
 
   const VehicleDetailFeatureActions({
     super.key,
     required this.onCalendar,
     required this.onEdit,
     required this.onManageRates,
+    this.onMaintenance,
   });
 
   @override
@@ -42,6 +44,10 @@ class VehicleDetailFeatureActions extends StatelessWidget {
         Expanded(child: _tile(context, icon: Icons.edit_rounded, label: l10n.vehicleDetailEditVehicle, onPressed: onEdit, filled: true)),
         const SizedBox(width: 8),
         Expanded(child: _tile(context, icon: Icons.tune_rounded, label: l10n.vehicleDetailManageRates, onPressed: onManageRates)),
+        if (onMaintenance != null) ...[
+          const SizedBox(width: 8),
+          Expanded(child: _tile(context, icon: Icons.build_rounded, label: 'Maintenance', onPressed: onMaintenance!)),
+        ],
       ],
     );
   }

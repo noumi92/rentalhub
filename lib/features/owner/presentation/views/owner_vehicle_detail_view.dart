@@ -132,6 +132,7 @@ class _OwnerVehicleDetailViewState extends State<OwnerVehicleDetailView> {
                             onCalendar: () => context.push(RouteNames.ownerCalendar.replaceFirst(':vehicleId', v.vehicleId)),
                             onEdit: () => context.push(RouteNames.ownerEditVehicle.replaceFirst(':id', v.vehicleId)),
                             onManageRates: () => context.push(RouteNames.ownerRatesVehicle.replaceFirst(':vehicleId', v.vehicleId)),
+                            onMaintenance: () => context.push(RouteNames.ownerMaintenanceVehicle.replaceFirst(':vehicleId', v.vehicleId)),
                           ),
                           const SizedBox(height: 18),
                           VehicleDetailRatesGrid(

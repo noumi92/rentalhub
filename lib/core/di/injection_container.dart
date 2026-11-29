@@ -53,6 +53,7 @@ import '../../features/discovery/domain/usecases/get_nearby_shops_usecase.dart';
 import '../../features/discovery/presentation/cubit/discovery_cubit.dart';
 import '../../features/fleet/data/datasources/fixed_route_remote_data_source.dart';
 import '../../features/fleet/data/datasources/fleet_remote_data_source.dart';
+import '../../features/fleet/data/datasources/maintenance_data_source.dart';
 import '../../features/fleet/data/repositories/fixed_route_repository_impl.dart';
 import '../../features/fleet/data/repositories/fleet_repository_impl.dart';
 import '../../features/fleet/domain/repositories/fixed_route_repository.dart';
@@ -301,6 +302,12 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<FleetRemoteDataSource>(
     () => FleetRemoteDataSource(
       syncQueue: sl<OfflineSyncQueue>(),
+    ),
+  );
+  sl.registerLazySingleton<MaintenanceDataSource>(
+    () => MaintenanceDataSource(
+      transfers: sl<FinanceTransferDataSource>(),
+      accounts: sl<FinanceAccountDataSource>(),
     ),
   );
   sl.registerLazySingleton<FleetRepository>(

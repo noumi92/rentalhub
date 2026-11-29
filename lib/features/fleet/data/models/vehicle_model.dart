@@ -86,6 +86,9 @@ class VehicleModel extends VehicleEntity {
     super.outCityFixedRouteId,
     super.driverNightStayPkr,
     super.tollsPaidBy,
+    super.lastOilChangeKm,
+    super.oilIntervalKm,
+    super.nextOilDueKm,
   });
 
   @override
@@ -138,6 +141,9 @@ class VehicleModel extends VehicleEntity {
     String? outCityFixedRouteId,
     int? driverNightStayPkr,
     String? tollsPaidBy,
+    int? lastOilChangeKm,
+    int? oilIntervalKm,
+    int? nextOilDueKm,
   }) {
     return VehicleModel(
       vehicleId: vehicleId ?? this.vehicleId,
@@ -191,6 +197,9 @@ class VehicleModel extends VehicleEntity {
       outCityFixedRouteId: outCityFixedRouteId ?? this.outCityFixedRouteId,
       driverNightStayPkr: driverNightStayPkr ?? this.driverNightStayPkr,
       tollsPaidBy: tollsPaidBy ?? this.tollsPaidBy,
+      lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
+      oilIntervalKm: oilIntervalKm ?? this.oilIntervalKm,
+      nextOilDueKm: nextOilDueKm ?? this.nextOilDueKm,
     );
   }
 
@@ -248,6 +257,9 @@ class VehicleModel extends VehicleEntity {
       if (driverNightStayPkr != null)
         'driverNightStayPkr': driverNightStayPkr,
       if (tollsPaidBy != null) 'tollsPaidBy': tollsPaidBy,
+      if (lastOilChangeKm != null) 'lastOilChangeKm': lastOilChangeKm,
+      if (oilIntervalKm != null) 'oilIntervalKm': oilIntervalKm,
+      if (nextOilDueKm != null) 'nextOilDueKm': nextOilDueKm,
       'perKmPricingEnabled': perKmPricingEnabled,
       if (customRates.isNotEmpty)
         'customRates': customRates.map((r) => r.toMap()).toList(),
@@ -314,6 +326,9 @@ class VehicleModel extends VehicleEntity {
       outCityFixedRouteId: map['outCityFixedRouteId'] as String?,
       driverNightStayPkr: (map['driverNightStayPkr'] as num?)?.toInt(),
       tollsPaidBy: map['tollsPaidBy'] as String?,
+      lastOilChangeKm: (map['lastOilChangeKm'] as num?)?.toInt(),
+      oilIntervalKm: (map['oilIntervalKm'] as num?)?.toInt(),
+      nextOilDueKm: (map['nextOilDueKm'] as num?)?.toInt(),
       customRates: (map['customRates'] as List?)
               ?.map((e) => CustomRateEntity.fromMap(
                   Map<String, dynamic>.from(e as Map)))
@@ -372,6 +387,9 @@ class VehicleModel extends VehicleEntity {
       outCityFixedRouteId: entity.outCityFixedRouteId,
       driverNightStayPkr: entity.driverNightStayPkr,
       tollsPaidBy: entity.tollsPaidBy,
+      lastOilChangeKm: entity.lastOilChangeKm,
+      oilIntervalKm: entity.oilIntervalKm,
+      nextOilDueKm: entity.nextOilDueKm,
     );
   }
 }

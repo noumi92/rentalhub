@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/data/offline_sync_queue.dart';
+import '../../../../core/di/injection_container.dart';
+import '../../../notifications/data/datasources/notification_data_source.dart';
 import '../../domain/entities/vehicle_entity.dart';
 import '../models/vehicle_model.dart';
 
@@ -386,6 +388,27 @@ class FleetRemoteDataSource {
     final fields = <String, dynamic>{'mileageKm': mileageKm};
     final written = await _writeVehicleDoc(vehicleId, fields);
     if (!written) await _queueVehicleWrite(vehicleId, fields);
+    // Oil-change intimation: notify owner when trip mileage approaches or passes nextOilDueKm.
+    if (idx != -1) {
+      final v = _inMemoryVehicles[idx];
+      final due = v.nextOilDueKm;
+      if (due != null && due > 0 && mileageKm >= due - 500) {
+        final remaining = due - mileageKm;
+        final msg = remaining <= 0
+            ? '${v.displayName} (${v.plateNumber}) is overdue for oil change by ${remaining.abs()} km.'
+            : '${v.displayName} (${v.plateNumber}) oil change due in $remaining km (at $due km).';
+        try {
+          if (sl.isRegistered<NotificationDataSource>()) {
+            await sl<NotificationDataSource>().createNotification(
+              shopId: v.shopId,
+              title: remaining <= 0 ? 'Oil Change Overdue' : 'Oil Change Due Soon',
+              body: msg,
+              type: 'maintenance_due',
+            );
+          }
+        } catch (_) {}
+      }
+    }
   }
 
   /// Phase B (B2): writes the whole pricing set. The in-memory list gets
