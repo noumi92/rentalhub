@@ -326,12 +326,12 @@ class ShopDetailOverviewTab extends StatelessWidget {
         : 'Not pinned';
 
     final rows = <(IconData, String, String)>[
-      (Icons.person_outline_rounded, 'Owner', shop.ownerName?.trim().isNotEmpty == true ? shop.ownerName! : '—'),
-      (Icons.badge_outlined, 'Owner CNIC', shop.cnicNumber?.trim().isNotEmpty == true ? shop.cnicNumber! : '—'),
-      (Icons.phone_outlined, 'Phone / WhatsApp', shop.phoneNumber.isNotEmpty ? shop.phoneNumber : '—'),
-      (Icons.location_city_rounded, 'City', shop.city.isNotEmpty ? shop.city : '—'),
-      (Icons.place_outlined, 'Address', shop.address.isNotEmpty ? shop.address : '—'),
-      (Icons.schedule_rounded, 'Opening Hours', shop.openingHours?.trim().isNotEmpty == true ? shop.openingHours! : '—'),
+      (Icons.person_outline_rounded, 'Owner', shop.ownerName?.trim().isNotEmpty == true ? shop.ownerName! : 'Not provided'),
+      (Icons.badge_outlined, 'Owner CNIC', shop.cnicNumber?.trim().isNotEmpty == true ? shop.cnicNumber! : 'Not provided'),
+      (Icons.phone_outlined, 'Phone / WhatsApp', shop.phoneNumber.isNotEmpty ? shop.phoneNumber : 'Not provided'),
+      (Icons.location_city_rounded, 'City', shop.city.isNotEmpty ? shop.city : 'Not provided'),
+      (Icons.place_outlined, 'Address', shop.address.isNotEmpty ? shop.address : 'Not provided'),
+      (Icons.schedule_rounded, 'Opening Hours', shop.openingHours?.trim().isNotEmpty == true ? shop.openingHours! : 'Not provided'),
       (Icons.my_location_rounded, 'GPS Coordinates', pinText),
       (Icons.card_membership_rounded, l10n.admin2_shopDetailPlan, shop.plan.toUpperCase()),
     ];
