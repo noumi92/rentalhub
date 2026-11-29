@@ -83,10 +83,15 @@ class _FinancePnLReportState extends State<FinancePnLReport> {
         .where((b) =>
             (b.status == 'completed' ||
                 b.status == 'paid' ||
-                b.status == 'active') &&
+                b.status == 'active' ||
+                (b.status == 'cancelled' && b.advancePaid > 0)) &&
             (range.from == null || !b.pickupTime.isBefore(range.from!)) &&
             (range.to == null || b.pickupTime.isBefore(range.to!)))
-        .fold<int>(0, (total, b) => total + b.totalAmount);
+        .fold<int>(
+          0,
+          (total, b) =>
+              total + (b.status == 'cancelled' ? b.advancePaid : b.totalAmount),
+        );
     final net = revenue + totals.income - totals.expenses;
     final periodTransfers = widget.transfers
         .where((t) =>

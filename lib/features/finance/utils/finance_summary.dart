@@ -54,7 +54,6 @@ class FinanceSummary {
     for (final t in transfers) {
       if (from != null && t.createdAt.isBefore(from)) continue;
       if (to != null && !t.createdAt.isBefore(to)) continue;
-      if (isDepositLiabilityTransfer(t)) continue;
       if (t.kind == 'income') {
         // Booking revenue is counted once, from the bookings —
         // never again from the tagged cash (see
@@ -83,7 +82,6 @@ class FinanceSummary {
       if (t.kind != kind) continue;
       if (from != null && t.createdAt.isBefore(from)) continue;
       if (to != null && !t.createdAt.isBefore(to)) continue;
-      if (isDepositLiabilityTransfer(t)) continue;
       // The breakdown feeds the P&L report, so booking-tagged
       // rent / advance stays out of the income rows for the same
       // reason as [periodTotals] — it is already booking revenue.

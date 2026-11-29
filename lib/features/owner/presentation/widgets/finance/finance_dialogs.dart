@@ -127,7 +127,17 @@ class FinanceDialogs {
                   return;
                 }
                 try {
-                  await sl<PartnerShareDataSource>().savePartner(
+                  final ds = sl<PartnerShareDataSource>();
+                  final existing = await ds.getShopPartners(shopId);
+                  final used = existing.fold<int>(0, (s, p) => s + p.sharePercent);
+                  if (used + share > 100) {
+                    if (context.mounted) {
+                      AppFeedback.showError(
+                          context, 'Total partner shares cannot exceed 100% ($used% already allocated).');
+                    }
+                    return;
+                  }
+                  await ds.savePartner(
                     shopId: shopId,
                     partnerName: nameController.text.trim(),
                     sharePercent: share,

@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../domain/entities/finance_transfer_entity.dart';
 
 class FinanceTransferModel extends FinanceTransferEntity {
@@ -46,9 +48,14 @@ class FinanceTransferModel extends FinanceTransferEntity {
       customerId: map['customerId'],
       note: map['note'],
       paymentMethod: map['paymentMethod'],
-      createdAt: DateTime.tryParse(map['createdAt']?.toString() ?? '') ??
-          DateTime.now(),
+      createdAt: _parseCreatedAt(map['createdAt']),
     );
+  }
+
+  static DateTime _parseCreatedAt(dynamic raw) {
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is DateTime) return raw;
+    return DateTime.tryParse(raw?.toString() ?? '') ?? DateTime.now();
   }
 
   Map<String, dynamic> toMap() {

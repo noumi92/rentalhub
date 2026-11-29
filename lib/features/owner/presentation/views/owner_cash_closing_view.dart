@@ -112,9 +112,8 @@ class _OwnerCashClosingViewState extends State<OwnerCashClosingView> {
   }
 
   int get _openingCash {
-    final last = _closings.firstOrNull;
-    if (last != null) return last.countedCash;
-    return _cashAccount?.openingBalancePkr ?? 0;
+    final flow = _todayCashFlow;
+    return _expectedCash - flow.cashIn + flow.cashOut;
   }
 
   /// Today's cash movement on the cash account, for the expected-cash

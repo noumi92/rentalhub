@@ -393,11 +393,6 @@ class ReturnSettlementService {
         extraDue: extraDue,
         collected: extraCollected,
       );
-    } else if ((perKmSettlement?.refundDue ?? 0) > 0) {
-      await bookingDs.recordFareReduction(
-        bookingId: booking.bookingId,
-        reduction: perKmSettlement!.refundDue,
-      );
     }
     // Unpaid excess deductions (totalDeductions > deposit) flow into
     // remainingBalance so they surface in OwnerDuesView for collection.

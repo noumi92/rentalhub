@@ -169,7 +169,8 @@ class FinanceTransferDataSource {
             .collection('finance_transfers')
             .where('vehicleId', isEqualTo: vehicleId);
         if (shopId != null && shopId.isNotEmpty) {
-          query = query.where('shopId', isEqualTo: shopId);
+          final ids = await candidateShopIds(fs, shopId);
+          query = query.where('shopId', whereIn: ids);
         }
         final snap = await query.get();
         for (final d in snap.docs) {

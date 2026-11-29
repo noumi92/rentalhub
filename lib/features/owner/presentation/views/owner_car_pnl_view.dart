@@ -121,7 +121,7 @@ class _OwnerCarPnLViewState extends State<OwnerCarPnLView> {
           );
     final tagged = _vehicleId == null
         ? const <FinanceTransferEntity>[]
-        : periodTransfers.where((t) => t.vehicleId == _vehicleId).toList();
+        : periodTransfers.where((t) => t.vehicleId == _vehicleId && !FinanceSummary.isDepositLiabilityTransfer(t) && !FinanceSummary.isBookingRevenueTransfer(t)).toList();
     return Scaffold(
       body: SafeArea(
         top: false,

@@ -159,7 +159,7 @@ class _OwnerFinanceSettingsViewState extends State<OwnerFinanceSettingsView> {
             MinimalAppBar(
               title: l10n.financeSettingsTitle,
               subtitle: l10n.financeSettingsSubtitle,
-              onBack: () => context.pop(),
+              onBack: _handleBack,
             ),
             Expanded(
               child: _isLoading
