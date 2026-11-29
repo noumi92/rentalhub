@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart' as ll;
 
 import '../../../../admin/data/repositories/platform_settings_repository.dart';
 import '../../../../../core/di/injection_container.dart';
@@ -102,6 +103,27 @@ class ShopsTabData {
   /// True when [city] is one of the known major cities.
   static bool isKnownCity(String city) => kShopsMajorCities.any(
       (c) => (c['name'] as String).toLowerCase() == city.toLowerCase());
+
+  /// Resolves the online customer's live GPS point when permission is
+  /// granted, falling back to their saved [CustomerLocationStore] point.
+  /// Returns null when neither is available so shop cards hide distance.
+  static Future<ll.LatLng?> resolveCustomerPoint() async {
+    try {
+      if (await locationAvailable()) {
+        final pos = await Geolocator.getCurrentPosition()
+            .timeout(const Duration(seconds: 8));
+        return ll.LatLng(pos.latitude, pos.longitude);
+      }
+    } catch (_) {}
+    try {
+      final stored = await CustomerLocationStore().load();
+      if (stored != null &&
+          (stored.latitude != 0 || stored.longitude != 0)) {
+        return ll.LatLng(stored.latitude, stored.longitude);
+      }
+    } catch (_) {}
+    return null;
+  }
 
   /// PW-5: pre-select a city on the shared filter state — but only
   /// when the user has not picked one yet (`filters.city == null`).

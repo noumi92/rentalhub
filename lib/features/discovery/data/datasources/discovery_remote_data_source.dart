@@ -72,13 +72,17 @@ class DiscoveryRemoteDataSource {
   }
 
   /// Shops tab: returns only active, KYC-approved showrooms sorted by
-  /// city then name. Pending / unapproved / suspended showrooms are
-  /// never publicly listed.
+  /// city then name. Never trusts a static stored `distance_km` field —
+  /// distance is always computed live from the customer's GPS/location.
   Future<List<ShopModel>> fetchAllShops() async {
     final snapshot =
         await FirebaseFirestore.instance.collection('shops').get();
     final shops = snapshot.docs
-        .map((doc) => ShopModel.fromMap(doc.data(), id: doc.id))
+        .map((doc) {
+          final data = Map<String, dynamic>.from(doc.data())
+            ..remove('distance_km');
+          return ShopModel.fromMap(data, id: doc.id);
+        })
         .where(isKycApproved)
         .toList();
     shops.sort((a, b) {

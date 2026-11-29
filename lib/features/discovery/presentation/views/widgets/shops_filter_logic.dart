@@ -70,15 +70,21 @@ double haversineKm(double lat1, double lon1, double lat2, double lon2) {
 /// entities are never mutated.
 List<ShopEntity> sortShopsByDistance(
     List<ShopEntity> shops, ll.LatLng from) {
-  final sorted = shops
-      .map((shop) => shop.withDistance(haversineKm(
-            from.latitude,
-            from.longitude,
-            shop.geoLocation.latitude,
-            shop.geoLocation.longitude,
-          )))
-      .toList();
-  sorted.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+  final sorted = shops.map((shop) {
+    if (!shop.hasRealLocation) return shop;
+    return shop.withDistance(haversineKm(
+      from.latitude,
+      from.longitude,
+      shop.geoLocation.latitude,
+      shop.geoLocation.longitude,
+    ));
+  }).toList();
+  sorted.sort((a, b) {
+    if (a.hasRealDistance != b.hasRealDistance) {
+      return a.hasRealDistance ? -1 : 1;
+    }
+    return a.distanceKm.compareTo(b.distanceKm);
+  });
   return sorted;
 }
 

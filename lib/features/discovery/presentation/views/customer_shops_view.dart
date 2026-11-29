@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart' as ll;
 
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/widgets/app_state_views.dart';
@@ -8,6 +9,7 @@ import '../../domain/entities/shop_entity.dart';
 import '../cubit/shops_filter_state.dart';
 import 'widgets/home_shop_list.dart';
 import 'widgets/shops_filter_bar.dart';
+import 'widgets/shops_filter_logic.dart';
 import 'widgets/shops_location_note.dart';
 import 'widgets/shops_tab_data.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -72,6 +74,7 @@ class _CustomerShopsViewState extends State<CustomerShopsView> {
   /// null until the permission check answers; false means no GPS
   /// permission, so the city menu below is the manual entry.
   bool? _locationAvailable;
+  ll.LatLng? _customerPoint;
 
   @override
   void initState() {
@@ -124,8 +127,12 @@ class _CustomerShopsViewState extends State<CustomerShopsView> {
 
   Future<void> _checkLocation() async {
     final available = await ShopsTabData.locationAvailable();
+    final point = await ShopsTabData.resolveCustomerPoint();
     if (!mounted) return;
-    setState(() => _locationAvailable = available);
+    setState(() {
+      _locationAvailable = available;
+      _customerPoint = point;
+    });
   }
 
   void _selectCity(Map<String, dynamic> city) {
@@ -149,7 +156,10 @@ class _CustomerShopsViewState extends State<CustomerShopsView> {
     return ListenableBuilder(
       listenable: _filters,
       builder: (context, _) {
-        final shops = _filters.apply(_shops);
+        final filtered = _filters.apply(_shops);
+        final shops = _customerPoint == null
+            ? filtered
+            : sortShopsByDistance(filtered, _customerPoint!);
         return Scaffold(
           // Audit 2026-11-15 DS-14: top: false — the shell strips
           // the top inset; a bare SafeArea double-insets outside it.
