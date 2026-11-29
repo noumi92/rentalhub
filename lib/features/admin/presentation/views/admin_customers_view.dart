@@ -16,7 +16,8 @@ import '../widgets/admin_mini_kpi_strip.dart';
 import '../widgets/admin_section_tabs.dart';
 import '../widgets/admin_shell.dart';
 
-/// Online customers directory (walk-in customers are shop-managed, KPI-only).
+/// Online customers directory with KPI overview, unified search/filter/sort
+/// toolbar, and structured customer cards.
 class AdminCustomersView extends StatefulWidget {
   const AdminCustomersView({super.key});
 
@@ -71,8 +72,10 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
       final ds = sl<AdminPeopleDataSource>();
       if (_searchQuery.isNotEmpty) {
         final found = await ds.searchCustomers(_searchQuery, limit: 50);
-        _setLoaded(AdminPeopleDataSource.sortCustomerRows(found, _sort),
-            isSearching: true);
+        _setLoaded(
+          AdminPeopleDataSource.sortCustomerRows(found, _sort),
+          isSearching: true,
+        );
         return;
       }
       final total =
@@ -91,11 +94,23 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
         total: total,
       );
     } catch (_) {
-      if (mounted) { setState(() { _hasError = true; _isLoading = false; _isLoadingMore = false; }); }
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
     }
   }
 
-  void _setLoaded(List<AdminCustomerRow> rows, {Object? cursor, bool hasMore = false, bool isSearching = false, int? total}) {
+  void _setLoaded(
+    List<AdminCustomerRow> rows, {
+    Object? cursor,
+    bool hasMore = false,
+    bool isSearching = false,
+    int? total,
+  }) {
     if (!mounted) return;
     setState(() {
       _rows = rows;
@@ -133,6 +148,13 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final compact = windowSizeClassOf(context) == WindowSizeClass.compact;
+    final cnicOnFile = _rows
+        .where((r) => r.customer.cnic != null && r.customer.cnic!.trim().isNotEmpty)
+        .length;
+    final flagged =
+        _rows.where((r) => r.isBlacklisted || r.watchlisted).length;
+
     return AdminShell(
       activeRoute: RouteNames.adminCustomers,
       title: l10n?.admin2_navOnlineCustomers ?? 'Online Customers',
@@ -143,84 +165,74 @@ class _AdminCustomersViewState extends State<AdminCustomersView> {
         activeRoute: RouteNames.adminCustomers,
       ),
       onRefresh: _load,
-      child: Padding(
-        padding: EdgeInsets.all(
-            windowSizeClassOf(context) == WindowSizeClass.compact ? 16 : 24),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(compact ? 16 : 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (_total != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: AdminMiniKpiStrip(items: [
-                  AdminMiniKpi(
-                    label: l10n?.adminKpiOnlineCustomers ?? 'Online Customers',
-                    value: '$_total',
-                    icon: Icons.people_rounded,
-                  ),
-                ]),
-              ),
-            AdminCustomerListHeader(
-              searchController: _searchController,
-              onSearchChanged: _onSearchChanged,
-              cnicFilter: _cnicFilter,
-              onCnicFilter: _onCnicFilter,
-              sort: _sort,
-              onSort: _onSort,
-            ),
-            const SizedBox(height: 12),
-            if (!_isLoading && !_hasError && _rows.isNotEmpty)
-              _isSearching
-                  ? Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          _rows.length >= 50
-                              ? (l10n?.adminAuditFirstMatches(50) ??
-                                  'First 50 matches')
-                              : (l10n?.adminAuditMatching(_rows.length) ??
-                                  '${_rows.length} matching entries'),
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant),
-                        ),
+          AdminMiniKpiStrip(items: [
+            AdminMiniKpi(label: l10n?.adminKpiOnlineCustomers ?? 'Online Customers', value: '${_total ?? _rows.length}', icon: Icons.people_rounded),
+            AdminMiniKpi(label: l10n?.adminAuditCnicOnFile ?? 'CNIC on file', value: '$cnicOnFile', icon: Icons.verified_user_outlined),
+            AdminMiniKpi(label: l10n?.adminAuditCnicMissing ?? 'CNIC missing', value: '${_rows.length - cnicOnFile}', icon: Icons.badge_outlined),
+            AdminMiniKpi(label: 'Flagged', value: '$flagged', icon: Icons.gpp_maybe_outlined),
+          ]),
+          const SizedBox(height: 8),
+          AdminCustomerListHeader(
+            searchController: _searchController,
+            onSearchChanged: _onSearchChanged,
+            cnicFilter: _cnicFilter,
+            onCnicFilter: _onCnicFilter,
+            sort: _sort,
+            onSort: _onSort,
+          ),
+          const SizedBox(height: 10),
+          if (!_isLoading && !_hasError && _rows.isNotEmpty)
+            _isSearching
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      _rows.length >= 50
+                          ? (l10n?.adminAuditFirstMatches(50) ??
+                              'First 50 matches')
+                          : (l10n?.adminAuditMatching(_rows.length) ??
+                              '${_rows.length} matching entries'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                    )
-                  : AdminCountLine(shown: _rows.length, total: _total),
-            Expanded(
-              child: _isLoading
-                  ? const AppLoadingState()
-                  : _hasError
-                      ? AppErrorState(
-                          message: l10n?.admin2_customersLoadFailed ??
-                              'Could not load the customers.',
-                          onRetry: _load,
-                        )
-                      : _rows.isEmpty
-                          ? AppEmptyState(
-                              title: l10n?.admin2_customersEmptyTitle ??
-                                  'No customers match',
-                              message: l10n?.admin2_customersEmptyHint ??
-                                  'The list reads the customers collection.',
-                            )
-                          : ListView.separated(
-                              itemCount: _rows.length +
-                                  (_hasMore && !_isSearching ? 1 : 0),
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (context, i) {
-                                if (i >= _rows.length) {
-                                  return AdminLoadMoreButton(
-                                    isLoadingMore: _isLoadingMore,
-                                    onPressed: () => _load(reset: false),
-                                  );
-                                }
-                                return AdminCustomerListTile(row: _rows[i]);
-                              },
-                            ),
-            ),
+                    ),
+                  )
+                : AdminCountLine(shown: _rows.length, total: _total),
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 40),
+              child: AppLoadingState(),
+            )
+          else if (_hasError)
+            AppErrorState(
+              message: l10n?.admin2_customersLoadFailed ??
+                  'Could not load the customers.',
+              onRetry: _load,
+            )
+          else if (_rows.isEmpty)
+            AppEmptyState(
+              title: l10n?.admin2_customersEmptyTitle ?? 'No customers match',
+              message: l10n?.admin2_customersEmptyHint ??
+                  'The list reads the customers collection.',
+            )
+          else ...[
+            for (var i = 0; i < _rows.length; i++) ...[
+              AdminCustomerListTile(row: _rows[i]),
+              if (i != _rows.length - 1) const SizedBox(height: 10),
+            ],
+            if (_hasMore && !_isSearching) ...[
+              const SizedBox(height: 14),
+              AdminLoadMoreButton(
+                isLoadingMore: _isLoadingMore,
+                onPressed: () => _load(reset: false),
+              ),
+            ],
+          ],
           ],
         ),
       ),

@@ -533,33 +533,27 @@ void main() {
     });
   });
 
-  group('2.5 — tabbed team view', () {
-    testWidgets('Members first, Invites and Security reachable',
+  group('2.5 — unified team view with KPIs', () {
+    testWidgets('shows KPIs, 2FA banner, and Create Admin on one unified screen',
         (tester) async {
       await tester.pumpWidget(
           wrap(const AdminTeamView(adminRole: 'super_admin')));
       await tester.pumpAndSettle();
+      expect(find.text('Total Admins'), findsOneWidget);
+      expect(find.text('Super Admins'), findsOneWidget);
+      expect(find.text('2FA Enabled'), findsOneWidget);
       expect(find.text('Team members'), findsOneWidget);
-      // The invite form is not on the Members tab any more.
+      expect(find.byKey(const ValueKey('admin_create_member_btn')),
+          findsOneWidget);
+      // Redundant inner tabs and manual invite form are removed.
       expect(find.text('Save invite'), findsNothing);
-      await tester.tap(find.text('Invites'));
-      await tester.pumpAndSettle();
-      expect(find.text('Pending invites'), findsOneWidget);
-      expect(find.text('Invite an admin'), findsOneWidget);
-      expect(find.text('Save invite'), findsOneWidget);
-      await tester.tap(find.text('Security'));
-      await tester.pumpAndSettle();
-      expect(find.text('Two-factor authentication'), findsOneWidget);
     });
 
-    testWidgets('Security tab lists the 2FA-off members', (tester) async {
+    testWidgets('inline security banner reports all-on state when empty',
+        (tester) async {
       await tester.pumpWidget(
           wrap(const AdminTeamView(adminRole: 'super_admin')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Security'));
-      await tester.pumpAndSettle();
-      // No members in the test backend — the all-on state, not a
-      // crash or an empty tab.
       expect(
           find.text('Every admin has two-factor authentication on.'),
           findsOneWidget);

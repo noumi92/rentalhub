@@ -54,6 +54,9 @@ class AdminTeamMembersSection extends StatelessWidget {
             if (canManage && onCreateAdmin != null)
               FilledButton.icon(
                 key: const ValueKey('admin_create_member_btn'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
                 onPressed: isWorking ? null : onCreateAdmin,
                 icon: const Icon(Icons.person_add_alt_1_rounded, size: 18),
                 label: const Text('Create Admin'),
