@@ -513,11 +513,14 @@ jobs:
             echo "ERROR: KEYSTORE_BASE64 secret is missing."
             exit 1
           fi
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/rentalhub-release.jks
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/rentalhub-release.jks
+          CLEAN_STORE_PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+          CLEAN_KEY_PASS=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
+          CLEAN_KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
           cat > android/key.properties <<EOF
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
+          storePassword=$CLEAN_STORE_PASS
+          keyPassword=$CLEAN_KEY_PASS
+          keyAlias=$CLEAN_KEY_ALIAS
           storeFile=rentalhub-release.jks
           EOF
 
