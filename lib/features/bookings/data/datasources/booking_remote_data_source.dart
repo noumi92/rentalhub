@@ -441,6 +441,12 @@ class BookingRemoteDataSource {
               'Bookings from unverified shops are currently disabled by the platform.',
         );
       }
+      if (!await gate.isCustomerBookingAllowed(customerId: customerId)) {
+        throw const ServerException(
+          message:
+              'Your KYC verification is pending. Only KYC-verified customers can place online bookings right now.',
+        );
+      }
     }
     // Booking source: explicit when the caller knows it (walk-in
     // passes 'walk_in', the online review flow 'online'); otherwise
@@ -644,6 +650,7 @@ class BookingRemoteDataSource {
     required String bookingId,
     required String paymentProofUrl,
     required String transactionId,
+    int? advancePaid,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -671,6 +678,7 @@ class BookingRemoteDataSource {
       status: 'payment_submitted',
       paymentProofUrl: paymentProofUrl.isEmpty ? null : paymentProofUrl,
       transactionId: transactionId,
+      advancePaid: advancePaid ?? existing.advancePaid,
       proofSubmittedAt: proofSubmittedAt,
       clearRejectionReason: true,
     );

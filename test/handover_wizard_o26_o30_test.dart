@@ -108,15 +108,17 @@ void main() {
       expect(cubit.state.step, 2);
     });
 
-    test('step 2 needs odometer + fuel, step 3 has no gate', () {
+    test('step 2 needs odometer + fuel + keys handed over, step 3 has no gate', () {
       final cubit = HandoverWizardCubit(bookingId: 'RH-WIZ-1');
+      expect(cubit.state.fuelLevel, '1/4 (25%)');
       cubit.goToStep(2);
       cubit.nextStep();
       expect(cubit.state.error, 'checklist');
       cubit.setOdometer(45200);
       cubit.nextStep();
-      expect(cubit.state.error, 'checklist');
+      expect(cubit.state.error, 'keys');
       cubit.setFuel('4/4 (Full)');
+      cubit.setKeysHandedOver(true);
       cubit.nextStep();
       expect(cubit.state.step, 3);
       cubit.nextStep();
@@ -372,6 +374,10 @@ void main() {
       expect(find.text('Damage & Condition Notes'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, '45200');
       await tester.drag(find.byType(Slider), const Offset(400, 0));
+      await tester.pumpAndSettle();
+      final keysSwitch = find.byType(Switch).last;
+      await tester.ensureVisible(keysSwitch);
+      await tester.tap(keysSwitch);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();

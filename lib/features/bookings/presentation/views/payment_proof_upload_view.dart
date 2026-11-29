@@ -37,17 +37,18 @@ class PaymentProofUploadView extends StatefulWidget {
 
 class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
   final _tidController = TextEditingController();
+  late final _amountController = TextEditingController(
+    text: widget.booking.advanceRequired > 0 ? '${widget.booking.advanceRequired}' : '',
+  );
   File? _selectedFile;
   bool _isSubmitting = false;
-  // §11: inline validation errors — the empty TID / missing
-  // screenshot used to surface only as a snackbar, with the
-  // offending field unmarked.
   String? _tidError;
   String? _screenshotError;
 
   @override
   void dispose() {
     _tidController.dispose();
+    _amountController.dispose();
     super.dispose();
   }
 
@@ -74,12 +75,6 @@ class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
     });
     if (tid.isEmpty || _selectedFile == null) return;
 
-    // Next-step batch (2026-11-21): submit-time guard. The route
-    // loader is a one-shot FutureBuilder, so a booking that moved
-    // past payment after this screen loaded must still be refused
-    // HERE — not just at build. The data source hard-rejects the
-    // same four statuses; this stops the receipt upload (and any
-    // queue entry) before it starts.
     if (const {'paid', 'active', 'completed', 'cancelled'}
         .contains(widget.booking.status)) {
       AppFeedback.showError(context, l10n.proofSubmitFailedGeneric);
@@ -88,10 +83,6 @@ class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
 
     setState(() => _isSubmitting = true);
     try {
-      // Item 8: the same upload path as the vehicle / handover
-      // photo uploads (PaymentProofUploadService): uploadOrQueue
-      // with folder 'payments', targeting
-      // bookings/{id}.paymentProofUrl. It never returns a fake URL.
       final cpanel = sl<CPanelStorageClient>();
       final queue =
           sl.isRegistered<OfflineSyncQueue>() ? sl<OfflineSyncQueue>() : null;
@@ -105,16 +96,8 @@ class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
         bookingStatus: widget.booking.status,
       );
 
-      // GUARD (non-negotiable): no URL, no `payment_submitted`, no
-      // success message. updatePaymentProof stamps status +
-      // proofSubmittedAt unconditionally, so it only runs on a real
-      // URL — the old code called it with '' after a failed upload
-      // and showed "Proof submitted!" anyway.
       switch (result.status) {
         case PaymentProofUploadStatus.queued:
-          // Upload failed but the receipt is queued: the drain
-          // files the real URL + payment_submitted when online.
-          // A pending state, not a submission.
           if (mounted) AppFeedback.showInfo(context, l10n.proofUploadQueued);
           return;
         case PaymentProofUploadStatus.failed:
@@ -127,20 +110,16 @@ class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
       }
 
       final ds = sl<BookingRemoteDataSource>();
+      final parsedAmount = int.tryParse(_amountController.text.replaceAll(RegExp(r'\D'), ''));
       final updated = await ds.updatePaymentProof(
         bookingId: widget.booking.bookingId,
         paymentProofUrl: result.proofUrl!,
         transactionId: tid,
+        advancePaid: (parsedAmount != null && parsedAmount > 0) ? parsedAmount : null,
       );
 
       if (mounted) {
         AppFeedback.showSuccess(context, l10n.proofSubmitted);
-        // Next-step batch (2026-11-21): after a save, land on All
-        // Bookings. The customer route supplies `onProofSubmitted`
-        // (go customerBookings); the owner route
-        // (`ownerPaymentProof`) passes no callback, so the owner
-        // path goes here — All Bookings with `?filter=all`, where
-        // the just-submitted proof is visible at once.
         final onSubmitted = widget.onProofSubmitted;
         if (onSubmitted != null) {
           onSubmitted(updated);
@@ -178,7 +157,18 @@ class _PaymentProofUploadViewState extends State<PaymentProofUploadView> {
                     // PW-3: copy the advance amount — the payer never types it.
                     const SizedBox(height: 8),
                     ProofAdvanceCopyRow(booking: widget.booking),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _amountController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: 'Advance Amount Sent (Rs.)',
+                        prefixIcon: const Icon(Icons.payments_outlined, size: 18),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     ProofTidField(
                       controller: _tidController,
                       error: _tidError,

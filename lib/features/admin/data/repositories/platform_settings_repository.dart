@@ -99,4 +99,23 @@ class PlatformSettingsRepository {
     if (value is bool) return value;
     return true;
   }
+
+  /// True when KYC-pending online customers may place bookings. Defaults
+  /// to true when the document or field is missing, or on any error.
+  Future<bool> allowBookingsFromUnverifiedCustomers() async {
+    try {
+      return allowUnverifiedCustomerBookingsFromData(await _readGlobal());
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Pure default-true parsing of `allowBookingsFromUnverifiedCustomers`.
+  /// Only an explicit `false` blocks KYC-pending online customers.
+  static bool allowUnverifiedCustomerBookingsFromData(
+      Map<String, dynamic>? data) {
+    final value = data?['allowBookingsFromUnverifiedCustomers'];
+    if (value is bool) return value;
+    return true;
+  }
 }

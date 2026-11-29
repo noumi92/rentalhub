@@ -148,6 +148,23 @@ class AdminPlatformSettingsForm extends StatelessWidget {
               onChanged();
             },
           ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Allow bookings from KYC-pending customers',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              'When off, online customers with pending or missing KYC cannot place bookings.',
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+            value: draft.allowBookingsFromUnverifiedCustomers,
+            onChanged: (v) {
+              draft.allowBookingsFromUnverifiedCustomers = v;
+              onChanged();
+            },
+          ),
         ],
       ),
     );

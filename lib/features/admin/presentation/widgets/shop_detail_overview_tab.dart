@@ -327,7 +327,16 @@ class ShopDetailOverviewTab extends StatelessWidget {
 
     final rows = <(IconData, String, String)>[
       (Icons.person_outline_rounded, 'Owner', shop.ownerName?.trim().isNotEmpty == true ? shop.ownerName! : 'Not provided'),
-      (Icons.badge_outlined, 'Owner CNIC', shop.cnicNumber?.trim().isNotEmpty == true ? shop.cnicNumber! : 'Not provided'),
+      (
+        Icons.badge_outlined,
+        'Owner CNIC',
+        shop.cnicNumber?.trim().isNotEmpty == true
+            ? shop.cnicNumber!
+            : (shop.kycDocuments['cnic_front']?.toString().trim().isNotEmpty ==
+                    true
+                ? 'Uploaded (see KYC Docs)'
+                : 'Not provided'),
+      ),
       (Icons.phone_outlined, 'Phone / WhatsApp', shop.phoneNumber.isNotEmpty ? shop.phoneNumber : 'Not provided'),
       (Icons.location_city_rounded, 'City', shop.city.isNotEmpty ? shop.city : 'Not provided'),
       (Icons.place_outlined, 'Address', shop.address.isNotEmpty ? shop.address : 'Not provided'),

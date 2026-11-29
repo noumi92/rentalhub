@@ -47,6 +47,7 @@ class ShopLocationStepWidget extends StatelessWidget {
         // `initialValue` (not the deprecated `value`) keeps the
         // selection without a second analyze info finding.
         DropdownButtonFormField<String>(
+          key: ValueKey('city_dropdown_$selectedCity'),
           // Audit §5: DropdownButtonFormField's `initialValue` is
           // the non-deprecated API; do not switch it to `value`.
           initialValue: majorCities.any((c) => c['name'] == selectedCity)

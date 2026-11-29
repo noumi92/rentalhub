@@ -13,13 +13,10 @@ import '../../../fleet/domain/usecases/update_vehicle_usecase.dart';
 import '../constants/owner_vehicle_constants.dart';
 import '../services/vehicle_photo_upload_service.dart';
 import '../widgets/add_vehicle/add_vehicle_step_content.dart';
+import '../widgets/add_vehicle/vehicle_compliance_fields_card.dart';
 
-/// The simple car-details edit: ONE flat form, no stepper, no wizard.
-/// Edits the car's identity (specs, front photo, status) and saves it
-/// in one write via [UpdateVehicleUseCase]. Rates, packages, pricing
-/// policy, out-of-city rules, other photos and documents are NOT
-/// edited here — they live on the rates editor / rules screen and
-/// stay exactly as stored.
+/// Flat car-details editor: edits specs, compliance/tracker/insurance fields,
+/// front photo, and status via [UpdateVehicleUseCase].
 class OwnerEditVehicleView extends StatefulWidget {
   final VehicleEntity vehicle;
   final VoidCallback? onBack;
@@ -35,6 +32,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
   late bool _isAutomatic;
   late Set<String> _selectedFeatures;
   late final TextEditingController _plateController;
+  late final VehicleComplianceControllers _compliance;
   XFile? _newFrontFile;
   bool _photoRemoved = false, _isSaving = false, _discardConfirmed = false;
   late String _initialSnapshot;
@@ -46,9 +44,6 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
   void initState() {
     super.initState();
     final v = widget.vehicle;
-    // The specs step only offers the constants lists (same constraint
-    // as the add wizard): an out-of-list value falls back to the
-    // first option so the dropdowns never crash on a missing value.
     _selectedMake = OwnerVehicleConstants.makes.contains(v.make) ? v.make : OwnerVehicleConstants.makes.first;
     _selectedModel = v.model;
     _selectedYear = v.year.clamp(2011, DateTime.now().year);
@@ -60,16 +55,18 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
     _seats = v.seats;
     _selectedFeatures = Set.of(v.features);
     _status = v.status;
+    _compliance = VehicleComplianceControllers(v);
     _initialSnapshot = _snapshot();
   }
 
   @override
   void dispose() {
     _plateController.dispose();
+    _compliance.dispose();
     super.dispose();
   }
 
-  String _snapshot() => [_selectedMake, _selectedModel, '$_selectedYear', _color, _category, _plateController.text, '$_isAutomatic', _fuelType, '$_seats', ..._selectedFeatures, _status, _newFrontFile?.path ?? '', '$_photoRemoved'].join('|');
+  String _snapshot() => [_selectedMake, _selectedModel, '$_selectedYear', _color, _category, _plateController.text, '$_isAutomatic', _fuelType, '$_seats', ..._selectedFeatures, _status, _newFrontFile?.path ?? '', '$_photoRemoved', _compliance.snapshot()].join('|');
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   void _pop() {
@@ -134,6 +131,10 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
         make: _selectedMake, model: _selectedModel.trim(), year: _selectedYear, plateNumber: plate, category: _category,
         transmission: _isAutomatic ? 'Automatic' : 'Manual', fuelType: _fuelType, seats: _seats, color: _color,
         features: _selectedFeatures.toList(), status: _status, imageUrl: imageUrl,
+        trackerProvider: _compliance.tracker.text.trim().isEmpty ? null : _compliance.tracker.text.trim(),
+        insurancePolicy: _compliance.insurance.text.trim().isEmpty ? null : _compliance.insurance.text.trim(),
+        chassisNumber: _compliance.chassis.text.trim().isEmpty ? null : _compliance.chassis.text.trim(),
+        engineNumber: _compliance.engine.text.trim().isEmpty ? null : _compliance.engine.text.trim(), mileageKm: _compliance.parsedMileage,
       );
       await sl<UpdateVehicleUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (!mounted) return;
@@ -202,6 +203,8 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
                       ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: double.infinity, height: 190, child: _photoPreview())),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(onPressed: _choosePhoto, icon: const Icon(Icons.photo_camera_rounded), label: Text(l10n.mediaSelectSource)),
+                      const SizedBox(height: 18),
+                      VehicleComplianceFieldsCard(controllers: _compliance, onChanged: () => setState(() {})),
                       const SizedBox(height: 18),
                       Text(l10n.editVehicleStatus, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
                       const SizedBox(height: 6),

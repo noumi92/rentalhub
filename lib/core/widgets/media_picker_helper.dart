@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../constants/app_colors.dart';
 import 'app_feedback.dart';
+import 'front_selfie_camera_dialog.dart';
 import '../../l10n/app_localizations.dart';
 
 class MediaPickerHelper {
@@ -20,14 +21,28 @@ class MediaPickerHelper {
     bool cameraOnly = false,
     bool hasExistingFile = false,
   }) async {
-    // If front-camera only (e.g. live selfie verification), immediately launch front camera
+    // If front-camera only (e.g. live selfie verification), open our in-app
+    // CameraX front-facing camera so Android OEM camera apps cannot force rear.
+    // Falls back to image_picker when no camera plugin is registered (web/tests).
     if (frontCameraOnly) {
       try {
-        final photo = await _picker.pickImage(
-          source: ImageSource.camera,
-          preferredCameraDevice: CameraDevice.front,
-          imageQuality: 85,
-        );
+        XFile? photo;
+        try {
+          photo = await captureFrontSelfie(context);
+        } on StateError {
+          photo = await _picker.pickImage(
+            source: ImageSource.camera,
+            preferredCameraDevice: CameraDevice.front,
+            imageQuality: 85,
+          );
+        } catch (cameraErr) {
+          debugPrint('In-app front camera fallback: $cameraErr');
+          photo = await _picker.pickImage(
+            source: ImageSource.camera,
+            preferredCameraDevice: CameraDevice.front,
+            imageQuality: 85,
+          );
+        }
         if (photo != null) {
           onImageSelected(photo);
         }

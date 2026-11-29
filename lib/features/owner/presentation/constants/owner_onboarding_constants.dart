@@ -21,5 +21,25 @@ class OwnerOnboardingConstants {
     'Faysal Bank',
     'Standard Chartered Pakistan',
   ];
+
+  /// Returns the closest city name in [majorCities] to [point] (used when
+  /// "Use Current GPS" is tapped on the Shop Location step).
+  static String nearestCity(ll.LatLng point) {
+    const distance = ll.Distance();
+    String bestName = majorCities.first['name'] as String;
+    double bestKm = double.infinity;
+    for (final c in majorCities) {
+      final km = distance.as(
+        ll.LengthUnit.Kilometer,
+        point,
+        c['coords'] as ll.LatLng,
+      );
+      if (km < bestKm) {
+        bestKm = km;
+        bestName = c['name'] as String;
+      }
+    }
+    return bestName;
+  }
 }
 

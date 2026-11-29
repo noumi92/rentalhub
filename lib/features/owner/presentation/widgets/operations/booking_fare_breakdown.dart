@@ -156,12 +156,21 @@ class BookingFareBreakdown extends StatelessWidget {
                 booking.fixedRouteSummary!.isNotEmpty)
               _row(context, l10n.outCityFixedRouteLabel,
                   booking.fixedRouteSummary!),
-            _row(context, l10n.bookingFareDailyRate,
-                l10n.amountRs(formatRs(rate))),
-            _row(
+            if (const {'1h', '3h', '6h', '12h'}
+                .contains(booking.packageType.toLowerCase()))
+              _row(
                 context,
-                l10n.bookingFareDailyRateTimes(days),
-                l10n.amountRs(formatRs(rate * days))),
+                'Package (${booking.packageType})',
+                l10n.amountRs(formatRs(booking.totalAmount - stay)),
+              )
+            else ...[
+              _row(context, l10n.bookingFareDailyRate,
+                  l10n.amountRs(formatRs(rate))),
+              _row(
+                  context,
+                  l10n.bookingFareDailyRateTimes(days),
+                  l10n.amountRs(formatRs(rate * days))),
+            ],
             if (stay > 0)
               _row(context, l10n.bookingFareNightStay(nights),
                   l10n.amountRs(formatRs(stay))),

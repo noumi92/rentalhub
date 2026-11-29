@@ -23,6 +23,7 @@ class AdminSettingsDraft {
   bool maintenanceMode = false;
   bool displayUnverifiedShops = true;
   bool allowBookingsFromUnverifiedShops = true;
+  bool allowBookingsFromUnverifiedCustomers = true;
 
   /// The last successfully loaded settings, or null before the
   /// first successful load. Null means "not loaded yet" — never
@@ -54,6 +55,8 @@ class AdminSettingsDraft {
     displayUnverifiedShops = settings.displayUnverifiedShops;
     allowBookingsFromUnverifiedShops =
         settings.allowBookingsFromUnverifiedShops;
+    allowBookingsFromUnverifiedCustomers =
+        settings.allowBookingsFromUnverifiedCustomers;
     loaded = settings;
   }
 
@@ -83,6 +86,8 @@ class AdminSettingsDraft {
       maintenanceMode: maintenanceMode,
       displayUnverifiedShops: displayUnverifiedShops,
       allowBookingsFromUnverifiedShops: allowBookingsFromUnverifiedShops,
+      allowBookingsFromUnverifiedCustomers:
+          allowBookingsFromUnverifiedCustomers,
     );
   }
 

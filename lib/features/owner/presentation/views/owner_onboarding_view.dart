@@ -81,7 +81,8 @@ class _OwnerOnboardingViewState extends State<OwnerOnboardingView> {
       if (perm == LocationPermission.whileInUse || perm == LocationPermission.always) {
         final pos = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
         final newPin = ll.LatLng(pos.latitude, pos.longitude);
-        setState(() { _shopPin = newPin; _addressController.text = l10n.onboardingCurrentGps(pos.latitude.toStringAsFixed(4), pos.longitude.toStringAsFixed(4)); }); _mapController.move(newPin, 15.0);
+        final detectedCity = OwnerOnboardingConstants.nearestCity(newPin);
+        setState(() { _shopPin = newPin; _selectedCity = detectedCity; _addressController.text = l10n.onboardingCurrentGps(pos.latitude.toStringAsFixed(4), pos.longitude.toStringAsFixed(4)); }); _mapController.move(newPin, 15.0);
       }
     } finally {
       if (mounted) setState(() => _isLocating = false);

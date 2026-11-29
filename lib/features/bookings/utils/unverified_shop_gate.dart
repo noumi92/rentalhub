@@ -154,4 +154,27 @@ class UnverifiedShopBookingGate {
       return false;
     }
   }
+
+  /// True when an online customer is allowed to place a booking.
+  /// Always true when `allowBookingsFromUnverifiedCustomers` is ON (default).
+  /// When OFF, requires the customer's `kyc_verifications/{customerId}` status
+  /// to be `'approved'` or `'verified'` (or `users/{customerId}.kyc_verified == true`).
+  Future<bool> isCustomerBookingAllowed({required String customerId}) async {
+    try {
+      if (await _settings.allowBookingsFromUnverifiedCustomers()) return true;
+      final fs = FirebaseFirestore.instance;
+      final kycDoc =
+          await fs.collection('kyc_verifications').doc(customerId).get();
+      final kycStatus = (kycDoc.data()?['status'] as String?)?.toLowerCase();
+      if (kycStatus == 'approved' || kycStatus == 'verified') return true;
+      final userDoc = await fs.collection('users').doc(customerId).get();
+      final uData = userDoc.data();
+      if (uData?['kyc_verified'] == true || uData?['is_verified'] == true) {
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
 }

@@ -281,7 +281,7 @@ class HandoverCubit extends Cubit<HandoverState> {
           shopId: shopId,
           amount: securityDeposit,
           collectedAt: pickupTime ?? DateTime.now(),
-        );
+        ).timeout(const Duration(seconds: 8));
       } catch (_) {}
     }
 
@@ -528,6 +528,7 @@ class HandoverCubit extends Cubit<HandoverState> {
         file: tmp,
         userUid: userUid,
         folder: 'agreements',
+        timeout: const Duration(seconds: 15),
       );
       final url = storageClient!.getSignedMediaUrl(key, userUid);
 
@@ -567,7 +568,7 @@ class HandoverCubit extends Cubit<HandoverState> {
           'status': 'active',
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        }, SetOptions(merge: true)).timeout(const Duration(seconds: 10));
         // E3: the handover record itself — odometer and fuel at pickup —
         // so the customer's active-trip view can show the real handover
         // values instead of the agreement doc, which does not carry them.
@@ -627,7 +628,7 @@ class HandoverCubit extends Cubit<HandoverState> {
           'agreementPdfSha256': pdfHash,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        }, SetOptions(merge: true)).timeout(const Duration(seconds: 10));
       }
       await localDataSource.markSynced(item.bookingId, url);
       return url;

@@ -44,7 +44,8 @@ class _OnboardingProfileViewState extends State<OnboardingProfileView> {
         _nameController.text = auth.fullName.trim();
       }
       if (auth.phoneNumber.trim().isNotEmpty) {
-        _phoneController.text = auth.phoneNumber.replaceAll('+92 ', '').replaceAll('+92', '').replaceAll(RegExp(r'^0+'), '').trim();
+        final d = auth.phoneNumber.replaceAll(RegExp(r'\D'), '');
+        _phoneController.text = (d.startsWith('92') && d.length == 12) ? '0${d.substring(2)}' : (d.startsWith('3') && d.length == 10 ? '0$d' : auth.phoneNumber.trim());
       }
     }
   }
@@ -61,16 +62,20 @@ class _OnboardingProfileViewState extends State<OnboardingProfileView> {
     setState(() => _phoneErrorMessage = null);
     final isNameValid = _formKey.currentState?.validate() ?? false;
 
-    // Validate Pakistani mobile number: 10 digits starting with 3
+    // Validate Pakistani mobile number: 03XXXXXXXXX (11 digits starting with 03;
+    // also accepts 10-digit 3XXXXXXXXX or +923XXXXXXXXX and normalizes to 03XX).
     final rawPhone = _phoneController.text.replaceAll(RegExp(r'\D'), '');
     bool isPhoneValid = true;
+    final isLocal03 = rawPhone.length == 11 && rawPhone.startsWith('03');
+    final isTenDigit3 = rawPhone.length == 10 && rawPhone.startsWith('3');
+    final isIntl92 = rawPhone.length == 12 && rawPhone.startsWith('923');
 
     if (rawPhone.isEmpty) {
       setState(() => _phoneErrorMessage = l10n?.onboardingPhoneRequired ?? 'WhatsApp number is required');
       isPhoneValid = false;
-    } else if (rawPhone.length != 10 || !rawPhone.startsWith('3')) {
+    } else if (!isLocal03 && !isTenDigit3 && !isIntl92) {
       setState(() {
-        _phoneErrorMessage = l10n?.onboardingValidPhone ?? 'Enter a valid 10-digit number starting with 3 (e.g. 300 1234567)';
+        _phoneErrorMessage = 'Enter a valid Pakistani mobile number starting with 03 (e.g. 03001234567)';
       });
       isPhoneValid = false;
     }
@@ -97,9 +102,15 @@ class _OnboardingProfileViewState extends State<OnboardingProfileView> {
     setState(() => _isSaving = true);
 
     try {
+      final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+      final normalizedPhone = digits.length == 10 && digits.startsWith('3')
+          ? '0$digits'
+          : (digits.length == 12 && digits.startsWith('923')
+              ? '0${digits.substring(2)}'
+              : digits);
       await sl<AuthRemoteDataSource>().saveProfileInfo(
         fullName: _nameController.text.trim(),
-        phone: _phoneController.text.trim(),
+        phone: normalizedPhone,
         profilePhotoFile: _profileImageFile,
       );
 

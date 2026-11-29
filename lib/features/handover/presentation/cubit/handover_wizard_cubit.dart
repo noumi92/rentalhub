@@ -86,7 +86,7 @@ class HandoverWizardState extends Equatable {
     this.depositReceivedAt,
     required this.receiptId,
     this.odometer = 0,
-    this.fuelLevel = '',
+    this.fuelLevel = '1/4 (25%)',
     this.acWorking,
     this.lightsWorking,
     this.documentsGiven = const {},
@@ -240,7 +240,9 @@ class HandoverWizardState extends Equatable {
         if (deposit > 0 && !depositReceived) return 'deposit_confirm';
         return null;
       case 2:
-        return odometer > 0 && fuelLevel.isNotEmpty ? null : 'checklist';
+        if (odometer <= 0 || fuelLevel.isEmpty) return 'checklist';
+        if (!keysHandedOver) return 'keys';
+        return null;
       case 3:
         return null;
       default:
@@ -402,7 +404,7 @@ class HandoverWizardCubit extends Cubit<HandoverWizardState> {
       emit(state.copyWith(accessories: value));
 
   void setKeysHandedOver(bool value) =>
-      emit(state.copyWith(keysHandedOver: value));
+      emit(state.copyWith(keysHandedOver: value, clearError: true));
 
   void setDamageNotes(List<String> value) =>
       emit(state.copyWith(damageNotes: value));

@@ -745,7 +745,9 @@ class ShopApplicationChecklist {
       ),
       (
         label: l10n?.admin2_checklistOwnerCnic ?? 'Owner CNIC on file',
-        done: (shop.cnicNumber ?? '').trim().isNotEmpty,
+        done: (shop.cnicNumber ?? '').trim().isNotEmpty ||
+            (shop.kycDocuments['cnic_front']?.toString().trim().isNotEmpty ??
+                false),
       ),
       (
         label: l10n?.admin2_checklistKyc ?? 'KYC documents uploaded',

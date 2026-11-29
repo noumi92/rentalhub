@@ -37,7 +37,9 @@ class HandoverWizardFinalize {
     required bool isOnline,
   }) async {
     final state = wizard.state;
-    final sigs = await wizard.exportSignatures();
+    final sigs = await wizard
+        .exportSignatures()
+        .timeout(const Duration(seconds: 10));
     final now = DateTime.now();
     final remainingBeforeHandover =
         (booking.totalAmount - booking.advancePaid).clamp(0, 1 << 30);
@@ -117,44 +119,51 @@ class HandoverWizardFinalize {
       fullySigned: true,
       guarantorSignaturePng: includeGuarantor ? sigs.guarantor : null,
       agreementPdfB64: pdfBytes,
-    );
-    await sl<BookingRemoteDataSource>().updateBookingStatus(
-        bookingId: booking.bookingId, status: 'active');
-    // Persist freshly drawn signatures to customer, owner & guarantor profiles.
-    if (sigs.customer != null && wizard.customerSignatureSource == 'fresh') {
-      await SignatureProfileService.saveCustomerSignature(
-          booking.customerId, sigs.customer!);
-    }
-    if (sigs.owner != null && wizard.ownerSignatureSource == 'fresh') {
-      await SignatureProfileService.saveOwnerSignature(
-          booking.shopId, sigs.owner!);
-    }
-    if (includeGuarantor &&
-        sigs.guarantor != null &&
-        wizard.guarantorSignatureSource == 'fresh') {
-      await SignatureProfileService.saveGuarantorSignature(
-          booking.customerId, sigs.guarantor!);
-    }
-    if (state.odometer > 0 && sl.isRegistered<FleetRemoteDataSource>()) {
+    ).timeout(const Duration(seconds: 10), onTimeout: () => false);
+    await sl<BookingRemoteDataSource>()
+        .updateBookingStatus(bookingId: booking.bookingId, status: 'active')
+        .timeout(const Duration(seconds: 12));
+    // Best-effort post-handover tasks run in parallel with a short timeout
+    // so slow/offline secondary writes never leave the last step stuck.
+    final postTasks = <Future<void>>[
+      if (sigs.customer != null && wizard.customerSignatureSource == 'fresh')
+        SignatureProfileService.saveCustomerSignature(
+                booking.customerId, sigs.customer!)
+            .then((_) {}),
+      if (sigs.owner != null && wizard.ownerSignatureSource == 'fresh')
+        SignatureProfileService.saveOwnerSignature(booking.shopId, sigs.owner!)
+            .then((_) {}),
+      if (includeGuarantor &&
+          sigs.guarantor != null &&
+          wizard.guarantorSignatureSource == 'fresh')
+        SignatureProfileService.saveGuarantorSignature(
+                booking.customerId, sigs.guarantor!)
+            .then((_) {}),
+      if (state.odometer > 0 && sl.isRegistered<FleetRemoteDataSource>())
+        sl<FleetRemoteDataSource>()
+            .updateVehicleMileage(
+                vehicleId: booking.vehicleId, mileageKm: state.odometer)
+            .catchError((_) {}),
+      if (booking.origin != 'walk_in' &&
+          booking.customerId.isNotEmpty &&
+          !booking.customerId.startsWith('walkin-') &&
+          sl.isRegistered<NotificationDataSource>())
+        sl<NotificationDataSource>()
+            .createCustomerNotification(
+              customerId: booking.customerId,
+              shopId: booking.shopId,
+              title: 'Trip started — Agreement ready',
+              body:
+                  'Your rental of ${booking.vehicleName ?? vehicleFallback} at $shopName is now active.',
+              type: 'handover',
+              bookingId: booking.bookingId,
+            )
+            .then((_) {})
+            .catchError((_) {}),
+    ];
+    if (postTasks.isNotEmpty) {
       try {
-        await sl<FleetRemoteDataSource>().updateVehicleMileage(
-            vehicleId: booking.vehicleId, mileageKm: state.odometer);
-      } catch (_) {}
-    }
-    if (booking.origin != 'walk_in' &&
-        booking.customerId.isNotEmpty &&
-        !booking.customerId.startsWith('walkin-') &&
-        sl.isRegistered<NotificationDataSource>()) {
-      try {
-        await sl<NotificationDataSource>().createCustomerNotification(
-          customerId: booking.customerId,
-          shopId: booking.shopId,
-          title: 'Trip started — Agreement ready',
-          body:
-              'Your rental of ${booking.vehicleName ?? vehicleFallback} at $shopName is now active.',
-          type: 'handover',
-          bookingId: booking.bookingId,
-        );
+        await Future.wait(postTasks).timeout(const Duration(seconds: 6));
       } catch (_) {}
     }
     return (entity: entity, pdfBytes: pdfBytes);

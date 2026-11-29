@@ -37,7 +37,7 @@ class PakistanPhoneField extends StatelessWidget {
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
-            hintText: '3XX XXXXXXX',
+            hintText: '03XX-XXXXXXX',
             hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -47,7 +47,7 @@ class PakistanPhoneField extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '🇵🇰 +92',
+                    '🇵🇰',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(width: 8),

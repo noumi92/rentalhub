@@ -1207,6 +1207,7 @@ class PlatformSettings {
     // field that does not exist yet is read as ON everywhere.
     this.displayUnverifiedShops = true,
     this.allowBookingsFromUnverifiedShops = true,
+    this.allowBookingsFromUnverifiedCustomers = true,
   });
 
   final List<String> liveCities;
@@ -1219,6 +1220,7 @@ class PlatformSettings {
   final bool maintenanceMode;
   final bool displayUnverifiedShops;
   final bool allowBookingsFromUnverifiedShops;
+  final bool allowBookingsFromUnverifiedCustomers;
 
   factory PlatformSettings.fromMap(Map<String, dynamic> data) {
     return PlatformSettings(
@@ -1237,6 +1239,8 @@ class PlatformSettings {
           data['displayUnverifiedShops'] as bool? ?? true,
       allowBookingsFromUnverifiedShops:
           data['allowBookingsFromUnverifiedShops'] as bool? ?? true,
+      allowBookingsFromUnverifiedCustomers:
+          data['allowBookingsFromUnverifiedCustomers'] as bool? ?? true,
     );
   }
 
@@ -1253,6 +1257,8 @@ class PlatformSettings {
       'displayUnverifiedShops': displayUnverifiedShops,
       'allowBookingsFromUnverifiedShops':
           allowBookingsFromUnverifiedShops,
+      'allowBookingsFromUnverifiedCustomers':
+          allowBookingsFromUnverifiedCustomers,
     };
   }
 
@@ -1272,7 +1278,9 @@ class PlatformSettings {
         other.maintenanceMode == maintenanceMode &&
         other.displayUnverifiedShops == displayUnverifiedShops &&
         other.allowBookingsFromUnverifiedShops ==
-            allowBookingsFromUnverifiedShops;
+            allowBookingsFromUnverifiedShops &&
+        other.allowBookingsFromUnverifiedCustomers ==
+            allowBookingsFromUnverifiedCustomers;
   }
 
   @override
@@ -1287,6 +1295,7 @@ class PlatformSettings {
         maintenanceMode,
         displayUnverifiedShops,
         allowBookingsFromUnverifiedShops,
+        allowBookingsFromUnverifiedCustomers,
       );
 }
 

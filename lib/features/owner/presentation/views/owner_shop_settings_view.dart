@@ -11,6 +11,7 @@ import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../core/widgets/profile_signature_card.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../widgets/owner_shop_kyc_card.dart';
 
 /// Audit §5 (O33): the Shop Settings screen — the shop name and shop
 /// fields are editable here (they were display-only in settings) and
@@ -200,6 +201,11 @@ class _OwnerShopSettingsViewState extends State<OwnerShopSettingsView> {
                                 title: l10n.handoverHostSignature,
                                 onLoad: () async => (await SignatureProfileService.loadOwnerSignature(_shopDocId ?? currentShopId(), firestore: _firestore)).pngBytes,
                                 onSave: (b) => SignatureProfileService.saveOwnerSignature(_shopDocId ?? currentShopId(), b, firestore: _firestore),
+                              ),
+                              const SizedBox(height: 16),
+                              OwnerShopKycCard(
+                                shopDocId: _shopDocId ?? currentShopId(),
+                                firestore: _firestore,
                               ),
                             ],
                           ),

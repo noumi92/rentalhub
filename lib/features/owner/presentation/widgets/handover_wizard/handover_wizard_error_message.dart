@@ -17,6 +17,8 @@ String handoverWizardErrorMessage(AppLocalizations l10n, String code) {
       return l10n.handoverWizardDepositConfirmRequired;
     case 'checklist':
       return l10n.handoverWizardChecklistRequired;
+    case 'keys':
+      return 'Please toggle "Keys Handed Over" ON before continuing.';
     case 'signatures':
       return l10n.handoverSignRequired;
     default:

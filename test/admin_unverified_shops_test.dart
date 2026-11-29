@@ -475,7 +475,7 @@ void main() {
           findsOneWidget);
       final switches =
           tester.widgetList<Switch>(find.byType(Switch)).toList();
-      expect(switches.length, 3);
+      expect(switches.length, 4);
       // The two unverified-shop toggles load OFF (maintenance is
       // untouched by this test).
       expect(_switchValue(tester, 'Display unverified shops'), isFalse);

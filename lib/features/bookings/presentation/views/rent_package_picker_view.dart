@@ -58,7 +58,7 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   FixedRouteEntity? _selectedRoute;
   PickerAvailabilityFeed? _availability;
   int? _driverRatePerDayPkr;
-  int? get _driverRate => widget.driverRatePerDayPkr ?? _driverRatePerDayPkr;
+  int? get _driverRate => widget.driverRatePerDayPkr ?? _driverRatePerDayPkr ?? (widget.dailyWithDriverRate > widget.dailySelfDriveRate ? widget.dailyWithDriverRate - widget.dailySelfDriveRate : null);
 
   @override
   void initState() {
