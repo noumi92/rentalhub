@@ -1,6 +1,6 @@
 class ApiEndpoints {
-  // cPanel Storage Base URL (Live Deployed & Validated)
-  static const String cpanelBaseUrl = 'https://rentalhub.62onlinestore.com';
+  // Hostinger Storage & Web Admin Base URL
+  static const String cpanelBaseUrl = 'https://rentalhub.primedigitsolutions.com';
   static const String uploadEndpoint = '/storage/upload.php';
   static const String mediaEndpoint = '/storage/media.php';
 

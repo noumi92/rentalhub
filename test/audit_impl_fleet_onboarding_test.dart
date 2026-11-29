@@ -249,7 +249,7 @@ void main() {
 
       expect(find.textContaining('Honda Civic Oriel'), findsWidgets);
       expect(find.text('Rs. 9,000/day'), findsOneWidget);
-      expect(find.textContaining('62onlinestore.com'), findsNothing);
+      expect(find.textContaining('primedigitsolutions.com'), findsNothing);
       expect(find.text('View in App'), findsNothing);
       expect(find.text('Copy Link'), findsNothing);
       expect(find.text('Share Listing'), findsNothing);

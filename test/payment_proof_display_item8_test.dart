@@ -206,7 +206,7 @@ void main() {
     test('a bare key becomes a signed media.php URL', () {
       final url = testClient().resolveStoredMediaUrl('payments/abc123.jpg');
       expect(url, startsWith(
-          'https://rentalhub.62onlinestore.com/storage/media.php?key='));
+          'https://rentalhub.primedigitsolutions.com/storage/media.php?key='));
       expect(Uri.parse(url).queryParameters['key'], 'payments/abc123.jpg');
       expect(Uri.parse(url).queryParameters.containsKey('auth'), isTrue);
     });
@@ -214,14 +214,14 @@ void main() {
     test('a legacy public URL is left alone (it loads directly today)',
         () {
       const stored =
-          'https://rentalhub.62onlinestore.com/storage/payments/abc123.jpg';
+          'https://rentalhub.primedigitsolutions.com/storage/payments/abc123.jpg';
       expect(testClient().resolveStoredMediaUrl(stored), stored);
     });
 
     test('a stored signed URL is left alone (media.php has no expiry)',
         () {
       const stored =
-          'https://rentalhub.62onlinestore.com/storage/media.php?key=payments%2Fabc123.jpg&auth=oldtoken';
+          'https://rentalhub.primedigitsolutions.com/storage/media.php?key=payments%2Fabc123.jpg&auth=oldtoken';
       expect(testClient().resolveStoredMediaUrl(stored), stored);
     });
 
@@ -250,7 +250,7 @@ void main() {
               jsonEncode({
                 'success': true,
                 'url':
-                    'https://rentalhub.62onlinestore.com/storage/payments/receipt-9f3.jpg',
+                    'https://rentalhub.primedigitsolutions.com/storage/payments/receipt-9f3.jpg',
                 'filename': 'receipt-9f3.jpg',
                 'category': 'payments',
               }),

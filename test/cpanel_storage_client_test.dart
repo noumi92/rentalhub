@@ -39,7 +39,7 @@ void main() {
       jsonEncode({
         'success': true,
         'url':
-            'https://rentalhub.62onlinestore.com/storage/payments/abc123.jpg',
+            'https://rentalhub.primedigitsolutions.com/storage/payments/abc123.jpg',
         'filename': 'abc123.jpg',
         'category': 'payments',
       }),
@@ -60,7 +60,7 @@ void main() {
       jsonEncode({
         'success': true,
         'url':
-            'https://rentalhub.62onlinestore.com/storage/vehicles/def456.jpg',
+            'https://rentalhub.primedigitsolutions.com/storage/vehicles/def456.jpg',
       }),
     );
     final file = await tempFile();
@@ -97,7 +97,7 @@ void main() {
   test('getSignedMediaUrl normalizes a stored full public URL', () {
     final client = CPanelStorageClient(apiSecretKey: secret);
     final url = client.getSignedMediaUrl(
-      'https://rentalhub.62onlinestore.com/storage/payments/abc123.jpg',
+      'https://rentalhub.primedigitsolutions.com/storage/payments/abc123.jpg',
       'u',
     );
     expect(Uri.parse(url).queryParameters['key'], 'payments/abc123.jpg');
@@ -107,7 +107,7 @@ void main() {
       () {
     final client = CPanelStorageClient(apiSecretKey: secret);
     final stored =
-        'https://rentalhub.62onlinestore.com/storage/media.php?key=payments%2Fabc123.jpg&auth=oldtoken';
+        'https://rentalhub.primedigitsolutions.com/storage/media.php?key=payments%2Fabc123.jpg&auth=oldtoken';
     final url = client.getSignedMediaUrl(stored, 'u');
     final params = Uri.parse(url).queryParameters;
     expect(params['key'], 'payments/abc123.jpg');

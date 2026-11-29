@@ -211,7 +211,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(QrImageView), findsNothing);
-      expect(find.textContaining('62onlinestore.com'), findsNothing);
+      expect(find.textContaining('primedigitsolutions.com'), findsNothing);
       expect(find.text('35202-1234567-1'), findsOneWidget);
       expect(find.text('Rs. 20,000 (refundable)'), findsOneWidget);
       // The old fake claims are gone.

@@ -391,7 +391,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Step 2 of 2'), findsOneWidget);
-      expect(find.textContaining('62onlinestore.com'), findsNothing);
+      expect(find.textContaining('primedigitsolutions.com'), findsNothing);
       expect(find.textContaining('Rs. 216,000'), findsOneWidget);
       expect(find.text('Share Listing'), findsNothing);
       expect(find.text('Copy Link'), findsNothing);
