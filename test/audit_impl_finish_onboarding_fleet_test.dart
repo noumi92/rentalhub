@@ -357,8 +357,8 @@ void main() {
       expect(find.text('In-City Day Rate'), findsOneWidget);
       expect(find.text('Out-City Day Rate'), findsOneWidget);
 
-      // TextFields in order: 1h, 3h, 6h, 24h, in-city, out-city, ...
-      await tester.enterText(find.byType(TextField).at(3), '9000');
+      // TextFields in order: 1h, 3h, 6h, 12h, 24h, in-city, out-city, ...
+      await tester.enterText(find.byType(TextField).at(4), '9000');
       await tester.pump();
 
       expect(outCity.text, '9000');

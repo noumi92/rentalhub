@@ -63,9 +63,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
     super.dispose();
   }
 
-  void _chooseMedia(Function(XFile?) onSet, {bool hasExisting = false}) {
-    MediaPickerHelper.showMediaSourceSheet(context: context, onImageSelected: (f) => setState(() => onSet(f)), hasExistingFile: hasExisting);
-  }
+  void _chooseMedia(Function(XFile?) onSet, {bool hasExisting = false}) { MediaPickerHelper.showMediaSourceSheet(context: context, onImageSelected: (f) => setState(() => onSet(f)), hasExistingFile: hasExisting); }
 
   int _getInt(TextEditingController ctrl, int fallback) => int.tryParse(ctrl.text.trim()) ?? fallback;
 
@@ -80,10 +78,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       if (plate.isEmpty || !_isValidPlate(plate)) return _stepErr(l10n.addVehiclePlateRequired);
     } else if (_currentStep == 2) {
       // Audit §5 (spec O8): at least the front photo is required. The error is surfaced on the step itself (inline banner naming the front photo), not only at save.
-      if (_photoFrontFile == null) {
-        setState(() => _frontPhotoError = true);
-        return false;
-      }
+      if (_photoFrontFile == null) { setState(() => _frontPhotoError = true); return false; }
     } else if (_currentStep == 3) {
       return _validateRates(l10n);
     }
