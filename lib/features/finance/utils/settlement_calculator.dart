@@ -96,7 +96,10 @@ class SettlementCalculator {
 
   static SettlementBreakdown calculate({
     required int totalKmDriven,
-    required int kmAllowance,
+    // Unlimited km (2026-12-02): a null allowance means the booking
+    // carries no km limit, so there is no excess km and no excess-km
+    // charge. Old bookings pass their stored km limit here.
+    int? kmAllowance,
     required int extraKmPkr,
     int? excessKmFeeOverride,
     required String fuelLevel,
@@ -109,7 +112,9 @@ class SettlementCalculator {
     required int securityDeposit,
     int extraCharges = 0,
   }) {
-    final excessKm = (totalKmDriven - kmAllowance).clamp(0, 1 << 30);
+    final excessKm = kmAllowance == null
+        ? 0
+        : (totalKmDriven - kmAllowance).clamp(0, 1 << 30);
     final excessKmCharge = excessKmFeeOverride != null
         ? excessKmFeeOverride.clamp(0, 1 << 30)
         : excessKm * extraKmPkr;

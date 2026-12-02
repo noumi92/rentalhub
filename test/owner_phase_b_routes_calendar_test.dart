@@ -182,7 +182,7 @@ void main() {
   });
 
   group('Phase B (B3) — booking trip fields and availability', () {
-    test('booking round-trips tripType, kmLimit and trackerCleared', () {
+    test('booking round-trips tripType, unlimited km and trackerCleared', () {
       final model = BookingModel(
         bookingId: 'RH-test-1',
         customerId: 'cust-1',
@@ -194,16 +194,21 @@ void main() {
         totalAmount: 23000,
         remainingBalance: 23000,
         tripType: 'out_of_city',
-        kmLimit: 700,
       );
       final restored = BookingModel.fromMap(model.toMap(), 'RH-test-1');
       expect(restored.tripType, 'out_of_city');
-      expect(restored.kmLimit, 700);
+      // Unlimited km at booking (2026-12-02): new bookings carry no
+      // km limit.
+      expect(restored.kmLimit, isNull);
       expect(restored.trackerCleared, isFalse);
       // fromMap backfills a missing origin: 'cust-1' is not a
       // walk-in id, so the restored map gains 'origin': 'online'.
       expect(restored.origin, 'online');
       expect(restored.toMap(), {...model.toMap(), 'origin': 'online'});
+      // Old bookings that still carry a limit keep round-tripping it.
+      final legacy = BookingModel.fromMap(
+          {...model.toMap(), 'kmLimit': 700}, 'RH-test-1');
+      expect(legacy.kmLimit, 700);
     });
 
     test('getVehicleBookings returns intervals, not cancelled ones',
@@ -221,7 +226,6 @@ void main() {
         totalAmount: 18000,
         advanceRequired: 3000,
         tripType: 'out_of_city',
-        kmLimit: 700,
         customerName: 'Test Customer',
       );
       final cancelled = await ds.createBookingRequest(
@@ -242,7 +246,8 @@ void main() {
       expect(bookings.length, 1);
       expect(bookings.first.bookingId, created.bookingId);
       expect(bookings.first.tripType, 'out_of_city');
-      expect(bookings.first.kmLimit, 700);
+      // Unlimited km at booking (2026-12-02): no km limit is stored.
+      expect(bookings.first.kmLimit, isNull);
 
       final blocked = blockedDaysOf(bookings);
       expect(blocked.length, 3);
@@ -324,7 +329,7 @@ void main() {
       expect(weekly.price, (52000 * 11500 / 9000).round());
     });
 
-    test('pricing helpers: rate, advance and km limit', () {
+    test('pricing helpers: rate and advance', () {
       final options = PackageTierList.optionsFor(
         vehicle: testVehicle,
         isWithDriver: false,
@@ -347,10 +352,8 @@ void main() {
         PackagePricing.advanceFor(vehicle: testVehicle, total: 21000),
         3000,
       );
-      expect(
-        PackagePricing.kmLimitFor(tier: daily, durationDays: 2),
-        500,
-      );
+      // Unlimited km at booking (2026-12-02): the picker no longer
+      // computes a km limit, so kmLimitFor is not asserted here.
     });
 
     testWidgets('out-of-city toggle reprices and records the trip',
@@ -389,7 +392,8 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(draft!['tripType'], 'out_of_city');
-      expect(draft!['kmLimit'], 350);
+      // Unlimited km at booking (2026-12-02): no km limit is stored.
+      expect(draft!.containsKey('kmLimit'), isFalse);
       expect(draft!['totalAmount'], 11500);
       expect(draft!['trackerCleared'], isFalse);
     });

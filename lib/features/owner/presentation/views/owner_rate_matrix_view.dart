@@ -152,7 +152,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
       final r = widget.vehicle.rates;
       final updated = widget.vehicle.copyWith(
         packages: updatedPackages,
-        rates: VehicleRatesEntity(hourly1: _priceOf('1h') ?? r.hourly1, hourly3: _priceOf('3h') ?? r.hourly3, hourly6: _priceOf('6h') ?? r.hourly6, daily24: _priceOf('24h') ?? r.daily24, outOfCityDaily: int.parse(_outOfCityController.text.trim())),
+        rates: VehicleRatesEntity(hourly1: _priceOf('1h') ?? r.hourly1, hourly3: _priceOf('3h') ?? r.hourly3, hourly6: _priceOf('6h') ?? r.hourly6, hourly12: _priceOf('12h') ?? r.hourly12, daily24: _priceOf('24h') ?? r.daily24, outOfCityDaily: int.parse(_outOfCityController.text.trim())),
         weeklyRate: _priceOf('Weekly') ?? widget.vehicle.weeklyRate,
         monthlyRate: _priceOf('Monthly') ?? widget.vehicle.monthlyRate,
         isSelfDriveAvailable: _isSelfDrive, isWithDriverAvailable: _isWithDriver,

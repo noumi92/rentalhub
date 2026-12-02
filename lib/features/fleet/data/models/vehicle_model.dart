@@ -5,6 +5,7 @@ class VehicleRatesModel extends VehicleRatesEntity {
     super.hourly1,
     super.hourly3,
     super.hourly6,
+    super.hourly12,
     required super.daily24,
     super.outOfCityDaily,
   });
@@ -13,6 +14,7 @@ class VehicleRatesModel extends VehicleRatesEntity {
         'hourly_1': hourly1,
         'hourly_3': hourly3,
         'hourly_6': hourly6,
+        'hourly_12': hourly12,
         'daily_24': daily24,
         'out_of_city': outOfCityDaily,
       };
@@ -22,6 +24,7 @@ class VehicleRatesModel extends VehicleRatesEntity {
         hourly1: (map['hourly_1'] as num?)?.toInt(),
         hourly3: (map['hourly_3'] as num?)?.toInt(),
         hourly6: (map['hourly_6'] as num?)?.toInt(),
+        hourly12: (map['hourly_12'] as num?)?.toInt(),
         daily24: (map['daily_24'] as num?)?.toInt() ?? 0,
         outOfCityDaily: (map['out_of_city'] as num?)?.toInt(),
       );
@@ -31,6 +34,7 @@ class VehicleRatesModel extends VehicleRatesEntity {
         hourly1: entity.hourly1,
         hourly3: entity.hourly3,
         hourly6: entity.hourly6,
+        hourly12: entity.hourly12,
         daily24: entity.daily24,
         outOfCityDaily: entity.outOfCityDaily,
       );

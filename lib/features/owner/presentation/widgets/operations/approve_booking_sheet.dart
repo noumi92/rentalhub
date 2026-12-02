@@ -81,7 +81,10 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
   int? _depositPkr;
   ShopPaymentAccount? _selected;
   bool _processing = false;
-  late final TextEditingController _kmLimitController;
+  // Unlimited km at booking (2026-12-02): the Allowed KM field was
+  // removed — approving no longer sets a km limit. New bookings have
+  // kmLimit == null; old bookings keep whatever limit they already
+  // carry (updateBookingStatus preserves it when no kmLimit is passed).
 
   /// Fixed at open, so the deadline the owner sees is the one
   /// written on confirm.
@@ -91,9 +94,6 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
   @override
   void initState() {
     super.initState();
-    _kmLimitController = TextEditingController(
-      text: widget.booking.kmLimit?.toString() ?? '',
-    );
     _depositPkr = widget.securityDepositPkr;
     if (widget.accounts != null) {
       _accounts = widget.accounts;
@@ -105,7 +105,6 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
 
   @override
   void dispose() {
-    _kmLimitController.dispose();
     super.dispose();
   }
 
@@ -138,13 +137,11 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
     setState(() => _processing = true);
     try {
       final ds = widget.dataSource ?? sl<BookingRemoteDataSource>();
-      final parsedKm = int.tryParse(_kmLimitController.text.trim());
       final updated = await ds.updateBookingStatus(
         bookingId: widget.booking.bookingId,
         status: 'approved',
         selectedPaymentAccount: selected.number,
         paymentDeadline: _deadline,
-        kmLimit: (parsedKm != null && parsedKm > 0) ? parsedKm : null,
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -222,23 +219,6 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
                   ],
                 ),
               ),
-            const SizedBox(height: 12),
-            TextField(
-              key: const ValueKey('approve_allowed_km_field'),
-              controller: _kmLimitController,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Allowed KM',
-                hintText: 'Leave blank for package default',
-                suffixText: 'km',
-                prefixIcon: const Icon(Icons.speed_rounded, size: 18),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              ),
-            ),
             const SizedBox(height: 12),
             // The deposit comes from the vehicle's
             // `securityDepositPkr`, never a hardcoded figure; when

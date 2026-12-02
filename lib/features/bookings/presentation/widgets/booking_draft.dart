@@ -19,7 +19,11 @@ Map<String, dynamic> buildBookingDraft({
   String? shopPhone,
   required bool isWithDriver,
   required PackageTierOption tier,
-  required int kmLimit,
+  // Unlimited km at booking (2026-12-02): new bookings carry no km
+  // limit. The parameter is kept (nullable, optional) so old callers
+  // and old drafts that still carry a limit keep working; new drafts
+  // omit 'kmLimit' entirely.
+  int? kmLimit,
   required int? securityDepositPkr,
   int? driverNightStayPkr,
   required String tripType,
@@ -58,11 +62,10 @@ Map<String, dynamic> buildBookingDraft({
     'packageType': tier.label,
     'packageLabel': tier.title,
     'packageHours': tier.hours,
-    'kmIncluded': tier.kmIncluded,
     'securityDepositPkr': securityDepositPkr,
     if (driverNightStayPkr != null) 'driverNightStayPkr': driverNightStayPkr,
     'tripType': tripType,
-    'kmLimit': kmLimit,
+    if (kmLimit != null) 'kmLimit': kmLimit,
     'trackerCleared': false,
     'fixedRouteId': fixedRouteId,
     'fixedRouteSummary': fixedRouteSummary,

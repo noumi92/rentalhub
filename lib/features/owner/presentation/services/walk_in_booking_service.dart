@@ -65,6 +65,10 @@ class WalkInBookingService {
     // could never post the counter cash to the right account.
     String? paymentMethod,
     String? depositMethod,
+    // Unlimited km at booking (2026-12-02): walk-in bookings are
+    // created with no km limit unless a caller explicitly passes one
+    // (kept for old bookings / tests). The manual-booking confirm
+    // screen no longer passes one.
     int? kmLimit,
   }) async {
     final ds = sl<BookingRemoteDataSource>();

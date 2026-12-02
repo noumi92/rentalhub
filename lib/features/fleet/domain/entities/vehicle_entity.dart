@@ -11,6 +11,10 @@ class VehicleRatesEntity extends Equatable {
   final int? hourly1;
   final int? hourly3;
   final int? hourly6;
+  /// 12-hour rate, added 2026-12-02: the Add Vehicle flow previously
+  /// had no 12h field, so the 12h package could only be derived as
+  /// 60% of the daily rate. Null keeps that derivation.
+  final int? hourly12;
   final int daily24;
   final int? outOfCityDaily;
 
@@ -18,6 +22,7 @@ class VehicleRatesEntity extends Equatable {
     this.hourly1,
     this.hourly3,
     this.hourly6,
+    this.hourly12,
     required this.daily24,
     this.outOfCityDaily,
   });
@@ -27,6 +32,7 @@ class VehicleRatesEntity extends Equatable {
         hourly1,
         hourly3,
         hourly6,
+        hourly12,
         daily24,
         outOfCityDaily,
       ];
@@ -286,9 +292,9 @@ class VehicleEntity extends Equatable {
 
   /// The packages the booking picker offers: the stored list when the
   /// owner has set one, otherwise the seven standard packages derived from
-  /// the legacy rates (12h defaults to 60% of the daily rate, Weekly to
-  /// the stored weekly rate or six days, Monthly to the stored monthly
-  /// rate or 24 days — 30 days less 20%).
+  /// the legacy rates (12h uses rates.hourly12 when set, otherwise 60%
+  /// of the daily rate, Weekly to the stored weekly rate or six days,
+  /// Monthly to the stored monthly rate or 24 days — 30 days less 20%).
   List<VehiclePackageEntity> get effectivePackages {
     if (packages.isNotEmpty) return packages;
     final daily = rates.daily24;
@@ -311,7 +317,7 @@ class VehicleEntity extends Equatable {
       VehiclePackageEntity(
           label: '12h',
           hours: 12,
-          pricePkr: (daily * 0.6).round(),
+          pricePkr: rates.hourly12 ?? (daily * 0.6).round(),
           kmIncluded: 150),
       VehiclePackageEntity(
           label: '24h', hours: 24, pricePkr: daily, kmIncluded: 250),

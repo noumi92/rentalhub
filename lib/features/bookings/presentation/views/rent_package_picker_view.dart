@@ -101,7 +101,9 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
     return PackagePricing.rateFor(vehicle: widget.vehicle, tier: _selectedTier, durationDays: _durationDays, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate);
   }
 
-  int get _kmLimit => PackagePricing.kmLimitFor(tier: _selectedTier, durationDays: _durationDays);
+  // Unlimited km at booking (2026-12-02): no km limit is calculated
+  // or stored for new bookings — PackagePricing.kmLimitFor is no
+  // longer called from the booking flow.
   int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _calculatedRate);
   DateTime get _pickupDateTime => DateTime(_pickupDate.year, _pickupDate.month, _pickupDate.day, _pickupTime.hour, _pickupTime.minute);
 
@@ -144,7 +146,6 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
       shopPhone: widget.shopPhone,
       isWithDriver: _isWithDriver,
       tier: _selectedTier,
-      kmLimit: _kmLimit,
       securityDepositPkr: widget.vehicle?.securityDepositPkr,
       driverNightStayPkr: widget.vehicle?.driverNightStayPkr,
       tripType: _isOutOfCity ? 'out_of_city' : 'in_city',

@@ -202,7 +202,9 @@ class ReturnSettlementService {
     required BookingEntity booking,
     required int returnOdometer,
     required int initialOdometer,
-    required int kmAllowance,
+    // Null = unlimited km (2026-12-02): no km limit on the booking,
+    // so no excess-km charge. Old bookings pass their stored limit.
+    int? kmAllowance,
     required int extraKmPkr,
     required int extraHourPkr,
     required int deposit,

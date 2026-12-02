@@ -49,6 +49,21 @@ void main() {
       expect(b.netRefund, 10000);
     });
 
+    test('unlimited km (null allowance) charges no excess-km fee', () {
+      final b = SettlementCalculator.calculate(
+        totalKmDriven: 900,
+        kmAllowance: null,
+        extraKmPkr: 100,
+        fuelLevel: '4/4 (Full)',
+        extraHourPkr: 600,
+        securityDeposit: 20000,
+      );
+      expect(b.excessKm, 0);
+      expect(b.excessKmCharge, 0);
+      expect(b.totalDeductions, 0);
+      expect(b.netRefund, 20000);
+    });
+
     test('fuel deficit follows the gauge', () {
       int deficit(String fuel) => SettlementCalculator.calculate(
             totalKmDriven: 0,

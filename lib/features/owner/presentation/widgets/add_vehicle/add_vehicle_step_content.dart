@@ -265,6 +265,9 @@ class AddVehicleRatesStep extends StatelessWidget {
     required this.enable6Hours,
     required this.onToggle6Hours,
     required this.rate6HoursController,
+    required this.enable12Hours,
+    required this.onToggle12Hours,
+    required this.rate12HoursController,
     required this.enable24Hours,
     required this.onToggle24Hours,
     required this.rate24HoursController,
@@ -295,6 +298,9 @@ class AddVehicleRatesStep extends StatelessWidget {
   final bool enable6Hours;
   final ValueChanged<bool> onToggle6Hours;
   final TextEditingController rate6HoursController;
+  final bool enable12Hours;
+  final ValueChanged<bool> onToggle12Hours;
+  final TextEditingController rate12HoursController;
   final bool enable24Hours;
   final ValueChanged<bool> onToggle24Hours;
   final TextEditingController rate24HoursController;
@@ -327,6 +333,9 @@ class AddVehicleRatesStep extends StatelessWidget {
       enable6Hours: enable6Hours,
       onToggle6Hours: onToggle6Hours,
       rate6HoursController: rate6HoursController,
+      enable12Hours: enable12Hours,
+      onToggle12Hours: onToggle12Hours,
+      rate12HoursController: rate12HoursController,
       enable24Hours: enable24Hours,
       onToggle24Hours: onToggle24Hours,
       rate24HoursController: rate24HoursController,

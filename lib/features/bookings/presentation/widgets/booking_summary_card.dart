@@ -95,6 +95,9 @@ class BookingSummaryCard extends StatelessWidget {
                     : l10n.outOfCity)
                 : l10n.inCity,
           ),
+          // Unlimited km at booking (2026-12-02): new bookings have
+          // kmLimit == null, so no "KM included" row is shown. The row
+          // is kept only for old bookings that actually carry a limit.
           if (kmLimit != null) ...[
             const SizedBox(height: 8),
             _buildRow(context, l10n.summaryKmIncluded, '$kmLimit km'),

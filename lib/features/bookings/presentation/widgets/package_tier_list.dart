@@ -182,6 +182,10 @@ class PackageTierList extends StatelessWidget {
     final baseDaily =
         isWithDriver ? dailyWithDriverRate : dailySelfDriveRate;
     final hourly = hourlyRate ?? (baseDaily * 0.15).round();
+    // Fallback tiers (no vehicle): previously only 24h/6h/3h/1h —
+    // 12h, Weekly and Monthly were missing here even though they
+    // exist in the fare model. Prices follow the derived-package
+    // rules in VehicleEntity.effectivePackages.
     return [
       PackageTierOption(
           label: '24h',
@@ -190,6 +194,13 @@ class PackageTierList extends StatelessWidget {
           subtitle: 'Full day flexibility with grace return period',
           price: baseDaily,
           kmIncluded: '250 km/day'),
+      PackageTierOption(
+          label: '12h',
+          hours: 12,
+          title: '12-Hour Half Day',
+          subtitle: 'Half-day outings & events',
+          price: (baseDaily * 0.6).round(),
+          kmIncluded: '150 km'),
       PackageTierOption(
           label: '6h',
           hours: 6,
@@ -211,6 +222,20 @@ class PackageTierList extends StatelessWidget {
           subtitle: 'Quick city hops',
           price: hourly,
           kmIncluded: '15 km'),
+      PackageTierOption(
+          label: 'Weekly',
+          hours: 168,
+          title: 'Weekly Package',
+          subtitle: 'Seven days, one price',
+          price: baseDaily * 6,
+          kmIncluded: '250 km/day'),
+      PackageTierOption(
+          label: 'Monthly',
+          hours: 720,
+          title: 'Monthly Package',
+          subtitle: 'Thirty days, one price',
+          price: baseDaily * 24,
+          kmIncluded: '250 km/day'),
     ];
   }
 
@@ -275,9 +300,16 @@ class PackageTierList extends StatelessWidget {
             title: _titleFor(l10n, options[i]),
             subtitle: _subtitleFor(l10n, options[i]),
             price: options[i].price + surchargeFor(options[i]),
+            // Unlimited km at booking (2026-12-02): bookings no longer
+            // carry a km limit, so the tier card shows that instead of
+            // the package's km allowance. Per-km out-of-city tiers
+            // still show the Rs/km rate, as before. No suitable
+            // 'Unlimited km' l10n string exists, so plain English is
+            // used here (cf. 'Unlimited cars' strings, which are about
+            // fleet size, not km).
             kmIncluded: perKmRate != null
                 ? l10n.farePerKmUnit(l10n.amountRs(formatRs(perKmRate)))
-                : options[i].kmIncluded,
+                : 'Unlimited km',
             isSelected: selectedLabel == options[i].label,
             onTap: () => onSelect(options[i].label),
           ),

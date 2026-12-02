@@ -122,10 +122,11 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
 class _OwnerManualBookingConfirmViewState
     extends State<OwnerManualBookingConfirmView> {
   bool _isCreating = false;
-  late final _kmController = TextEditingController(text: widget.package.kmIncluded > 0 ? '${widget.package.kmIncluded}' : '');
+  // Unlimited km at booking (2026-12-02): the Allowed KM field was
+  // removed — walk-in bookings are created with no km limit.
 
   @override
-  void dispose() { _kmController.dispose(); super.dispose(); }
+  void dispose() { super.dispose(); }
 
   int get _discount => (widget.discountAmountPkr ?? 0).round();
   int get _total => (widget.rentAmount + widget.driverAmount - _discount).clamp(0, 1 << 30);
@@ -144,7 +145,6 @@ class _OwnerManualBookingConfirmViewState
     }
     setState(() => _isCreating = true);
     try {
-      final km = int.tryParse(_kmController.text.trim());
       final booking = await WalkInBookingService.createWalkInBooking(
         name: widget.customerName, phone: widget.customerPhone, cnic: widget.customerCnic, guarantor: widget.guarantor,
         vehicle: widget.vehicle, package: widget.package, isWithDriver: widget.isWithDriver, rentAmount: _total,
@@ -152,7 +152,6 @@ class _OwnerManualBookingConfirmViewState
         tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', fixedRoute: widget.fixedRoute, advanceReceived: widget.advanceReceived,
         customerId: widget.customerId, depositAmountPkr: widget.depositAmountPkr, discountAmountPkr: widget.discountAmountPkr,
         paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod,
-        kmLimit: (km != null && km > 0) ? km : null,
       );
       if (!mounted) return;
       AppFeedback.showSuccess(context, l10n.manualBookingRegistered(booking.bookingId));
@@ -212,8 +211,6 @@ class _OwnerManualBookingConfirmViewState
                       const SizedBox(height: 12),
                       ManualBookingOutCityExtras(nights: _nights, nightStay: _nightStay, tollsIncluded: widget.vehicle.tollsPaidBy == 'included'),
                     ],
-                    const SizedBox(height: 12),
-                    TextField(key: const ValueKey('manual_confirm_allowed_km_field'), controller: _kmController, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: 'Allowed KM', suffixText: 'km', prefixIcon: const Icon(Icons.speed_rounded, size: 18), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10))),
                     const SizedBox(height: 12),
                     Text(l10n.manualBookingAgreementNote, style: Theme.of(context).textTheme.bodySmall),
                     const SizedBox(height: 20),

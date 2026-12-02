@@ -82,6 +82,12 @@ class PackagePricing {
   /// (per day for day packages), or the out-of-city allowance when
   /// the trip goes out of the city. Fixed-route / total-trip km
   /// strings (without '/day') are returned as-is without re-multiplying.
+  ///
+  /// Deprecated 2026-12-02: bookings are now unlimited km, so the
+  /// booking flow no longer calls this. It is kept for old bookings
+  /// that still carry a km limit (and their return settlement).
+  @Deprecated('Bookings are unlimited km since 2026-12-02; '
+      'new bookings have no km limit.')
   static int kmLimitFor({
     required PackageTierOption tier,
     required int durationDays,

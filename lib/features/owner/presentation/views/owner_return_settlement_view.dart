@@ -25,7 +25,12 @@ import '../../../../core/utils/money_format.dart';
 class OwnerReturnSettlementView extends StatefulWidget {
   final BookingEntity booking;
   final int initialOdometer;
-  final int kmAllowance;
+  // Unlimited km (2026-12-02): null means no km allowance — the
+  // booking carries no limit. The old 250 km default is gone: it
+  // invented a limit for bookings that never had one. Callers that
+  // still need an explicit allowance (tests) pass it in; the booking's
+  // own kmLimit wins when it has one.
+  final int? kmAllowance;
   final int initialDeposit;
   final VoidCallback? onBack;
 
@@ -33,7 +38,7 @@ class OwnerReturnSettlementView extends StatefulWidget {
     super.key,
     required this.booking,
     this.initialOdometer = 45200,
-    this.kmAllowance = 250,
+    this.kmAllowance,
     this.initialDeposit = 15000,
     this.onBack,
   });
@@ -63,7 +68,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
   bool _suppressOdometerListener = false;
 
   int _initialOdometer = 45200;
-  int _kmAllowance = 250;
+  int? _kmAllowance;
   int _deposit = 0;
   int _extraKmPkr = 100;
   int _extraHourPkr = 0;
@@ -86,7 +91,10 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
     _returnOdometerController.addListener(() {
       if (!_suppressOdometerListener) _odometerTouched = true;
       if (!_mileageFeeTouched && _perKm == null) {
-        final ex = (_totalKmDriven - _kmAllowance).clamp(0, 1 << 30);
+        // Unlimited km: no allowance means no excess and no fee.
+        final ex = _kmAllowance == null
+            ? 0
+            : (_totalKmDriven - _kmAllowance!).clamp(0, 1 << 30);
         final fee = ex * _extraKmPkr;
         _mileageFeeController.text = fee > 0 ? '$fee' : '';
       }

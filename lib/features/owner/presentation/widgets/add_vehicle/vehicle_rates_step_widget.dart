@@ -15,6 +15,13 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final ValueChanged<bool> onToggle6Hours;
   final TextEditingController rate6HoursController;
 
+  // 12h (2026-12-02): the Add Vehicle flow previously offered 1h/3h/6h/
+  // 24h/Weekly/Monthly with no 12h row, so the 12h package price could
+  // never be set by the owner — it was only derived as 60% of daily.
+  final bool enable12Hours;
+  final ValueChanged<bool> onToggle12Hours;
+  final TextEditingController rate12HoursController;
+
   final bool enable24Hours;
   final ValueChanged<bool> onToggle24Hours;
   final TextEditingController rate24HoursController;
@@ -57,6 +64,9 @@ class VehicleRatesStepWidget extends StatelessWidget {
     required this.enable6Hours,
     required this.onToggle6Hours,
     required this.rate6HoursController,
+    required this.enable12Hours,
+    required this.onToggle12Hours,
+    required this.rate12HoursController,
     required this.enable24Hours,
     required this.onToggle24Hours,
     required this.rate24HoursController,
@@ -93,6 +103,9 @@ class VehicleRatesStepWidget extends StatelessWidget {
         _packageRow(context, l10n.addVehicleRate1Hour, rate1HourController, enable1Hour, onToggle1Hour),
         _packageRow(context, l10n.addVehicleRate3Hours, rate3HoursController, enable3Hours, onToggle3Hours),
         _packageRow(context, l10n.addVehicleRate6Hours, rate6HoursController, enable6Hours, onToggle6Hours),
+        // No addVehicleRate12Hours l10n key exists; reuse the existing
+        // 12h display string (pricingPackage12h = '12-Hour Half Day').
+        _packageRow(context, l10n.pricingPackage12h, rate12HoursController, enable12Hours, onToggle12Hours),
         _packageRow(context, l10n.addVehicleRateFullDay, rate24HoursController, enable24Hours, onToggle24Hours, onChanged: (v) { if (outCityDayRateController.text.isEmpty) outCityDayRateController.text = v; }),
         _packageRow(context, l10n.addVehicleRateWeekly, rateWeeklyController, enableWeekly, onToggleWeekly),
         _packageRow(context, l10n.addVehicleRateMonthly, rateMonthlyController, enableMonthly, onToggleMonthly),

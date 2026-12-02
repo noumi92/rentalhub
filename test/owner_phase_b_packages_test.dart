@@ -106,6 +106,35 @@ void main() {
       expect(packages[6].kmIncluded, 7500);
       expect(packages.every((p) => p.enabled), isTrue);
     });
+
+    test('derived 12h uses the stored hourly12 rate when set', () {
+      const with12h = VehicleModel(
+        vehicleId: 'veh-12h-1',
+        shopId: 'shop-1',
+        make: 'Toyota',
+        model: 'Corolla Grande',
+        year: 2022,
+        plateNumber: 'ICT-9912',
+        rates: VehicleRatesEntity(
+          hourly1: 1400,
+          hourly3: 3200,
+          hourly6: 5500,
+          hourly12: 4800,
+          daily24: 8500,
+          outOfCityDaily: 10500,
+        ),
+      );
+      final packages = with12h.effectivePackages;
+      expect(packages[3].label, '12h');
+      expect(packages[3].hours, 12);
+      expect(packages[3].pricePkr, 4800);
+      expect(packages[3].kmIncluded, 150);
+      // And the 12h rate round-trips through the model.
+      final restored =
+          VehicleModel.fromMap(VehicleModel.fromEntity(with12h).toMap());
+      expect(restored.rates.hourly12, 4800);
+      expect(restored.effectivePackages[3].pricePkr, 4800);
+    });
   });
 
   group('Phase B (B2) — pricing save', () {
