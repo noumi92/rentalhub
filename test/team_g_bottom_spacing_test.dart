@@ -32,6 +32,7 @@ import 'package:rentalhub/features/owner/presentation/views/owner_fleet_calendar
 import 'package:rentalhub/features/owner/presentation/views/owner_fixed_routes_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_out_city_rules_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
+import 'package:rentalhub/features/owner/presentation/widgets/city_rates_editor.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/dispute_detail_sheet.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_list_section.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_vehicle_card.dart';
@@ -235,7 +236,11 @@ void main() {
 
     testWidgets('BP-10 owner rate matrix: last content 12 dp above the footer', (tester) async {
       await pump(tester, OwnerRateMatrixView(vehicle: vehicle));
-      expect(await gapBelow(tester, find.byType(RateMatrixFieldWidget).last), closeTo(12, 1));
+      // 2026-12-03: the city-rates editor is now the last content
+      // on this screen (it sits below the out-of-city modes), so
+      // the 12 dp breathing room is measured below it — the intent
+      // (last content 12 dp above the footer) is unchanged.
+      expect(await gapBelow(tester, find.byType(CityRatesEditor)), closeTo(12, 1));
     });
 
     testWidgets('BP-11 vehicle detail: last content 12 dp above the footer', (tester) async {
