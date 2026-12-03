@@ -197,9 +197,10 @@ supportedLocales: AppLocalizations.supportedLocales,
       expect(find.text('Rs. 7,500'), findsOneWidget);
       expect(find.text('Rs. 1,875'), findsOneWidget);
 
-      // Enter special instructions
+      // Enter special instructions (notes is the second TextField:
+      // the customer rate-offer field added 2026-12-03 is the first).
       await tester.enterText(
-        find.byType(TextField),
+        find.byType(TextField).at(1),
         'Please arrange airport terminal 1 pickup.',
       );
       await tester.pumpAndSettle();

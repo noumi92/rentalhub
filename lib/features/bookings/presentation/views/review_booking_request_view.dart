@@ -92,7 +92,11 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
     // also rejects it, but the button never fires in the first place.
     if (!_isDraftComplete) return;
     // Customer rate offer (2026-12-03): carried on the draft only when the customer typed a positive offer.
-    widget.bookingDraft['offeredPricePkr'] = _offeredPrice;
+    // A null offer must not be written: the submitter treats a missing
+    // key as "no offer", and writing null crashes on a Map<String, Object> draft.
+    if (_offeredPrice != null) {
+      widget.bookingDraft['offeredPricePkr'] = _offeredPrice;
+    }
     setState(() => _isSubmitting = true);
     try {
       final booking = await ReviewBookingSubmitter(
