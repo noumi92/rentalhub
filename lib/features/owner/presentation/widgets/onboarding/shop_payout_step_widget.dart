@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 
 class ShopPayoutStepWidget extends StatelessWidget {
   final bool jazzCashEnabled;
@@ -61,6 +62,7 @@ class ShopPayoutStepWidget extends StatelessWidget {
         _buildWalletCard(
           context: context,
           l10n: l10n,
+          type: 'jazzcash',
           title: l10n.onboardingJazzCashTitle,
           subtitle: l10n.onboardingJazzCashSubtitle,
           isEnabled: jazzCashEnabled,
@@ -79,6 +81,7 @@ class ShopPayoutStepWidget extends StatelessWidget {
         _buildWalletCard(
           context: context,
           l10n: l10n,
+          type: 'easypaisa',
           title: l10n.onboardingEasyPaisaTitle,
           subtitle: l10n.onboardingEasyPaisaSubtitle,
           isEnabled: easyPaisaEnabled,
@@ -117,7 +120,7 @@ class ShopPayoutStepWidget extends StatelessWidget {
                         color: (Theme.of(context).brightness == Brightness.dark ? AppColors.primaryContainer : AppColors.primary).withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Icon(Icons.account_balance_rounded, color: Theme.of(context).brightness == Brightness.dark ? AppColors.primaryContainer : AppColors.primary, size: 22),
+                      child: PaymentMethodIcon(type: 'bank', size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -206,6 +209,7 @@ class ShopPayoutStepWidget extends StatelessWidget {
   Widget _buildWalletCard({
     required BuildContext context,
     required AppLocalizations l10n,
+    required String type,
     required String title,
     required String subtitle,
     required bool isEnabled,
@@ -237,7 +241,7 @@ class ShopPayoutStepWidget extends StatelessWidget {
                     color: iconColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(Icons.wallet_rounded, color: iconColor, size: 22),
+                  child: PaymentMethodIcon(type: type, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
