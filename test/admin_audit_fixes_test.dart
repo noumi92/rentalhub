@@ -51,12 +51,18 @@ void main() {
       });
       await fake.collection('vehicles').doc('v-ok').set(
           _vehicleDoc('shop-1', 'LEA-24-0001'));
-      await fake.collection('vehicles').doc('v-hidden').set(
-          _vehicleDoc('shop-1', 'LEA-24-0002'));
-      await fake.collection('vehicles').doc('v-rejected').set(
-          _vehicleDoc('shop-1', 'LEA-24-0003'));
-      await fake.collection('vehicles').doc('v-approved').set(
-          _vehicleDoc('shop-1', 'LEA-24-0004'));
+      await fake.collection('vehicles').doc('v-hidden').set({
+        ..._vehicleDoc('shop-1', 'LEA-24-0002'),
+        'listing_status': 'hidden',
+      });
+      await fake.collection('vehicles').doc('v-rejected').set({
+        ..._vehicleDoc('shop-1', 'LEA-24-0003'),
+        'listing_status': 'rejected',
+      });
+      await fake.collection('vehicles').doc('v-approved').set({
+        ..._vehicleDoc('shop-1', 'LEA-24-0004'),
+        'listing_status': 'approved',
+      });
       await fake.collection('car_reviews').doc('v-hidden').set({
         'vehicle_id': 'v-hidden',
         'status': 'hidden',
