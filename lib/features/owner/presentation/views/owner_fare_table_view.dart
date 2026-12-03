@@ -212,7 +212,6 @@ class _OwnerFareTableViewState extends State<OwnerFareTableView> {
                             margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
                               title: Text(_packageTitle(l10n, p.label), style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: const Text('Unlimited km'),
                               trailing: Text(l10n.amountRs(formatRs(p.pricePkr)), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                             ),
                           )),

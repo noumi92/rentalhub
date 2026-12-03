@@ -220,7 +220,7 @@ void main() {
       expect(opts.every((o) => o.price == 18000), isTrue);
       // 2026-12-03: the route's distance is no longer stamped onto
       // the tiers as a km allowance — tiers keep their package km
-      // figure, and the card shows Unlimited km.
+      // figure, and the card shows no km label at all.
       expect(opts.firstWhere((o) => o.label == '24h').kmIncluded, '250 km/day');
     });
 

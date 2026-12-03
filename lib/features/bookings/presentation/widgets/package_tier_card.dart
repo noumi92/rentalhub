@@ -7,7 +7,10 @@ class PackageTierCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final int price;
-  final String kmIncluded;
+  // 2026-12-03: null hides the km pill entirely. Non-per-km tiers
+  // pass null (no km label at all); per-km out-of-city tiers pass
+  // the Rs/km rate, which is a price, not a km allowance.
+  final String? kmIncluded;
   final bool isSelected;
   final VoidCallback onTap;
 
@@ -16,7 +19,7 @@ class PackageTierCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.price,
-    required this.kmIncluded,
+    this.kmIncluded,
     required this.isSelected,
     required this.onTap,
   });
@@ -83,19 +86,27 @@ class PackageTierCard extends StatelessWidget {
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.accentSuccess.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
+                      if (kmIncluded != null) const SizedBox(width: 8),
+                      if (kmIncluded != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentSuccess
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            kmIncluded!,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.successTextFor(
+                                        Theme.of(context).brightness)),
+                          ),
                         ),
-                        child: Text(
-                          kmIncluded,
-                          style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: AppColors.successTextFor(Theme.of(context).brightness)),
-                        ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 3),

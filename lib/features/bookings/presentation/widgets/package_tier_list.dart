@@ -306,16 +306,14 @@ class PackageTierList extends StatelessWidget {
             title: _titleFor(l10n, options[i]),
             subtitle: _subtitleFor(l10n, options[i]),
             price: options[i].price + surchargeFor(options[i]),
-            // Unlimited km at booking (2026-12-02): bookings no longer
-            // carry a km limit, so the tier card shows that instead of
-            // the package's km allowance. Per-km out-of-city tiers
-            // still show the Rs/km rate, as before. No suitable
-            // 'Unlimited km' l10n string exists, so plain English is
-            // used here (cf. 'Unlimited cars' strings, which are about
-            // fleet size, not km).
+            // Unlimited-km labels removed (2026-12-03): bookings no
+            // longer carry a km limit, and no km label is shown at
+            // all. Per-km out-of-city tiers still show the Rs/km rate
+            // as the pill, as before — that is a price, not a km
+            // allowance.
             kmIncluded: perKmRate != null
                 ? l10n.farePerKmUnit(l10n.amountRs(formatRs(perKmRate)))
-                : 'Unlimited km',
+                : null,
             isSelected: selectedLabel == options[i].label,
             onTap: () => onSelect(options[i].label),
           ),

@@ -16,8 +16,8 @@ import 'package:rentalhub/l10n/app_localizations.dart';
 // Per-vehicle per-city flat out-of-city rates (2026-12-03) and the
 // km-free fare display: a city rate is a flat trip price for one
 // city + one trip length, city-based, never derived from hourly /
-// daily rates; the fare table and tier cards show "Unlimited km"
-// and no km allowance anywhere.
+// daily rates; the fare table and tier cards show no km label at
+// all and no km allowance anywhere.
 //
 // The option is the product: picking it sets the trip to its
 // duration (return = pickup + duration). Changing the dates
@@ -824,7 +824,7 @@ void main() {
   });
 
   group('fare table — no km text, city rates listed per duration', () {
-    testWidgets('rows show Unlimited km and the city card shows the flat rate',
+    testWidgets('rows show no km label and the city card shows the flat rate',
         (tester) async {
       await tester.pumpWidget(
         MaterialApp(
@@ -837,8 +837,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // In-city tab: every package row says Unlimited km, never a km figure.
-      expect(find.text('Unlimited km'), findsWidgets);
+      // In-city tab: package rows show no km label at all, never a
+      // km figure.
+      expect(find.text('Unlimited km'), findsNothing);
       expect(find.textContaining('km included'), findsNothing);
       // Out-city tab: the city card lists each city with each of
       // its duration options.
@@ -852,7 +853,7 @@ void main() {
       expect(find.textContaining('5,000'), findsOneWidget);
       expect(find.textContaining('30,000'), findsOneWidget);
       expect(find.text('Other cities (per day)'), findsOneWidget);
-      expect(find.text('Unlimited km'), findsWidgets);
+      expect(find.text('Unlimited km'), findsNothing);
       expect(find.textContaining('km included'), findsNothing);
     });
   });
