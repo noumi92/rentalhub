@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../core/data/offline_sync_queue.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../admin/data/repositories/platform_settings_repository.dart';
 import '../../../notifications/data/datasources/notification_data_source.dart';
 import '../../domain/entities/vehicle_entity.dart';
 import '../models/vehicle_model.dart';
@@ -11,6 +12,11 @@ class FleetRemoteDataSource {
   /// Phase B (B1/B3): the persisted pending-write store. When set,
   /// a failed Firestore write is queued instead of dying in memory.
   final OfflineSyncQueue? syncQueue;
+
+  /// Unverified cars (2026-12-03): the customer discovery paths
+  /// read `displayUnverifiedCars` through this repository (default
+  /// ON, fail-open). Tests inject one bound to a fake Firestore.
+  final PlatformSettingsRepository? platformSettings;
 
   final Map<String, String> _shopTiers = {
     'shop-basic': 'basic',
@@ -65,8 +71,11 @@ class FleetRemoteDataSource {
     ),
   ];
 
-  FleetRemoteDataSource({FirebaseFirestore? firestore, this.syncQueue})
-      : _firestore = firestore;
+  FleetRemoteDataSource({
+    FirebaseFirestore? firestore,
+    this.syncQueue,
+    this.platformSettings,
+  }) : _firestore = firestore;
 
   /// Phase B (B1/B4): one write path for vehicle docs — merge-set +
   /// server timestamp; on failure the write is queued (persisted)
@@ -235,14 +244,29 @@ class FleetRemoteDataSource {
   /// is deliberately NOT filtered: the owner still needs to see
   /// their own hidden/rejected cars (and existing bookings behind
   /// them) in the owner app.
+  ///
+  /// Unverified cars (2026-12-03): a car is approved only when its
+  /// review status is 'approved' — a missing review doc is pending.
+  /// When `displayUnverifiedCars` is OFF, pending cars are excluded
+  /// too; when ON (default) they show, exactly as before. Hidden /
+  /// rejected cars stay excluded whatever the toggle says.
   Future<List<VehicleEntity>> getCustomerShopVehicles(
       String shopId) async {
     final vehicles = await getShopVehicles(shopId);
     if (vehicles.isEmpty) return vehicles;
-    final hidden = await _hiddenVehicleIds();
-    if (hidden.isEmpty) return vehicles;
-    return vehicles
-        .where((v) => !hidden.contains(v.vehicleId))
+    final statuses = await _carReviewStatuses();
+    var visible = vehicles;
+    if (statuses != null) {
+      visible = vehicles
+          .where((v) =>
+              statuses[v.vehicleId] != 'hidden' &&
+              statuses[v.vehicleId] != 'rejected')
+          .toList();
+    }
+    if (await _displayUnverifiedCars()) return visible;
+    if (statuses == null) return visible;
+    return visible
+        .where((v) => statuses[v.vehicleId] == 'approved')
         .toList();
   }
 
@@ -250,33 +274,54 @@ class FleetRemoteDataSource {
   /// or rejected this car, so a deep link / saved car cannot be
   /// opened and booked after moderation. Owner callers keep using
   /// [getVehicleById], which never hides.
+  ///
+  /// Unverified cars (2026-12-03): null also when the car is not
+  /// admin-approved and `displayUnverifiedCars` is OFF. A missing
+  /// review doc is pending, so an unreviewed car is hidden too
+  /// while the toggle is off.
   Future<VehicleEntity?> getCustomerVehicleById(String vehicleId) async {
-    final hidden = await _hiddenVehicleIds();
-    if (hidden.contains(vehicleId)) return null;
+    final statuses = await _carReviewStatuses();
+    if (statuses != null) {
+      final status = statuses[vehicleId];
+      if (status == 'hidden' || status == 'rejected') return null;
+      if (!await _displayUnverifiedCars() && status != 'approved') {
+        return null;
+      }
+    }
     return getVehicleById(vehicleId);
   }
 
-  /// The ids of vehicles the admin hid or rejected, from the
-  /// `car_reviews` decisions (the source of truth — deleting a
-  /// review doc lifts the moderation). The `listing_status` mirror
-  /// on the vehicle doc is a denormalised copy for future
-  /// server-side queries, not read here. A failed read fails OPEN
-  /// (empty set) — discovery must not strand every car on an
-  /// outage; the admin panel still shows the review state.
-  Future<Set<String>> _hiddenVehicleIds() async {
-    final hidden = <String>{};
+  /// The `displayUnverifiedCars` platform setting (default ON).
+  /// A failed read fails OPEN (show) — discovery must not strand
+  /// every car on an outage.
+  Future<bool> _displayUnverifiedCars() async {
+    try {
+      return await (platformSettings ??
+              const PlatformSettingsRepository())
+          .displayUnverifiedCars();
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// All `car_reviews` decisions as vehicle id -> status, or null
+  /// when the review state could not be read (no Firestore /
+  /// error). Callers fail OPEN on null — the admin panel still
+  /// shows the review state, and discovery never strands every
+  /// car on an outage. A vehicle with no review doc is simply
+  /// absent from the map, which callers read as pending.
+  Future<Map<String, String>?> _carReviewStatuses() async {
     final fs = _resolvedFirestore;
-    if (fs == null) return hidden;
+    if (fs == null) return null;
     try {
       final snap = await fs.collection('car_reviews').get();
-      for (final d in snap.docs) {
-        final status = d.data()['status'] as String?;
-        if (status == 'hidden' || status == 'rejected') {
-          hidden.add(d.id);
-        }
-      }
-    } catch (_) {}
-    return hidden;
+      return {
+        for (final d in snap.docs)
+          d.id: (d.data()['status'] as String?) ?? '',
+      };
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Phase A (A1): fetch one vehicle by id from the top-level `vehicles`

@@ -26,18 +26,34 @@ import '../models/shop_model.dart';
 ///   governs the Shops tab. Before this fix the radar hard-filtered
 ///   `!isVerified` and ignored the toggle entirely.
 class DiscoveryRemoteDataSource {
+  /// Hard block (2026-12-03): a suspended or rejected shop is never
+  /// publicly listed, whatever the `displayUnverifiedShops` toggle
+  /// says. Pending / info_requested shops are NOT blocked — they are
+  /// unverified, and the toggle decides whether they show.
+  static bool isShopBlocked(ShopModel shop) {
+    if (shop.suspended) return true;
+    return shop.verificationStatus.toLowerCase() == 'rejected';
+  }
+
+  /// The verified definition, shared with the Shops-tab filter
+  /// ([isShopVerified] in shops_filter_logic.dart): either signal
+  /// says so. A shop with no verification fields reads as verified
+  /// (ShopModel.fromMap defaults `is_verified` to true) — see the
+  /// write-site stamping in the owner settings / admin plan flows,
+  /// which keeps new docs explicit instead.
+  static bool isShopVerified(ShopModel shop) {
+    final status = shop.verificationStatus.toLowerCase();
+    return shop.isVerified || status == 'approved' || status == 'verified';
+  }
+
   /// Returns true only for active, KYC-approved showrooms. Pending,
   /// rejected, info_requested, or suspended showrooms are never
-  /// publicly listed.
+  /// publicly listed. Kept for callers that need the approved-only
+  /// set; the fetch paths below no longer use it, so a pending shop
+  /// can reach the `displayUnverifiedShops` filter instead of being
+  /// dropped before the toggle is consulted.
   static bool isKycApproved(ShopModel shop) {
-    if (shop.suspended) return false;
-    final status = shop.verificationStatus.toLowerCase();
-    if (status == 'pending' ||
-        status == 'rejected' ||
-        status == 'info_requested') {
-      return false;
-    }
-    return shop.isVerified || status == 'approved' || status == 'verified';
+    return !isShopBlocked(shop) && isShopVerified(shop);
   }
 
   Future<List<ShopModel>> fetchNearbyShops({
@@ -51,8 +67,8 @@ class DiscoveryRemoteDataSource {
     final shops = <ShopModel>[];
     for (final doc in snapshot.docs) {
       final shop = ShopModel.fromMap(doc.data(), id: doc.id);
-      if (!isKycApproved(shop)) continue;
-      if (!shop.isVerified && !includeUnverified) continue;
+      if (isShopBlocked(shop)) continue;
+      if (!isShopVerified(shop) && !includeUnverified) continue;
       final distanceKm = _haversineKm(
         latitude,
         longitude,
@@ -71,9 +87,12 @@ class DiscoveryRemoteDataSource {
     return shops;
   }
 
-  /// Shops tab: returns only active, KYC-approved showrooms sorted by
-  /// city then name. Never trusts a static stored `distance_km` field —
-  /// distance is always computed live from the customer's GPS/location.
+  /// Shops tab: returns all non-blocked showrooms sorted by city
+  /// then name — pending shops included, so the Shops-tab filter
+  /// can apply `displayUnverifiedShops` (ON shows them, OFF hides
+  /// them). Suspended / rejected shops never reach the list.
+  /// Never trusts a static stored `distance_km` field — distance
+  /// is always computed live from the customer's GPS/location.
   Future<List<ShopModel>> fetchAllShops() async {
     final snapshot =
         await FirebaseFirestore.instance.collection('shops').get();
@@ -83,7 +102,7 @@ class DiscoveryRemoteDataSource {
             ..remove('distance_km');
           return ShopModel.fromMap(data, id: doc.id);
         })
-        .where(isKycApproved)
+        .where((shop) => !isShopBlocked(shop))
         .toList();
     shops.sort((a, b) {
       final byCity =

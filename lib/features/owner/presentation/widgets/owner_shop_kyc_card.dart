@@ -155,7 +155,11 @@ class _OwnerShopKycCardState extends State<OwnerShopKycCard> {
         'kyc_updated_at': FieldValue.serverTimestamp(),
       };
       if (_status == 'rejected' || _status == 'info_requested') {
+        // Back in the review queue: stamp both verification fields
+        // explicitly, so the resubmitted shop never reads as verified
+        // from a half-written document.
         payload['verification_status'] = 'pending';
+        payload['is_verified'] = false;
       }
       await fs
           .collection('shops')

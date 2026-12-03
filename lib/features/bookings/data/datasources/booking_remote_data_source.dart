@@ -455,6 +455,15 @@ class BookingRemoteDataSource {
               'Your KYC verification is pending. Only KYC-verified customers can place online bookings right now.',
         );
       }
+      // Unverified cars (2026-12-03): even a verified shop's car
+      // needs admin approval — a pending car books only while the
+      // platform allows it. Walk-in stays exempt, like the shop gate.
+      if (!await gate.isCarBookingAllowed(vehicleId: vehicleId)) {
+        throw const ServerException(
+          message:
+              'This car is waiting for admin approval. Bookings are disabled until it is approved.',
+        );
+      }
     }
     // Booking source: explicit when the caller knows it (walk-in
     // passes 'walk_in', the online review flow 'online'); otherwise

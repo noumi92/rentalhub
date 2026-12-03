@@ -79,6 +79,62 @@ Future<bool> lookupShopSuspended(
   }
 }
 
+/// Whether a car counts as admin-approved, from its
+/// `car_reviews/{vehicleId}` document map plus the `listing_status`
+/// mirror on the vehicle doc.
+///
+/// `car_reviews` is the source of truth and wins on disagreement.
+/// A missing review doc falls back to the mirror: 'approved' there
+/// still counts (the review record may have been deleted after
+/// approval — deleting a review lifts moderation), but a missing
+/// mirror is pending. A car that was never reviewed is unverified,
+/// even when its shop is verified.
+///
+/// Unlike the shop helpers this does NOT fail open on missing data:
+/// only a missing document *and* a missing mirror read as pending.
+/// Lookup errors still fail open in [lookupCarApproved] below.
+bool carApprovedFromData(
+  Map<String, dynamic>? reviewData,
+  Map<String, dynamic>? vehicleData,
+) {
+  if (reviewData != null) {
+    return (reviewData['status'] as String?) == 'approved';
+  }
+  return (vehicleData?['listing_status'] as String?) == 'approved';
+}
+
+/// Reads `car_reviews/{vehicleId}` (falling back to the vehicle's
+/// `listing_status` mirror when there is no review doc) and reports
+/// whether the car is admin-approved. Never throws: any error
+/// (including no Firestore) returns true.
+Future<bool> lookupCarApproved(
+  String vehicleId, {
+  FirebaseFirestore? firestore,
+}) async {
+  FirebaseFirestore? resolved = firestore;
+  resolved ??= () {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (_) {
+      return null;
+    }
+  }();
+  if (resolved == null) return true;
+  try {
+    final review =
+        await resolved.collection('car_reviews').doc(vehicleId).get();
+    Map<String, dynamic>? vehicleData;
+    if (review.data() == null) {
+      final vehicle =
+          await resolved.collection('vehicles').doc(vehicleId).get();
+      vehicleData = vehicle.data();
+    }
+    return carApprovedFromData(review.data(), vehicleData);
+  } catch (_) {
+    return true;
+  }
+}
+
 /// The booking gate for unverified shops. A booking is allowed when
 /// the shop is verified, or when the platform setting
 /// `allowBookingsFromUnverifiedShops` is on (the default). Only an
@@ -93,14 +149,17 @@ class UnverifiedShopBookingGate {
   final PlatformSettingsRepository _settings;
   final Future<bool> Function(String shopId)? _shopVerifiedLookup;
   final Future<bool> Function(String shopId)? _shopSuspendedLookup;
+  final Future<bool> Function(String vehicleId)? _carApprovedLookup;
 
   UnverifiedShopBookingGate({
     PlatformSettingsRepository? settings,
     Future<bool> Function(String shopId)? shopVerifiedLookup,
     Future<bool> Function(String shopId)? shopSuspendedLookup,
+    Future<bool> Function(String vehicleId)? carApprovedLookup,
   })  : _settings = settings ?? const PlatformSettingsRepository(),
         _shopVerifiedLookup = shopVerifiedLookup,
-        _shopSuspendedLookup = shopSuspendedLookup;
+        _shopSuspendedLookup = shopSuspendedLookup,
+        _carApprovedLookup = carApprovedLookup;
 
   /// Resolves whether the shop is verified: an explicit flag wins,
   /// otherwise the `shops/{shopId}` document is read. Never throws.
@@ -173,6 +232,45 @@ class UnverifiedShopBookingGate {
         return true;
       }
       return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Whether the car is admin-approved: an explicit flag wins,
+  /// otherwise the `car_reviews/{vehicleId}` decision is read (a
+  /// missing review doc is pending). Never throws: any lookup
+  /// error fails open (approved).
+  Future<bool> isCarApproved({
+    required String vehicleId,
+    bool? carApproved,
+  }) async {
+    if (carApproved != null) return carApproved;
+    try {
+      final lookup = _carApprovedLookup;
+      if (lookup != null) return await lookup(vehicleId);
+      return await lookupCarApproved(vehicleId);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// True when an online customer may book this car. Always true
+  /// when the car is approved, or when
+  /// `allowBookingsFromUnverifiedCars` is ON (default). Only an
+  /// unapproved car with that setting explicitly off is blocked.
+  /// Never throws: any lookup or settings error fails open.
+  Future<bool> isCarBookingAllowed({
+    required String vehicleId,
+    bool? carApproved,
+  }) async {
+    final approved = await isCarApproved(
+      vehicleId: vehicleId,
+      carApproved: carApproved,
+    );
+    if (approved) return true;
+    try {
+      return await _settings.allowBookingsFromUnverifiedCars();
     } catch (_) {
       return true;
     }

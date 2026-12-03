@@ -1208,6 +1208,13 @@ class PlatformSettings {
     this.displayUnverifiedShops = true,
     this.allowBookingsFromUnverifiedShops = true,
     this.allowBookingsFromUnverifiedCustomers = true,
+    // Unverified cars (2026-12-03): same default-ON contract as the
+    // shop toggles — a car counts as approved only when
+    // `car_reviews/{vehicleId}.status` is 'approved', and a missing
+    // review doc is pending. Behaviour is unchanged until an admin
+    // flips a toggle off.
+    this.displayUnverifiedCars = true,
+    this.allowBookingsFromUnverifiedCars = true,
   });
 
   final List<String> liveCities;
@@ -1221,6 +1228,8 @@ class PlatformSettings {
   final bool displayUnverifiedShops;
   final bool allowBookingsFromUnverifiedShops;
   final bool allowBookingsFromUnverifiedCustomers;
+  final bool displayUnverifiedCars;
+  final bool allowBookingsFromUnverifiedCars;
 
   factory PlatformSettings.fromMap(Map<String, dynamic> data) {
     return PlatformSettings(
@@ -1241,6 +1250,9 @@ class PlatformSettings {
           data['allowBookingsFromUnverifiedShops'] as bool? ?? true,
       allowBookingsFromUnverifiedCustomers:
           data['allowBookingsFromUnverifiedCustomers'] as bool? ?? true,
+      displayUnverifiedCars: data['displayUnverifiedCars'] as bool? ?? true,
+      allowBookingsFromUnverifiedCars:
+          data['allowBookingsFromUnverifiedCars'] as bool? ?? true,
     );
   }
 
@@ -1259,6 +1271,8 @@ class PlatformSettings {
           allowBookingsFromUnverifiedShops,
       'allowBookingsFromUnverifiedCustomers':
           allowBookingsFromUnverifiedCustomers,
+      'displayUnverifiedCars': displayUnverifiedCars,
+      'allowBookingsFromUnverifiedCars': allowBookingsFromUnverifiedCars,
     };
   }
 
@@ -1280,7 +1294,10 @@ class PlatformSettings {
         other.allowBookingsFromUnverifiedShops ==
             allowBookingsFromUnverifiedShops &&
         other.allowBookingsFromUnverifiedCustomers ==
-            allowBookingsFromUnverifiedCustomers;
+            allowBookingsFromUnverifiedCustomers &&
+        other.displayUnverifiedCars == displayUnverifiedCars &&
+        other.allowBookingsFromUnverifiedCars ==
+            allowBookingsFromUnverifiedCars;
   }
 
   @override
@@ -1296,6 +1313,8 @@ class PlatformSettings {
         displayUnverifiedShops,
         allowBookingsFromUnverifiedShops,
         allowBookingsFromUnverifiedCustomers,
+        displayUnverifiedCars,
+        allowBookingsFromUnverifiedCars,
       );
 }
 

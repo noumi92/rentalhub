@@ -5,7 +5,7 @@ import '../../data/datasources/admin_support_data_source.dart';
 
 /// The editable draft of `platform_settings/global`, extracted from
 /// [AdminPlatformSettingsView] so the view stays under the 250-line
-/// cap: the seven field controllers, the three toggles, the last
+/// cap: the seven field controllers, the five toggles, the last
 /// successfully loaded settings (the dirty guard compares against
 /// it), and the range validation (AD-M12).
 ///
@@ -24,6 +24,8 @@ class AdminSettingsDraft {
   bool displayUnverifiedShops = true;
   bool allowBookingsFromUnverifiedShops = true;
   bool allowBookingsFromUnverifiedCustomers = true;
+  bool displayUnverifiedCars = true;
+  bool allowBookingsFromUnverifiedCars = true;
 
   /// The last successfully loaded settings, or null before the
   /// first successful load. Null means "not loaded yet" — never
@@ -57,6 +59,8 @@ class AdminSettingsDraft {
         settings.allowBookingsFromUnverifiedShops;
     allowBookingsFromUnverifiedCustomers =
         settings.allowBookingsFromUnverifiedCustomers;
+    displayUnverifiedCars = settings.displayUnverifiedCars;
+    allowBookingsFromUnverifiedCars = settings.allowBookingsFromUnverifiedCars;
     loaded = settings;
   }
 
@@ -88,6 +92,8 @@ class AdminSettingsDraft {
       allowBookingsFromUnverifiedShops: allowBookingsFromUnverifiedShops,
       allowBookingsFromUnverifiedCustomers:
           allowBookingsFromUnverifiedCustomers,
+      displayUnverifiedCars: displayUnverifiedCars,
+      allowBookingsFromUnverifiedCars: allowBookingsFromUnverifiedCars,
     );
   }
 

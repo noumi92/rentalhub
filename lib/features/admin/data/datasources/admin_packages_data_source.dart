@@ -165,6 +165,18 @@ class AdminPackagesDataSource {
     }
   }
 
+  /// A shop doc created by a subscription write has no verification
+  /// fields yet and would read as verified — stamp it pending.
+  /// An existing doc keeps whatever verification state it has; a
+  /// failed read fails safe (no stamp) rather than blocking the write.
+  Future<bool> _createsShopDoc(FirebaseFirestore fs, String shopId) async {
+    try {
+      return !(await fs.collection('shops').doc(shopId).get()).exists;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<List<AdminShopPlanRow>> getShopPlans() async {
     final fs = _resolvedFirestore;
     if (fs == null) return [];
@@ -209,9 +221,12 @@ class AdminPackagesDataSource {
     final fs = _resolvedFirestore;
     if (fs == null) return false;
     final normalized = tier.trim().toLowerCase();
+    final isNewShop = await _createsShopDoc(fs, shopId);
     await fs.collection('shops').doc(shopId).set({
       'subscription_tier': normalized,
       'subscription_updated_at': FieldValue.serverTimestamp(),
+      if (isNewShop) 'is_verified': false,
+      if (isNewShop) 'verification_status': 'pending',
     }, SetOptions(merge: true));
     await AdminAuditService.logAction(
       action: 'shop_plan_changed',
@@ -300,9 +315,12 @@ class AdminPackagesDataSource {
     }, SetOptions(merge: true));
 
     if (approve && shopId.isNotEmpty) {
+      final isNewShop = await _createsShopDoc(fs, shopId);
       await fs.collection('shops').doc(shopId).set({
         'subscription_tier': tier.trim().toLowerCase(),
         'subscription_updated_at': FieldValue.serverTimestamp(),
+        if (isNewShop) 'is_verified': false,
+        if (isNewShop) 'verification_status': 'pending',
       }, SetOptions(merge: true));
     }
 

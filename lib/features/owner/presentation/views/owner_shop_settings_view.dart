@@ -109,11 +109,16 @@ class _OwnerShopSettingsViewState extends State<OwnerShopSettingsView> {
     try {
       final fs = _firestore; if (fs == null) throw StateError('Firestore unavailable');
       final docId = _shopDocId ?? await canonicalShopId(fs, currentShopId());
+      // A shop doc created by this save has no verification fields
+      // yet and would read as verified — stamp it pending. An
+      // existing doc keeps whatever verification state it has.
+      final isNew = !(await fs.collection('shops').doc(docId).get()).exists;
       // Item 7: save canonical snake_case keys — the one schema ShopModel.toMap() / discovery / admin read (no legacy camelCase `name` alongside `shop_name`).
       await fs.collection('shops').doc(docId).set({
         'shop_name': _shopNameController.text.trim(), 'owner_name': _ownerNameController.text.trim(),
         'phone_number': _phoneController.text.trim(), 'address': _addressController.text.trim(),
         'city': _cityController.text.trim(), 'opening_hours': _openingHoursController.text.trim(),
+        if (isNew) 'is_verified': false, if (isNew) 'verification_status': 'pending',
       }, SetOptions(merge: true));
       if (mounted) {
         _initialSnapshot = _snapshot();

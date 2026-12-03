@@ -165,6 +165,39 @@ class AdminPlatformSettingsForm extends StatelessWidget {
               onChanged();
             },
           ),
+          const Divider(height: 1),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Display cars waiting for admin approval',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              'When off, cars that admin has not approved yet are hidden from customers.',
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+            value: draft.displayUnverifiedCars,
+            onChanged: (v) {
+              draft.displayUnverifiedCars = v;
+              onChanged();
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Allow bookings for cars waiting for admin approval',
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+            ),
+            subtitle: Text(
+              'When off, customers cannot book a car until admin approves it.',
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+            value: draft.allowBookingsFromUnverifiedCars,
+            onChanged: (v) {
+              draft.allowBookingsFromUnverifiedCars = v;
+              onChanged();
+            },
+          ),
         ],
       ),
     );

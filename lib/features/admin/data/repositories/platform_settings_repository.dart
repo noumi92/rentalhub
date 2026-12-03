@@ -118,4 +118,43 @@ class PlatformSettingsRepository {
     if (value is bool) return value;
     return true;
   }
+
+  /// True when cars waiting for admin approval may be shown in
+  /// discovery. Defaults to true when the document or the
+  /// `displayUnverifiedCars` field is missing, or on any error.
+  Future<bool> displayUnverifiedCars() async {
+    try {
+      return displayCarsFromData(await _readGlobal());
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// True when customers may book a car waiting for admin approval.
+  /// Defaults to true when the document or the
+  /// `allowBookingsFromUnverifiedCars` field is missing, or on any
+  /// error.
+  Future<bool> allowBookingsFromUnverifiedCars() async {
+    try {
+      return allowCarBookingsFromData(await _readGlobal());
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Pure default-true parsing of the `displayUnverifiedCars` field.
+  /// Only an explicit `false` hides unapproved cars.
+  static bool displayCarsFromData(Map<String, dynamic>? data) {
+    final value = data?['displayUnverifiedCars'];
+    if (value is bool) return value;
+    return true;
+  }
+
+  /// Pure default-true parsing of `allowBookingsFromUnverifiedCars`.
+  /// Only an explicit `false` blocks bookings of unapproved cars.
+  static bool allowCarBookingsFromData(Map<String, dynamic>? data) {
+    final value = data?['allowBookingsFromUnverifiedCars'];
+    if (value is bool) return value;
+    return true;
+  }
 }

@@ -460,6 +460,8 @@ void main() {
         initial: const PlatformSettings(
           displayUnverifiedShops: false,
           allowBookingsFromUnverifiedShops: false,
+          displayUnverifiedCars: false,
+          allowBookingsFromUnverifiedCars: false,
         ),
       );
       await tester.pumpWidget(
@@ -471,14 +473,27 @@ void main() {
       expect(
           find.text('Allow bookings from unverified shops'),
           findsOneWidget);
+      expect(find.text('Display cars waiting for admin approval'),
+          findsOneWidget);
+      expect(
+          find.text('Allow bookings for cars waiting for admin approval'),
+          findsOneWidget);
       final switches =
           tester.widgetList<Switch>(find.byType(Switch)).toList();
-      expect(switches.length, 4);
+      expect(switches.length, 6);
       // The two unverified-shop toggles load OFF (maintenance is
       // untouched by this test).
       expect(_switchValue(tester, 'Display unverified shops'), isFalse);
       expect(
           _switchValue(tester, 'Allow bookings from unverified shops'),
+          isFalse);
+      expect(
+          _switchValue(
+              tester, 'Display cars waiting for admin approval'),
+          isFalse);
+      expect(
+          _switchValue(tester,
+              'Allow bookings for cars waiting for admin approval'),
           isFalse);
 
       await tester.ensureVisible(find.text('Display unverified shops'));
@@ -493,6 +508,24 @@ void main() {
       expect(
           _switchValue(tester, 'Allow bookings from unverified shops'),
           isTrue);
+      await tester.ensureVisible(
+          find.text('Display cars waiting for admin approval'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Display cars waiting for admin approval'));
+      await tester.ensureVisible(find.text(
+          'Allow bookings for cars waiting for admin approval'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(
+          'Allow bookings for cars waiting for admin approval'));
+      await tester.pumpAndSettle();
+      expect(
+          _switchValue(
+              tester, 'Display cars waiting for admin approval'),
+          isTrue);
+      expect(
+          _switchValue(tester,
+              'Allow bookings for cars waiting for admin approval'),
+          isTrue);
       await tester.ensureVisible(find.text('Save settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save settings'));
@@ -501,6 +534,8 @@ void main() {
       expect(fake.saved, isNotNull);
       expect(fake.saved!.displayUnverifiedShops, isTrue);
       expect(fake.saved!.allowBookingsFromUnverifiedShops, isTrue);
+      expect(fake.saved!.displayUnverifiedCars, isTrue);
+      expect(fake.saved!.allowBookingsFromUnverifiedCars, isTrue);
       expect(find.text('Platform settings saved.'), findsOneWidget);
     });
   });

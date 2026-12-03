@@ -96,6 +96,21 @@ class ReviewBookingSubmitter {
       }
       return null;
     }
+    // Unverified cars (2026-12-03): even a verified shop's car needs
+    // admin approval. A pending car is blocked here — same message
+    // the booking backstop throws — so the customer sees it before
+    // submitting instead of after.
+    final carAllowed =
+        await gate.isCarBookingAllowed(vehicleId: vehicleId);
+    if (!carAllowed) {
+      if (context.mounted) {
+        AppFeedback.showError(
+          context,
+          'This car is waiting for admin approval. Bookings are disabled until it is approved.',
+        );
+      }
+      return null;
+    }
     try {
       // CU-M12 / CU-m3: the request is filed under the signed-in
       // customer's own record (name, phone, CNIC) when one exists.
