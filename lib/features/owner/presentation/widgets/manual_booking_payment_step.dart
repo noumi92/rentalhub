@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/widgets/payment_method_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// O23: step 3 — payment + deposit. Money lines Rent / Driver /
@@ -205,7 +206,7 @@ class ManualBookingPaymentStep extends StatelessWidget {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
-      children: methods.map((m) => ChoiceChip(label: Text(_methodLabel(l10n, m)), selected: selected == m, onSelected: (v) { if (v) onChanged(m); })).toList(),
+      children: methods.map((m) => ChoiceChip(avatar: PaymentMethodIcon(type: m, size: 18), label: Text(_methodLabel(l10n, m)), selected: selected == m, onSelected: (v) { if (v) onChanged(m); })).toList(),
     );
   }
 

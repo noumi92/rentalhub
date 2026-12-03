@@ -211,13 +211,7 @@ class ApprovedAccountsBody extends StatelessWidget {
                       : acc.title,
                   accountNumber: acc.number,
                   iban: null,
-                  brandColor: acc.isWallet
-                      ? AppColors.successTextFor(
-                          Theme.of(context).brightness)
-                      : Theme.of(context).colorScheme.onSurface,
-                  icon: acc.isWallet
-                      ? Icons.account_balance_wallet_rounded
-                      : Icons.account_balance_rounded,
+                  type: acc.type,
                 ),
               );
             }).toList(),

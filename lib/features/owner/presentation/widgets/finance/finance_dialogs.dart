@@ -4,6 +4,7 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/di/injection_container.dart';
 import '../../../../../core/widgets/app_feedback.dart';
 import '../../../../../core/widgets/debounced_button.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import  '../../../../finance/data/datasources/finance_account_data_source.dart';
 import  '../../../../finance/data/datasources/partner_share_data_source.dart';
 
@@ -40,7 +41,14 @@ class FinanceDialogs {
                     border: const OutlineInputBorder()),
                 items: const ['cash', 'bank', 'jazzcash', 'easypaisa']
                     .map((t) => DropdownMenuItem(
-                        value: t, child: Text(_accountTypeLabel(l10n, t))))
+                        value: t,
+                        child: Row(
+                          children: [
+                            PaymentMethodIcon(type: t, size: 20),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text(_accountTypeLabel(l10n, t))),
+                          ],
+                        )))
                     .toList(),
                 onChanged: (v) => type = v ?? 'cash',
               ),

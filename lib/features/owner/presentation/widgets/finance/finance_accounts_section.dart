@@ -5,6 +5,7 @@ import  '../../../../finance/domain/entities/finance_account_entity.dart';
 import  '../../../../finance/domain/entities/finance_transfer_entity.dart';
 import  '../../../../finance/utils/finance_summary.dart';
 import '../../../../../core/utils/money_format.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import '../../../../../core/theme/card_decoration.dart';
 
 /// Phase B (H1): the shop's accounts with their live balances —
@@ -61,14 +62,18 @@ class FinanceAccountsSection extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(a.name,
-                        style: Theme.of(context).textTheme.bodyMedium),
-                    Text(_accountTypeLabel(l10n, a.type),
-                        style: Theme.of(context).textTheme.labelSmall),
-                  ],
+                PaymentMethodIcon(type: a.type, size: 24),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a.name,
+                          style: Theme.of(context).textTheme.bodyMedium),
+                      Text(_accountTypeLabel(l10n, a.type),
+                          style: Theme.of(context).textTheme.labelSmall),
+                    ],
+                  ),
                 ),
                 Text(l10n.amountRs(formatRs(balance)),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(

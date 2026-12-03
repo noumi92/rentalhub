@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/payment_method_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// The shop's real payment accounts, read from the shop doc's
@@ -83,7 +84,7 @@ class ShopPaymentAccounts extends StatelessWidget {
           final number = isWallet
               ? (acc['account'] as String? ?? '')
               : (acc['iban'] as String? ?? '');
-          return (method: methodTitle, number: number);
+          return (method: methodTitle, number: number, type: type);
         }).where((a) => a.number.isNotEmpty).toList();
         // PW-3: all configured accounts, never first-only — the
         // singleLine flag is kept for callers but does not truncate.
@@ -106,6 +107,8 @@ class ShopPaymentAccounts extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 2),
                 child: Row(
                   children: [
+                    PaymentMethodIcon(type: account.type, size: 20),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         l10n.paymentProofPayTo(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../../core/theme/card_decoration.dart';
 import '../../../../../core/utils/money_format.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import '../../../../../l10n/app_localizations.dart';
 
 /// Handover payment & security deposit section:
@@ -202,7 +203,13 @@ class HandoverBalanceSection extends StatelessWidget {
                     .map(
                       (m) => DropdownMenuItem<String>(
                         value: m,
-                        child: Text(_methodLabel(l10n, m)),
+                        child: Row(
+                          children: [
+                            PaymentMethodIcon(type: m, size: 20),
+                            const SizedBox(width: 8),
+                            Flexible(child: Text(_methodLabel(l10n, m))),
+                          ],
+                        ),
                       ),
                     )
                     .toList(),

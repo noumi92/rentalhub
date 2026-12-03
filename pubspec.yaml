@@ -99,6 +99,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    # Payment brand logos live in a subdirectory, which the
+    # directory entry above does not pick up (verified 2026-12-03:
+    # only top-level files were bundled) — list it explicitly.
+    - assets/images/payment/
   # Phase A (A1): bundled fonts — Inter for Latin, Noto Nastaliq Urdu for
   # Urdu. Both are variable fonts; each weight entry points at the same
   # file and Flutter selects the instance from the wght axis.

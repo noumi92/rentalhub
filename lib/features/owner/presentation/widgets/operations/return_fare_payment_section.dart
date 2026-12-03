@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../../core/routing/route_names.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../core/widgets/debounced_button.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../../../../core/theme/card_decoration.dart';
@@ -169,6 +170,7 @@ class _ReturnFarePaymentSectionState extends State<ReturnFarePaymentSection> {
             runSpacing: 8,
             children: methods.map((m) {
               return ChoiceChip(
+                avatar: PaymentMethodIcon(type: m, size: 18),
                 label: Text(_methodLabel(l10n, m)),
                 selected: _method == m,
                 onSelected: _collected > 0
@@ -229,6 +231,7 @@ class _ReturnFarePaymentSectionState extends State<ReturnFarePaymentSection> {
               runSpacing: 8,
               children: methods.map((m) {
                 return ChoiceChip(
+                  avatar: PaymentMethodIcon(type: m, size: 18),
                   label: Text(_methodLabel(l10n, m)),
                   selected: _extraMethod == m,
                   onSelected: _extraCollected > 0

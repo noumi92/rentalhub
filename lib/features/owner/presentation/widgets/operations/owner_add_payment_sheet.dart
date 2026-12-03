@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../core/widgets/app_feedback.dart';
 import '../../../../../core/widgets/debounced_button.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../services/walk_in_booking_service.dart';
@@ -147,6 +148,7 @@ class _OwnerAddPaymentSheetState extends State<_OwnerAddPaymentSheet> {
             children: [
               for (final (value, label) in methods)
                 ChoiceChip(
+                  avatar: PaymentMethodIcon(type: value, size: 18),
                   label: Text(label),
                   selected: _method == value,
                   onSelected: (_) => setState(() => _method = value),

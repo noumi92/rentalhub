@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/payment_method_icon.dart';
 import '../../../../l10n/app_localizations.dart';
 
 class PaymentAccountCard extends StatelessWidget {
@@ -8,8 +9,13 @@ class PaymentAccountCard extends StatelessWidget {
   final String accountTitle;
   final String accountNumber;
   final String? iban;
-  final Color brandColor;
-  final IconData icon;
+
+  /// The payment-method type ('jazzcash' | 'easypaisa' | 'bank').
+  /// When given, the brand logo and brand colour are derived from
+  /// it; [icon] / [brandColor] are then ignored.
+  final String? type;
+  final Color? brandColor;
+  final IconData? icon;
 
   const PaymentAccountCard({
     super.key,
@@ -17,13 +23,21 @@ class PaymentAccountCard extends StatelessWidget {
     required this.accountTitle,
     required this.accountNumber,
     this.iban,
-    required this.brandColor,
-    required this.icon,
+    this.type,
+    this.brandColor,
+    this.icon,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final effectiveColor = type != null
+        ? PaymentMethodIcon.brandColorFor(context, type!)
+        : (brandColor ?? Theme.of(context).colorScheme.onSurface);
+    final effectiveIcon = type != null
+        ? PaymentMethodIcon(type: type!, size: 20)
+        : Icon(icon ?? Icons.account_balance_wallet_rounded,
+            color: effectiveColor, size: 20);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -50,10 +64,10 @@ class PaymentAccountCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: brandColor.withValues(alpha: 0.12),
+                        color: effectiveColor.withValues(alpha: 0.12),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, color: brandColor, size: 20),
+                      child: effectiveIcon,
                     ),
                     const SizedBox(width: 10),
                     Flexible(

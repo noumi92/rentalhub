@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/di/injection_container.dart';
 import '../../../../../core/widgets/app_feedback.dart';
+import '../../../../../core/widgets/payment_method_icon.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../blacklist/data/datasources/blacklist_remote_data_source.dart';
 import '../../../../bookings/data/datasources/booking_remote_data_source.dart';
@@ -362,6 +363,8 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
                     for (final account in accounts)
                       RadioListTile<ShopPaymentAccount>(
                         value: account,
+                        secondary: PaymentMethodIcon(
+                            type: account.type, size: 28),
                         title: Text(account.methodTitle(l10n)),
                         subtitle: Text(
                           account.title.trim().isEmpty
