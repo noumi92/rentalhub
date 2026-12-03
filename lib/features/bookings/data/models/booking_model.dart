@@ -57,6 +57,8 @@ class BookingModel extends BookingEntity {
     super.discountAmountPkr,
     super.advancePaymentMethod,
     super.depositPaymentMethod,
+    super.offeredPricePkr,
+    super.offerStatus,
   });
 
   Map<String, dynamic> toMap() {
@@ -109,6 +111,8 @@ class BookingModel extends BookingEntity {
         'advancePaymentMethod': advancePaymentMethod,
       if (depositPaymentMethod != null)
         'depositPaymentMethod': depositPaymentMethod,
+      if (offeredPricePkr != null) 'offeredPricePkr': offeredPricePkr,
+      if (offerStatus != null) 'offerStatus': offerStatus,
     };
   }
 
@@ -164,6 +168,8 @@ class BookingModel extends BookingEntity {
       discountAmountPkr: (map['discountAmountPkr'] as num?)?.toDouble(),
       advancePaymentMethod: map['advancePaymentMethod'] as String?,
       depositPaymentMethod: map['depositPaymentMethod'] as String?,
+      offeredPricePkr: (map['offeredPricePkr'] as num?)?.toInt(),
+      offerStatus: map['offerStatus'] as String?,
     );
   }
 
@@ -212,6 +218,8 @@ class BookingModel extends BookingEntity {
       discountAmountPkr: entity.discountAmountPkr,
       advancePaymentMethod: entity.advancePaymentMethod,
       depositPaymentMethod: entity.depositPaymentMethod,
+      offeredPricePkr: entity.offeredPricePkr,
+      offerStatus: entity.offerStatus,
     );
   }
 }

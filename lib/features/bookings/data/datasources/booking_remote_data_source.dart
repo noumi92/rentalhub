@@ -388,7 +388,15 @@ class BookingRemoteDataSource {
     double? discountAmountPkr,
     String? advancePaymentMethod,
     String? depositPaymentMethod,
+    // Customer rate offer (2026-12-03): a positive offered total,
+    // or null for a normal fixed-price booking. Walk-in callers
+    // never pass one.
+    int? offeredPricePkr,
+    String? offerStatus,
   }) async {
+    if (offeredPricePkr != null && offeredPricePkr <= 0) {
+      throw ArgumentError('An offered price must be more than Rs. 0.');
+    }
     // Phase C (C2): the booking-time blacklist check. The owner
     // walk-in flow already refuses blacklisted CNICs; the customer
     // online flow did not — a blacklisted customer could book online
@@ -494,6 +502,9 @@ class BookingRemoteDataSource {
       discountAmountPkr: discountAmountPkr,
       advancePaymentMethod: advancePaymentMethod,
       depositPaymentMethod: depositPaymentMethod,
+      offeredPricePkr: offeredPricePkr,
+      offerStatus:
+          offeredPricePkr != null ? (offerStatus ?? 'pending') : null,
     );
 
     _inMemoryFallback[id] = model;
@@ -524,7 +535,7 @@ class BookingRemoteDataSource {
         shopId: shopId,
         title: 'New booking request',
         body:
-            '${customerName ?? 'A customer'} requested ${vehicleName ?? 'a car'} • $packageType • Rs. ${formatRs(totalAmount)}',
+            '${customerName ?? 'A customer'} requested ${vehicleName ?? 'a car'} • $packageType • Rs. ${formatRs(totalAmount)}${offeredPricePkr != null ? ' • offered Rs. ${formatRs(offeredPricePkr)}' : ''}',
         type: 'booking_request',
         bookingId: id,
       );
@@ -557,6 +568,12 @@ class BookingRemoteDataSource {
     // amount (0 when the deposit is turned off for this booking).
     int? advanceRequired,
     double? depositAmountPkr,
+    // 2026-12-03: accepting a customer offer writes the offered
+    // total into the booking and marks the offer 'accepted';
+    // rejecting marks it 'rejected'. Null leaves both untouched,
+    // so non-offer bookings behave exactly as before.
+    int? totalAmount,
+    String? offerStatus,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -578,6 +595,8 @@ class BookingRemoteDataSource {
       kmLimit: kmLimit,
       advanceRequired: advanceRequired,
       depositAmountPkr: depositAmountPkr,
+      totalAmount: totalAmount,
+      offerStatus: offerStatus,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -600,6 +619,13 @@ class BookingRemoteDataSource {
     }
     if (depositAmountPkr != null) {
       fields['depositAmountPkr'] = depositAmountPkr;
+    }
+    if (totalAmount != null) {
+      fields['totalAmount'] = totalAmount;
+      fields['remainingBalance'] = updated.remainingBalance;
+    }
+    if (offerStatus != null) {
+      fields['offerStatus'] = offerStatus;
     }
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {

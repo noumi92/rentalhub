@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../../core/di/injection_container.dart';
 import '../../../../../core/widgets/app_feedback.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../blacklist/data/datasources/blacklist_remote_data_source.dart';
 import '../../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../../../bookings/presentation/widgets/shop_payment_account.dart';
@@ -30,6 +31,7 @@ Future<void> showApproveBookingSheet(
   int? advancePercent,
   FirebaseFirestore? firestore,
   BookingRemoteDataSource? dataSource,
+  BlacklistRemoteDataSource? blacklistDataSource,
 }) async {
   await showModalBottomSheet<void>(
     context: context,
@@ -43,6 +45,7 @@ Future<void> showApproveBookingSheet(
       advancePercent: advancePercent,
       firestore: firestore,
       dataSource: dataSource,
+      blacklistDataSource: blacklistDataSource,
     ),
   );
 }
@@ -57,6 +60,7 @@ class ApproveBookingSheet extends StatefulWidget {
     this.advancePercent,
     this.firestore,
     this.dataSource,
+    this.blacklistDataSource,
   });
 
   final BookingEntity booking;
@@ -75,6 +79,11 @@ class ApproveBookingSheet extends StatefulWidget {
   /// Injectable data source for tests; production resolves it
   /// from the service locator.
   final BookingRemoteDataSource? dataSource;
+
+  /// Injectable blacklist source for tests; production resolves
+  /// it from the service locator. Used for the extra accept
+  /// confirmation on a pending offer from a blacklisted customer.
+  final BlacklistRemoteDataSource? blacklistDataSource;
 
   @override
   State<ApproveBookingSheet> createState() => _ApproveBookingSheetState();
@@ -103,6 +112,14 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
   late final DateTime _deadline =
       DateTime.now().add(const Duration(minutes: 30));
 
+  /// Customer rate offer (2026-12-03): accepting a pending offer
+  /// books at the OFFERED total, not the shop rate. Everything in
+  /// the sheet — the advance, the terms — is computed from this
+  /// total. Other bookings use the shop total as before.
+  int get _effectiveTotal => widget.booking.hasPendingOffer
+      ? widget.booking.offeredPricePkr!
+      : widget.booking.totalAmount;
+
   @override
   void initState() {
     super.initState();
@@ -115,6 +132,13 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
         text: widget.advancePercent != null
             ? widget.advancePercent.toString()
             : '25');
+    if (widget.booking.hasPendingOffer) {
+      // The advance is a percentage of the OFFERED total, not the
+      // shop rate the booking was filed at.
+      final pct = int.tryParse(_advancePercentController.text.trim()) ?? 25;
+      _editedAdvance =
+          (_effectiveTotal * pct / 100).round().clamp(0, _effectiveTotal);
+    }
     if (widget.accounts != null) {
       _accounts = widget.accounts;
     } else {
@@ -167,6 +191,9 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
                       .round()
                   : 25);
           _advancePercentController.text = pct.toString();
+          _editedAdvance = (_effectiveTotal * pct / 100)
+              .round()
+              .clamp(0, _effectiveTotal);
         }
       });
     } catch (_) {
@@ -184,9 +211,9 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
     final pct = int.tryParse(_advancePercentController.text.trim());
     if (pct == null || pct < 0 || pct > 100) return;
     setState(() {
-      _editedAdvance = (widget.booking.totalAmount * pct / 100)
+      _editedAdvance = (_effectiveTotal * pct / 100)
           .round()
-          .clamp(0, widget.booking.totalAmount);
+          .clamp(0, _effectiveTotal);
     });
   }
 
@@ -204,6 +231,46 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
       AppFeedback.showError(context, 'Security deposit must be 0 or more');
       return;
     }
+    // Customer rate offer (2026-12-03): accepting an offer from a
+    // blacklisted customer needs an extra confirmation — the
+    // warning is also shown in the offer section, but the decision
+    // happens here. A failed check fails open, like the rest of
+    // the blacklist flow; it never silently blocks the approval.
+    if (widget.booking.hasPendingOffer) {
+      final cnic = widget.booking.customerCnic?.trim() ?? '';
+      if (cnic.isNotEmpty) {
+        bool? blacklisted;
+        try {
+          final ds = widget.blacklistDataSource ??
+              sl<BlacklistRemoteDataSource>();
+          blacklisted = await ds.isCnicBlacklisted(cnic);
+        } catch (_) {
+          blacklisted = null;
+        }
+        if (blacklisted == true && mounted) {
+          final proceed = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Customer is blacklisted'),
+              content: Text(
+                'This customer is on the shared blacklist. Accept the offer of Rs. ${widget.booking.offeredPricePkr} anyway?',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Accept anyway'),
+                ),
+              ],
+            ),
+          );
+          if (proceed != true) return;
+        }
+      }
+    }
     setState(() => _processing = true);
     try {
       final ds = widget.dataSource ?? sl<BookingRemoteDataSource>();
@@ -215,6 +282,12 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
         advanceRequired: _editedAdvance,
         depositAmountPkr:
             (_enableDeposit ? (_editedDeposit ?? 0) : 0).toDouble(),
+        // Customer rate offer (2026-12-03): approving accepts the
+        // offer — the booking total becomes the offered total.
+        totalAmount:
+            widget.booking.hasPendingOffer ? _effectiveTotal : null,
+        offerStatus:
+            widget.booking.hasPendingOffer ? 'accepted' : null,
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -345,8 +418,18 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
             // `securityDepositPkr`, never a hardcoded figure; when
             // the vehicle cannot be read the deposit row is omitted
             // rather than invented.
+            // The terms show the total the owner is actually
+            // approving — the offered total for a pending offer.
+            // Other bookings pass the booking through untouched:
+            // copyWith recomputes remainingBalance from the total,
+            // which would wipe the stored figure.
             ApproveTermsSummary(
-              booking: widget.booking,
+              booking: widget.booking.hasPendingOffer
+                  ? widget.booking.copyWith(
+                      totalAmount: _effectiveTotal,
+                      advanceRequired: _editedAdvance,
+                    )
+                  : widget.booking,
               advanceRequired: _editedAdvance,
               depositPkr: _enableDeposit ? _editedDeposit : null,
               deadline: _deadline,

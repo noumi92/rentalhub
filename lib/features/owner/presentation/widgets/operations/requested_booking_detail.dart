@@ -15,6 +15,7 @@ import 'approve_booking_sheet.dart';
 import 'booking_fare_breakdown.dart';
 import 'booking_request_checklist.dart';
 import 'confirm_terms_step.dart';
+import 'offer_section.dart';
 import 'request_detail_checks.dart';
 import 'request_reject_dialog.dart';
 import 'request_triage_card.dart';
@@ -85,6 +86,10 @@ class _RequestedBookingDetailState extends State<RequestedBookingDetail> {
         bookingId: widget.booking.bookingId,
         status: 'rejected',
         rejectionReason: reason,
+        // Customer rate offer (2026-12-03): rejecting the request
+        // also rejects the pending offer.
+        offerStatus:
+            widget.booking.hasPendingOffer ? 'rejected' : null,
       );
       if (mounted) {
         AppFeedback.showInfo(
@@ -183,10 +188,14 @@ class _RequestedBookingDetailState extends State<RequestedBookingDetail> {
             ),
           if ((widget.booking.notes ?? '').trim().isNotEmpty)
             const SizedBox(height: 12),
-          // O17: the live blacklist re-check for this customer's
-          // CNIC. Renders nothing when the booking has no CNIC or
-          // the list cannot be read.
-          RequestBlacklistLine(cnic: widget.booking.customerCnic),
+          // Customer rate offer (2026-12-03): a pending offer gets
+          // the full offer section (shop vs offered, history,
+          // blacklist warning, history popup). Other bookings keep
+          // the plain live blacklist line.
+          if (widget.booking.hasPendingOffer)
+            OfferSection(booking: widget.booking)
+          else
+            RequestBlacklistLine(cnic: widget.booking.customerCnic),
           const SizedBox(height: 12),
           // Audit §5 item 2 (O15): the fare breakdown — daily rate ×
           // days, advance paid / remaining, dates + times, trip tag.

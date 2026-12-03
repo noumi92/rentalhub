@@ -52,6 +52,12 @@ class DashboardQuickActions extends StatelessWidget {
               accent: accent,
               onTap: () => context.push(RouteNames.ownerAddCustomer),
             ),
+            _CircleAction(
+              icon: Icons.badge_rounded,
+              label: l10n.customersScanCnic,
+              accent: accent,
+              onTap: () => context.push(RouteNames.ownerCustomerScan),
+            ),
           ],
         ),
         const SizedBox(height: 12),

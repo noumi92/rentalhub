@@ -103,6 +103,21 @@ class BookingEntity extends Equatable {
   final String? advancePaymentMethod;
   final String? depositPaymentMethod;
 
+  /// Customer rate offer (2026-12-03): the total the online
+  /// customer offered instead of the shop rate ([totalAmount]).
+  /// Null = no offer, a normal fixed-price booking. [offerStatus]
+  /// is 'pending' | 'accepted' | 'rejected'; accepting writes the
+  /// offered price into [totalAmount] (see the approve sheet) and
+  /// recomputes the advance from it. Walk-in bookings never carry
+  /// an offer.
+  final int? offeredPricePkr;
+  final String? offerStatus;
+
+  /// True when the customer offered a rate and the owner has not
+  /// decided on it yet.
+  bool get hasPendingOffer =>
+      offeredPricePkr != null && offerStatus == 'pending';
+
   const BookingEntity({
     required this.bookingId,
     required this.customerId,
@@ -147,6 +162,8 @@ class BookingEntity extends Equatable {
     this.discountAmountPkr,
     this.advancePaymentMethod,
     this.depositPaymentMethod,
+    this.offeredPricePkr,
+    this.offerStatus,
   });
 
   BookingEntity copyWith({
@@ -185,6 +202,8 @@ class BookingEntity extends Equatable {
     double? discountAmountPkr,
     String? advancePaymentMethod,
     String? depositPaymentMethod,
+    int? offeredPricePkr,
+    String? offerStatus,
   }) {
     return BookingEntity(
       bookingId: bookingId,
@@ -236,6 +255,8 @@ class BookingEntity extends Equatable {
           advancePaymentMethod ?? this.advancePaymentMethod,
       depositPaymentMethod:
           depositPaymentMethod ?? this.depositPaymentMethod,
+      offeredPricePkr: offeredPricePkr ?? this.offeredPricePkr,
+      offerStatus: offerStatus ?? this.offerStatus,
     );
   }
 
@@ -284,5 +305,7 @@ class BookingEntity extends Equatable {
         discountAmountPkr,
         advancePaymentMethod,
         depositPaymentMethod,
+        offeredPricePkr,
+        offerStatus,
       ];
 }

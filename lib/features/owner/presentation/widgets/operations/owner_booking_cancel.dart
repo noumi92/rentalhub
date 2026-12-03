@@ -28,6 +28,9 @@ Future<BookingEntity?> rejectBookingRequest(
       bookingId: booking.bookingId,
       status: 'rejected',
       rejectionReason: reason,
+      // Customer rate offer (2026-12-03): rejecting the request
+      // also rejects a pending offer on it.
+      offerStatus: booking.hasPendingOffer ? 'rejected' : null,
     );
     if (context.mounted) {
       AppFeedback.showInfo(context, l10n.requestsRejected(booking.bookingId));

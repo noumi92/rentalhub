@@ -69,6 +69,16 @@ class ReviewBookingSubmitter {
     final vehicleId = draft['carId'] as String;
     final totalAmount = draft['totalAmount'] as int;
     final advanceRequired = draft['advanceRequired'] as int;
+    // Customer rate offer (2026-12-03): only a positive amount
+    // counts — a zero/negative offer is a malformed draft, never
+    // a booking filed at Rs. 0.
+    final offeredPricePkr = draft['offeredPricePkr'] as int?;
+    if (offeredPricePkr != null && offeredPricePkr <= 0) {
+      if (context.mounted) {
+        AppFeedback.showError(context, l10n.reviewSubmitFailed);
+      }
+      return null;
+    }
     final pickupTime = draft['pickupTime'] as DateTime;
     final returnTime = draft['returnTime'] as DateTime;
     // Customer rework (Worker E): an unverified shop may only be
@@ -141,6 +151,8 @@ class ReviewBookingSubmitter {
         outCityMode: draft['outCityMode'] as String?,
         outCityPerKmPkr: draft['outCityPerKmPkr'] as int?,
         depositAmountPkr: (draft['securityDepositPkr'] as num?)?.toDouble(),
+        offeredPricePkr: offeredPricePkr,
+        offerStatus: offeredPricePkr != null ? 'pending' : null,
         notes: notes,
       );
       if (context.mounted) {

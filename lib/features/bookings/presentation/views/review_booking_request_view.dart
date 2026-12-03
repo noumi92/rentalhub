@@ -9,6 +9,7 @@ import '../../domain/entities/booking_entity.dart';
 import '../../utils/unverified_shop_gate.dart';
 import '../widgets/advance_deposit_notice_card.dart';
 import '../widgets/booking_summary_card.dart';
+import '../widgets/offer_rate_field.dart';
 import '../widgets/review_booking_submitter.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/card_decoration.dart';
@@ -43,6 +44,8 @@ class ReviewBookingRequestView extends StatefulWidget {
 class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
   final _notesController = TextEditingController();
   bool _isSubmitting = false;
+  // Customer rate offer (2026-12-03): the total the customer offered, or null for no offer.
+  int? _offeredPrice;
   // Null until the shop's verification state is known (an explicit
   // flag, or the `shops/{shopId}` lookup). Null renders no badge.
   bool? _shopIsVerified;
@@ -82,15 +85,14 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
   }
 
   @override
-  void dispose() {
-    _notesController.dispose();
-    super.dispose();
-  }
+  void dispose() { _notesController.dispose(); super.dispose(); }
 
   Future<void> _submitRequest() async {
     // CU-M12: refuse to submit a malformed draft — the submitter
     // also rejects it, but the button never fires in the first place.
     if (!_isDraftComplete) return;
+    // Customer rate offer (2026-12-03): carried on the draft only when the customer typed a positive offer.
+    widget.bookingDraft['offeredPricePkr'] = _offeredPrice;
     setState(() => _isSubmitting = true);
     try {
       final booking = await ReviewBookingSubmitter(
@@ -173,6 +175,8 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
                       driverNightStayPkr: d['driverNightStayPkr'] as int?,
                     ),
                     const SizedBox(height: 14),
+                    OfferRateField(shopTotal: d['totalAmount'] as int, onChanged: (v) => _offeredPrice = v),
+                    const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
@@ -183,13 +187,7 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            l10n.reviewSpecialInstructions,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ,
-                          ),
+                          Text(l10n.reviewSpecialInstructions, style: Theme.of(context).textTheme.bodyMedium),
                           const SizedBox(height: 8),
                           TextField(
                             controller: _notesController,

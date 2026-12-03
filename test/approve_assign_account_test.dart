@@ -436,6 +436,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
   DateTime? lastDeadline;
   int? lastAdvanceRequired;
   double? lastDepositAmountPkr;
+  int? lastTotalAmount;
+  String? lastOfferStatus;
 
   _FakeBookingDataSource(this.booking);
 
@@ -449,6 +451,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     int? kmLimit,
     int? advanceRequired,
     double? depositAmountPkr,
+    int? totalAmount,
+    String? offerStatus,
   }) async {
     calls++;
     lastStatus = status;
@@ -456,6 +460,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     lastDeadline = paymentDeadline;
     lastAdvanceRequired = advanceRequired;
     lastDepositAmountPkr = depositAmountPkr;
+    lastTotalAmount = totalAmount;
+    lastOfferStatus = offerStatus;
     return booking.copyWith(
       status: status,
       selectedPaymentAccount: selectedPaymentAccount,
@@ -463,6 +469,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
       kmLimit: kmLimit,
       advanceRequired: advanceRequired,
       depositAmountPkr: depositAmountPkr,
+      totalAmount: totalAmount,
+      offerStatus: offerStatus,
     );
   }
 }

@@ -14,6 +14,7 @@ import '../widgets/customer_detail_header.dart';
 import '../widgets/customer_detail_kpi_and_tabs.dart';
 import '../widgets/customer_detail_kyc_section.dart';
 import '../widgets/customer_detail_personal_tab.dart';
+import '../widgets/operations/customer_history_popup.dart';
 
 /// Minimalist CRM customer detail body: hero header with actionable KYC
 /// banner, 3-column bento KPI row, full-width terracotta "New Booking" CTA,
@@ -103,6 +104,23 @@ class _CustomerDetailBodyState extends State<CustomerDetailBody> {
             bookingCount: widget.bookings.length,
             totalSpent: _totalSpent,
             totalDues: _totalDues,
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => showCustomerHistoryPopup(
+                context,
+                customerId: customer.customerId,
+                customerName: customer.name,
+                cnic: customer.cnic,
+                // The bookings are already loaded here — no second read.
+                historyLoader: (_) async => widget.bookings,
+                isBlacklisted: widget.blacklisted,
+              ),
+              icon: const Icon(Icons.history_rounded),
+              label: const Text('View history & credibility'),
+            ),
           ),
           if (isWalkIn && !blockedOrArchived) ...[
             const SizedBox(height: 14),

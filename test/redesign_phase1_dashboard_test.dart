@@ -167,6 +167,7 @@ void main() {
         'Scan QR',
         'New Booking',
         'Add Customer',
+        'Scan a CNIC',
         'Finance',
         'View Reports',
         'Bookings',
@@ -222,6 +223,42 @@ void main() {
       await tester.tap(find.text('Bookings'));
       await tester.pumpAndSettle();
       expect(find.text('Requests'), findsOneWidget);
+      expect(find.text('Add Car'), findsNothing);
+    });
+
+    testWidgets('tapping Scan a CNIC opens the CNIC scan screen',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: '/',
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) => MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const Scaffold(
+                body: DashboardQuickActions(waitingCount: 2),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/owner/customers/scan',
+            builder: (context, state) => const Scaffold(
+              body: Center(child: Text('Scan')),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Scan a CNIC'));
+      await tester.pumpAndSettle();
+      expect(find.text('Scan'), findsOneWidget);
       expect(find.text('Add Car'), findsNothing);
     });
   });

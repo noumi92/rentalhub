@@ -38,6 +38,10 @@ Map<String, dynamic> buildBookingDraft({
   required int totalAmount,
   required int advanceRequired,
   bool? shopIsVerified,
+  // Customer rate offer (2026-12-03): the total the customer
+  // offered instead of the shop rate, or null for a normal
+  // fixed-price booking.
+  int? offeredPricePkr,
 }) {
   final pickupDateTime = DateTime(
     pickupDate.year,
@@ -76,6 +80,7 @@ Map<String, dynamic> buildBookingDraft({
     'returnTime': returnDateTime,
     'totalAmount': totalAmount,
     'advanceRequired': advanceRequired,
+    if (offeredPricePkr != null) 'offeredPricePkr': offeredPricePkr,
     if (shopIsVerified != null) 'shopIsVerified': shopIsVerified,
   };
 }
