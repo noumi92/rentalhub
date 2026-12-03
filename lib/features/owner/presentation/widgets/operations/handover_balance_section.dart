@@ -204,10 +204,14 @@ class HandoverBalanceSection extends StatelessWidget {
                       (m) => DropdownMenuItem<String>(
                         value: m,
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             PaymentMethodIcon(type: m, size: 20),
                             const SizedBox(width: 8),
-                            Flexible(child: Text(_methodLabel(l10n, m))),
+                            Text(
+                              _methodLabel(l10n, m),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         ),
                       ),

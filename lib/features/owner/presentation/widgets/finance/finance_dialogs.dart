@@ -43,10 +43,14 @@ class FinanceDialogs {
                     .map((t) => DropdownMenuItem(
                         value: t,
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             PaymentMethodIcon(type: t, size: 20),
                             const SizedBox(width: 8),
-                            Flexible(child: Text(_accountTypeLabel(l10n, t))),
+                            Text(
+                              _accountTypeLabel(l10n, t),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ],
                         )))
                     .toList(),
