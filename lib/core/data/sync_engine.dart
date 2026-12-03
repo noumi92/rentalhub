@@ -31,7 +31,24 @@ class SyncEngine {
 
   final Map<String, SyncHandler> _handlers = {};
   StreamSubscription<bool>? _connectivitySub;
+  StreamSubscription<void>? _queueSub;
+  Timer? _enqueueDebounceTimer;
+  Duration _enqueueDebounce = drainOnEnqueueDebounce;
+  ConnectivityService? _connectivity;
+  bool _drainRequested = false;
   bool _draining = false;
+
+  /// Delay between a queue change and the drain it triggers.
+  /// Long enough for a burst of enqueues (e.g. several handover
+  /// files) to coalesce into one drain pass. It is deliberately
+  /// shorter than the smallest backoff step (1s): the drain's own
+  /// mutations fire [OfflineSyncQueue.changes] too, and a follow-up
+  /// drain must run while a failed entry's backoff is still in the
+  /// future — otherwise it would re-fire the handler immediately.
+  /// The fresh-entry check below is what actually stops the
+  /// self-trigger; the short debounce is the belt to its braces.
+  static const Duration drainOnEnqueueDebounce =
+      Duration(milliseconds: 500);
 
   SyncEngine({required this.queue});
 
@@ -61,6 +78,71 @@ class SyncEngine {
     _connectivitySub ??= connectivity.onlineStream.listen((online) {
       if (online) unawaited(drain());
     });
+  }
+
+  /// Drain-on-enqueue: a new entry drains while the device is
+  /// already online, instead of sitting queued until the next
+  /// restart, connectivity toggle, or manual Retry. Before this,
+  /// an upload that failed for a server reason while online (e.g.
+  /// a payment proof whose cPanel upload errored) queued and then
+  /// never retried — the banner stuck on "N changes pending sync"
+  /// and the booking was never marked submitted.
+  ///
+  /// How it stays safe:
+  /// * Debounced — a burst of enqueues coalesces into one drain.
+  /// * Only a never-attempted entry schedules a drain. The drain's
+  ///   own mutations (remove on success, backoff update on failure)
+  ///   fire [OfflineSyncQueue.changes] too, but a removed entry is
+  ///   gone and a failed one carries attempts > 0 / a nextRetryAt,
+  ///   so neither schedules a follow-up drain. A failing handler is
+  ///   therefore invoked once per enqueue burst, then backoff
+  ///   governs — no retry storm.
+  /// * A drain already running is never re-entered: if the timer
+  ///   fires mid-drain it re-arms, so an entry enqueued during the
+  ///   drain is picked up after it ends instead of being lost.
+  /// * Only drains when [ConnectivityService.isOnline] is true at
+  ///   fire time. Offline enqueues wait for the offline → online
+  ///   transition ([startAutoSync]) as before.
+  /// Safe to call twice.
+  void startDrainOnEnqueue(
+    ConnectivityService connectivity, {
+    Duration debounce = drainOnEnqueueDebounce,
+  }) {
+    _connectivity = connectivity;
+    _enqueueDebounce = debounce;
+    _queueSub ??= queue.changes.listen((_) {
+      unawaited(_maybeScheduleDrainOnEnqueue());
+    });
+  }
+
+  Future<void> _maybeScheduleDrainOnEnqueue() async {
+    if (_drainRequested) return;
+    final entries = await queue.pendingEntries();
+    // Re-check after the await: a concurrent check may have
+    // scheduled already while this one was reading the queue.
+    if (_drainRequested) return;
+    final hasFresh = entries
+        .any((e) => e.attempts == 0 && e.nextRetryAt == null);
+    if (!hasFresh) return;
+    _drainRequested = true;
+    _enqueueDebounceTimer =
+        Timer(_enqueueDebounce, _onEnqueueDebounceElapsed);
+  }
+
+  void _onEnqueueDebounceElapsed() {
+    _enqueueDebounceTimer = null;
+    if (_draining) {
+      // The running drain snapshotted before the newest entry
+      // arrived; re-arm so it is drained after the drain ends
+      // instead of being silently skipped.
+      _enqueueDebounceTimer =
+          Timer(_enqueueDebounce, _onEnqueueDebounceElapsed);
+      return;
+    }
+    _drainRequested = false;
+    if (_connectivity?.isOnline ?? true) {
+      unawaited(drain());
+    }
   }
 
   Future<void> updateEntry(SyncQueueEntry entry) =>
@@ -155,7 +237,16 @@ class SyncEngine {
     ));
   }
 
+  /// Idempotent — safe to call twice. (In the app the engine is an
+  /// app-lifetime singleton and dispose is never called; tests call
+  /// it to stop the drain-on-enqueue subscription between cases.)
   Future<void> dispose() async {
+    _enqueueDebounceTimer?.cancel();
+    _enqueueDebounceTimer = null;
+    _drainRequested = false;
+    await _queueSub?.cancel();
+    _queueSub = null;
     await _connectivitySub?.cancel();
+    _connectivitySub = null;
   }
 }

@@ -281,6 +281,208 @@ void main() {
     });
   });
 
+  group('SyncEngine drain-on-enqueue (2026-12-03)', () {
+    // Short debounce keeps these tests fast; the default
+    // (500ms) is covered by the first test below.
+    const testDebounce = Duration(milliseconds: 100);
+
+    Future<
+        (
+          OfflineSyncQueue,
+          SyncEngine,
+          ConnectivityService,
+          StreamController<List<ConnectivityResult>>
+        )> setupEngine({
+      List<ConnectivityResult> initial = const [ConnectivityResult.wifi],
+      Duration? debounce,
+    }) async {
+      final prefs = await freshPrefs();
+      final queue = OfflineSyncQueue(prefs: prefs);
+      final engine = SyncEngine(queue: queue);
+      final controller = StreamController<List<ConnectivityResult>>();
+      final service = fakeConnectivity(controller, initial: initial);
+      await service.start();
+      engine.startDrainOnEnqueue(
+        service,
+        debounce: debounce ?? testDebounce,
+      );
+      return (queue, engine, service, controller);
+    }
+
+    Future<void> teardownEngine(
+      SyncEngine engine,
+      ConnectivityService service,
+      StreamController<List<ConnectivityResult>> controller,
+    ) async {
+      await engine.dispose();
+      await service.dispose();
+      await controller.close();
+    }
+
+    test('enqueue while online drains after the default debounce',
+        () async {
+      final prefs = await freshPrefs();
+      final queue = OfflineSyncQueue(prefs: prefs);
+      final engine = SyncEngine(queue: queue);
+      var calls = 0;
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        return true;
+      });
+      final controller = StreamController<List<ConnectivityResult>>();
+      final service = fakeConnectivity(controller,
+          initial: const [ConnectivityResult.wifi]);
+      await service.start();
+      engine.startDrainOnEnqueue(service); // default 500ms debounce
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      // No immediate drain: the debounce must elapse first.
+      await Future.delayed(const Duration(milliseconds: 100));
+      expect(calls, 0);
+      expect(await queue.pendingCount, 1);
+      await Future.delayed(const Duration(milliseconds: 600));
+      expect(calls, 1);
+      expect(await queue.pendingCount, 0);
+      await teardownEngine(engine, service, controller);
+    });
+
+    test('rapid successive enqueues coalesce into one drain pass',
+        () async {
+      final (queue, engine, service, controller) =
+          await setupEngine();
+      var calls = 0;
+      final callTimes = <DateTime>[];
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        callTimes.add(DateTime.now());
+        return true;
+      });
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      await queue.enqueue(
+          kind: 'test', entityId: 'b', payload: {'x': 2});
+      await queue.enqueue(
+          kind: 'test', entityId: 'c', payload: {'x': 3});
+      await Future.delayed(const Duration(milliseconds: 50));
+      expect(calls, 0);
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(calls, 3);
+      expect(await queue.pendingCount, 0);
+      // One pass, not three: the handler ran for all three entries
+      // back-to-back, with no debounce gap between calls.
+      expect(
+        callTimes.last.difference(callTimes.first),
+        lessThan(const Duration(milliseconds: 100)),
+      );
+      // A second burst after settling triggers a second drain.
+      await queue.enqueue(
+          kind: 'test', entityId: 'd', payload: {'x': 4});
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(calls, 4);
+      expect(await queue.pendingCount, 0);
+      await teardownEngine(engine, service, controller);
+    });
+
+    test('no drain while offline', () async {
+      final (queue, engine, service, controller) = await setupEngine(
+        initial: const [ConnectivityResult.none],
+      );
+      var calls = 0;
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        return true;
+      });
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(calls, 0);
+      expect(await queue.pendingCount, 1);
+      await teardownEngine(engine, service, controller);
+    });
+
+    test('a failing handler is invoked once per burst, then '
+        'backoff governs', () async {
+      final (queue, engine, service, controller) =
+          await setupEngine();
+      var calls = 0;
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        return false;
+      });
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      await Future.delayed(const Duration(milliseconds: 400));
+      expect(calls, 1);
+      var entries = await queue.pendingEntries();
+      expect(entries.length, 1);
+      expect(entries.first.attempts, 1);
+      expect(entries.first.nextRetryAt, isNotNull);
+      expect(
+        entries.first.nextRetryAt!.isAfter(DateTime.now()),
+        isTrue,
+      );
+      // Well past the debounce: no second attempt, no loop.
+      await Future.delayed(const Duration(milliseconds: 800));
+      expect(calls, 1);
+      expect(await queue.pendingCount, 1);
+      await teardownEngine(engine, service, controller);
+    });
+
+    test('a drain in progress is not re-entered, and a mid-drain '
+        'enqueue still drains', () async {
+      final (queue, engine, service, controller) =
+          await setupEngine();
+      final gate = Completer<void>();
+      final firstCall = Completer<void>();
+      var calls = 0;
+      var concurrent = 0;
+      var maxConcurrent = 0;
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        concurrent++;
+        if (concurrent > maxConcurrent) maxConcurrent = concurrent;
+        if (!firstCall.isCompleted) firstCall.complete();
+        await gate.future;
+        concurrent--;
+        return true;
+      });
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      await firstCall.future.timeout(const Duration(seconds: 5));
+      // The drain is blocked on the gate: enqueue again.
+      await queue.enqueue(
+          kind: 'test', entityId: 'b', payload: {'x': 2});
+      await Future.delayed(const Duration(milliseconds: 50));
+      expect(calls, 1);
+      gate.complete();
+      await Future.delayed(const Duration(milliseconds: 600));
+      expect(calls, 2);
+      expect(maxConcurrent, 1);
+      expect(await queue.pendingCount, 0);
+      await teardownEngine(engine, service, controller);
+    });
+
+    test('dispose is safe to call twice and stops the trigger',
+        () async {
+      final (queue, engine, service, controller) =
+          await setupEngine();
+      var calls = 0;
+      engine.registerHandler('test', (_, __) async {
+        calls++;
+        return true;
+      });
+      await engine.dispose();
+      await engine.dispose();
+      await queue.enqueue(
+          kind: 'test', entityId: 'a', payload: {'x': 1});
+      await Future.delayed(const Duration(milliseconds: 300));
+      expect(calls, 0);
+      expect(await queue.pendingCount, 1);
+      await service.dispose();
+      await controller.close();
+    });
+  });
+
   group('UploadSyncHandler (B3)', () {
     test('upload-only entry syncs and is removed', () async {
       final prefs = await freshPrefs();

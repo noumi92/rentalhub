@@ -55,9 +55,15 @@ void main() async {
   // drains the offline queue on every offline → online transition —
   // and drain once at launch for entries left over from a previous
   // session (e.g. the app was killed while offline).
+  // Drain-on-enqueue (2026-12-03): a new entry also drains while
+  // already online — before this, an upload that failed for a
+  // server reason while online sat queued with the banner stuck on
+  // "N changes pending sync" until a restart or connectivity
+  // toggle, because nothing re-triggered a drain.
   final syncEngine = sl<SyncEngine>();
   final connectivity = sl<ConnectivityService>();
   syncEngine.startAutoSync(connectivity);
+  syncEngine.startDrainOnEnqueue(connectivity);
   await connectivity.start();
   // Phase B (B5): the visible sync state starts listening too.
   unawaited(sl<SyncStatusCubit>().start());
