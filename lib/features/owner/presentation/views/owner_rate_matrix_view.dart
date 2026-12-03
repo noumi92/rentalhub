@@ -220,7 +220,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
                         child: Row(children: _packages.map((p) => Padding(padding: const EdgeInsets.only(right: 8), child: ChoiceChip(key: _chipKeys[p.label], label: Text(_packageTitle(l10n, p.label)), selected: p.label == _selectedLabel, onSelected: (_) => _selectPackage(p.label)))).toList()),
                       ),
                       const SizedBox(height: 12),
-                      RateMatrixFieldWidget(controller: _priceControllers[selected.label]!, label: _packageTitle(l10n, selected.label), hint: l10n.amountRs(formatRs(selected.pricePkr)), kmCap: l10n.pricingKmIncluded(selected.kmIncluded)),
+                      RateMatrixFieldWidget(controller: _priceControllers[selected.label]!, label: _packageTitle(l10n, selected.label), hint: l10n.amountRs(formatRs(selected.pricePkr))),
                       const SizedBox(height: 10),
                       RateMatrixFieldWidget(controller: _extraHourController, label: l10n.pricingExtraHourCharge, hint: l10n.pricingHintPerHour(l10n.amountRs(formatRs(600))), kmCap: l10n.pricingExtraHourCap),
                       const SizedBox(height: 18),

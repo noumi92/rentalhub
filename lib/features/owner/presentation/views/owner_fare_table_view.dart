@@ -84,17 +84,21 @@ class _OwnerFareTableViewState extends State<OwnerFareTableView> {
       case 1:
         // Out-City (09b §2): Fixed-route trips cost the route's flat
         // price whatever the package; Per-km trips cost the estimate
-        // (rate × km/day × hours/24) with the estimated km as the
-        // allowance; Per-day keeps the out-of-city ratio scaling.
+        // (rate × km/day × hours/24); Per-day keeps the out-of-city
+        // ratio scaling. Km is unlimited at booking (2026-12-02), so
+        // the rows no longer carry a km allowance.
         final v = widget.vehicle;
         if (v.outCityMode == 'fixedRoute' && _fixedRoute != null) {
           final route = _fixedRoute!;
-          return packages.map((p) => p.copyWith(pricePkr: route.fixedPricePkr, kmIncluded: route.distanceKm)).toList();
+          // 2026-12-03: the vehicle's rate for the route's city
+          // beats the route's own price ([OutCityPricing]).
+          final flat = v.cityRateFor(route.destinationCity) ?? route.fixedPricePkr;
+          return packages.map((p) => p.copyWith(pricePkr: flat)).toList();
         }
         if (v.outCityMode == 'perKm' && (v.outCityPerKmPkr ?? 0) > 0) {
           final rate = v.outCityPerKmPkr!;
           final kmPerDay = v.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay;
-          return packages.map((p) => p.copyWith(pricePkr: (rate * kmPerDay * p.hours / 24).round(), kmIncluded: (kmPerDay * p.hours / 24).round())).toList();
+          return packages.map((p) => p.copyWith(pricePkr: (rate * kmPerDay * p.hours / 24).round())).toList();
         }
         final daily = widget.vehicle.rates.daily24;
         final outDaily = widget.vehicle.rates.outOfCityDaily ?? daily;
@@ -162,6 +166,42 @@ class _OwnerFareTableViewState extends State<OwnerFareTableView> {
                     ),
                     const SizedBox(height: 14),
                     if (_tab == 1) FareTableOutCityHeader(vehicle: v, fixedRoute: _fixedRoute, loadingRoute: _loadingRoute, routeFailed: _routeFailed, onRetryRoute: () => _loadFixedRoute(v)),
+                    // Out-of-city rates by city (2026-12-03): each
+                    // city the owner set a flat rate for, plus the
+                    // fallback out-of-city day rate for other cities.
+                    if (_tab == 1 && v.cityRates.isNotEmpty) ...[
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Out-of-city rates by city', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 8),
+                              ...v.cityRates.map((r) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(child: Text(r.durationHours == null ? r.city : '${r.city} — ${r.durationLabel}', style: Theme.of(context).textTheme.bodyMedium)),
+                                        Text(l10n.amountRs(formatRs(r.pricePkr)), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                                      ],
+                                    ),
+                                  )),
+                              const Divider(height: 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(child: Text('Other cities (per day)', style: Theme.of(context).textTheme.bodyMedium)),
+                                  Text(l10n.amountRs(formatRs(v.rates.outOfCityDaily ?? v.rates.daily24)), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                     if (rows.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 24),
@@ -172,7 +212,7 @@ class _OwnerFareTableViewState extends State<OwnerFareTableView> {
                             margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
                               title: Text(_packageTitle(l10n, p.label), style: const TextStyle(fontWeight: FontWeight.w600)),
-                              subtitle: Text(l10n.fareKmIncluded(p.kmIncluded)),
+                              subtitle: const Text('Unlimited km'),
                               trailing: Text(l10n.amountRs(formatRs(p.pricePkr)), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                             ),
                           )),

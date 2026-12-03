@@ -218,7 +218,10 @@ void main() {
     test('a chosen fixed route prices every tier at the flat route price', () {
       final opts = options(vehicleFor(outCityMode: 'fixedRoute', outCityFixedRouteId: 'route-lhr-isb'), fixedRoute: route);
       expect(opts.every((o) => o.price == 18000), isTrue);
-      expect(opts.every((o) => o.kmIncluded == '300 km'), isTrue);
+      // 2026-12-03: the route's distance is no longer stamped onto
+      // the tiers as a km allowance — tiers keep their package km
+      // figure, and the card shows Unlimited km.
+      expect(opts.firstWhere((o) => o.label == '24h').kmIncluded, '250 km/day');
     });
 
     test('fixed-route mode without a chosen route falls back to the ratio', () {

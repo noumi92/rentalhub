@@ -11,6 +11,7 @@ import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
 import '../../../fleet/domain/usecases/update_vehicle_pricing_usecase.dart';
+import '../widgets/city_rates_editor.dart';
 import '../widgets/fleet/boundary_map_card.dart';
 import '../widgets/fleet/pricing_chrome.dart';
 import '../widgets/fleet/pricing_trip_charges.dart';
@@ -42,10 +43,11 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   // animation, which rebuilds the dialog's fields after dispose.
   late TextEditingController _boundaryCityController, _boundaryRadiusController;
   List<FixedRouteEntity> _routes = [];
+  List<CityRateEntity> _cityRates = [];
   bool _loadingRoutes = true, _routesFailed = false, _isSaving = false, _discardConfirmed = false, _enableSecurityDeposit = false;
   late String _initialSnapshot;
 
-  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}';
+  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}|${_cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}';
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   @override
@@ -57,6 +59,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     _radiusKm = v.homeCityRadiusKm ?? 40;
     _fuelPolicy = v.fuelPolicy ?? 'Same to Same';
     _tollsPaidBy = v.tollsPaidBy ?? 'customer';
+    _cityRates = List.of(v.cityRates);
     _enableSecurityDeposit = (v.securityDepositPkr ?? 0) > 0; _depositController = TextEditingController(text: (v.securityDepositPkr ?? 0).toString());
     _advancePercentController = TextEditingController(text: (v.advancePercent ?? 25).toString());
     // Unset night stay reads as the deck default (Rs 2,000/night).
@@ -165,7 +168,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     }
     setState(() => _isSaving = true);
     try {
-      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy);
+      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy, cityRates: _cityRates);
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
         _initialSnapshot = _snapshot();
@@ -212,17 +215,15 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
                       const SizedBox(height: 4),
                       Text(l10n.fixedRoutesSubtitle, style: theme.textTheme.labelSmall),
                       const SizedBox(height: 8),
-                      if (_loadingRoutes)
-                        const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                      if (_loadingRoutes) const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
                       else if (_routesFailed)
-                        // OW-m6: the old bare text had no recovery.
                         AppErrorState(message: l10n.fixedRoutesLoadError, onRetry: _loadRoutes)
-                      else if (_routes.isEmpty)
-                        Text(l10n.fixedRoutesEmpty, style: theme.textTheme.bodyMedium)
-                      else
-                        ..._routes.map((r) => Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(leading: const Icon(Icons.route_rounded), title: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(l10n.fixedRouteSummary(r.distanceKm, formatRs(r.fixedPricePkr)))))),
+                      else if (_routes.isEmpty) Text(l10n.fixedRoutesEmpty, style: theme.textTheme.bodyMedium)
+                      else ..._routes.map((r) => Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(leading: const Icon(Icons.route_rounded), title: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(l10n.fixedRouteSummary(r.distanceKm, formatRs(r.fixedPricePkr)))))),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(icon: const Icon(Icons.add_rounded, size: 18), label: Text(l10n.fixedRouteAddButton), onPressed: () => context.push(RouteNames.ownerFixedRoutes)),
+                      const SizedBox(height: 18),
+                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v)),
                       const SizedBox(height: 18),
                       PricingTripCharges(
                         depositController: _depositController,

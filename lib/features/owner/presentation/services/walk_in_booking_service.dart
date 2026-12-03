@@ -48,6 +48,10 @@ class WalkInBookingService {
     DateTime? returnTime,
     String tripType = 'in_city',
     FixedRouteEntity? fixedRoute,
+    // 2026-12-03: a picked per-city flat rate's display line
+    // ("City — Rs. X"), stored as the booking's route summary
+    // when no fixed route was chosen, so the destination survives.
+    String? cityRateSummary,
     int advanceReceived = 0,
     // Walk-in rework (O21–O24): a REGISTERED customer's real id.
     // Null keeps the legacy path — a synthetic 'walkin-…' id plus a
@@ -114,7 +118,7 @@ class WalkInBookingService {
       tripType: tripType,
       kmLimit: kmLimit,
       fixedRouteId: fixedRoute?.routeId,
-      fixedRouteSummary: fixedRoute?.displayName,
+      fixedRouteSummary: cityRateSummary ?? fixedRoute?.displayName,
       outCityMode: vehicle.outCityMode,
       outCityPerKmPkr: vehicle.outCityPerKmPkr,
       depositAmountPkr: depositAmountPkr,

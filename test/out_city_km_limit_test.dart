@@ -213,8 +213,8 @@ void main() {
     testWidgets('a vehicle with no stored value shows the 300 default', (tester) async {
       await pumpEditor(tester);
       expect(fieldShows(tester, '300'), isTrue);
-      // The 300 is the km allowance, not a price: the daily rate is 9500.
-      expect(find.text('300 km included + tracker cleared'), findsOneWidget);
+      // The 300 is the per-km estimate basis, not a price: the daily rate is 9500.
+      expect(find.text('Applies outside the city'), findsOneWidget);
     });
 
     testWidgets('editing the km field saves it through the pricing use case', (tester) async {

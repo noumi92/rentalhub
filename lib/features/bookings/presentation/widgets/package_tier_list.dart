@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
+import '../../utils/out_city_pricing.dart';
 import 'package_tier_card.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../l10n/app_localizations.dart';
@@ -123,6 +124,7 @@ class PackageTierList extends StatelessWidget {
     required int? hourlyRate,
     bool isOutOfCity = false,
     FixedRouteEntity? fixedRoute,
+    CityRateEntity? selectedCityRate,
   }) {
     if (vehicle != null) {
       var options = vehicle.enabledPackages.map((p) {
@@ -136,20 +138,24 @@ class PackageTierList extends StatelessWidget {
           kmIncluded: copy.km,
         );
       }).toList();
-      // Out-of-city modes (09b §2). A chosen fixed route is one flat
-      // trip price — the picker already charges it in
-      // [RentPackagePickerView._calculatedRate] — so every tier shows
-      // that price and the route distance, whatever the vehicle mode.
-      // Per-km tiers show the ESTIMATE for their duration (rate ×
-      // km/day × hours/24) with the rate on the card, never a flat
-      // package price. Per-day keeps the ratio scaling below.
+      // Out-of-city modes (09b §2). A flat price wins first — the
+      // picked city rate, else the vehicle's rate for the fixed
+      // route's destination city, else the route's own flat price
+      // ([OutCityPricing]). Per-km tiers show the ESTIMATE for their
+      // duration (rate × km/day × hours/24) with the rate on the
+      // card, never a flat package price. Per-day keeps the ratio
+      // scaling below.
       if (isOutOfCity) {
-        if (fixedRoute != null) {
-          options = options
-              .map((o) => o.copyWith(
-                  price: fixedRoute.fixedPricePkr,
-                  kmIncluded: '${fixedRoute.distanceKm} km'))
-              .toList();
+        final flat = OutCityPricing.flatPriceFor(
+          vehicle: vehicle,
+          destinationCity:
+              selectedCityRate?.city ?? fixedRoute?.destinationCity,
+          fixedRoute: fixedRoute,
+          selectedCityRate: selectedCityRate,
+        );
+        if (flat != null) {
+          options =
+              options.map((o) => o.copyWith(price: flat)).toList();
         } else if (vehicle.outCityMode == 'perKm' &&
             (vehicle.outCityPerKmPkr ?? 0) > 0) {
           final rate = vehicle.outCityPerKmPkr!;

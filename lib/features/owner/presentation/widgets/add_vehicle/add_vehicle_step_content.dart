@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../../core/widgets/debounced_button.dart';
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../constants/owner_vehicle_constants.dart';
 import 'vehicle_photos_step_widget.dart';
 import 'vehicle_rates_step_widget.dart';
@@ -278,6 +279,8 @@ class AddVehicleRatesStep extends StatelessWidget {
     required this.onToggleMonthly,
     required this.rateMonthlyController,
     required this.outCityDayRateController,
+    this.cityRates = const [],
+    this.onCityRatesChanged,
     required this.supportSelfDrive,
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
@@ -313,6 +316,8 @@ class AddVehicleRatesStep extends StatelessWidget {
   final ValueChanged<bool> onToggleMonthly;
   final TextEditingController rateMonthlyController;
   final TextEditingController outCityDayRateController;
+  final List<CityRateEntity> cityRates;
+  final ValueChanged<List<CityRateEntity>>? onCityRatesChanged;
   final bool supportSelfDrive;
   final ValueChanged<bool> onToggleSelfDrive;
   final bool supportWithDriver;
@@ -350,6 +355,8 @@ class AddVehicleRatesStep extends StatelessWidget {
       onToggleMonthly: onToggleMonthly,
       rateMonthlyController: rateMonthlyController,
       outCityDayRateController: outCityDayRateController,
+      cityRates: cityRates,
+      onCityRatesChanged: onCityRatesChanged ?? (_) {},
       supportSelfDrive: supportSelfDrive,
       onToggleSelfDrive: onToggleSelfDrive,
       supportWithDriver: supportWithDriver,

@@ -16,6 +16,10 @@ class PickerOutCitySection extends StatelessWidget {
     required this.routes,
     required this.selectedRoute,
     required this.onRouteSelected,
+    this.cityRates = const [],
+    this.selectedCityRate,
+    this.onCityRateSelected,
+    this.onCityRatePicked,
     required this.pickup,
     required this.returnTime,
     required this.kmPerDay,
@@ -27,6 +31,10 @@ class PickerOutCitySection extends StatelessWidget {
   final List<FixedRouteEntity> routes;
   final FixedRouteEntity? selectedRoute;
   final ValueChanged<FixedRouteEntity?> onRouteSelected;
+  final List<CityRateEntity> cityRates;
+  final CityRateEntity? selectedCityRate;
+  final ValueChanged<CityRateEntity?>? onCityRateSelected;
+  final ValueChanged<CityRateEntity?>? onCityRatePicked;
   final DateTime pickup;
   final DateTime returnTime;
   final int kmPerDay;
@@ -43,6 +51,10 @@ class PickerOutCitySection extends StatelessWidget {
           fixedRoutes: routes,
           selectedRoute: selectedRoute,
           onRouteSelected: onRouteSelected,
+          cityRates: cityRates,
+          selectedCityRate: selectedCityRate,
+          onCityRateSelected: onCityRateSelected,
+          onCityRatePicked: onCityRatePicked,
           // CU-m17: the section states the out-of-city price basis
           // from the vehicle's own fields.
           outCityMode: vehicle.outCityMode,

@@ -5297,7 +5297,7 @@ abstract class AppLocalizations {
   /// No description provided for @pricingOutOfCityDailyCap.
   ///
   /// In en, this message translates to:
-  /// **'300 km included + tracker cleared'**
+  /// **'Applies outside the city'**
   String get pricingOutOfCityDailyCap;
 
   /// No description provided for @pricingSecurityDeposit.
@@ -5345,13 +5345,13 @@ abstract class AppLocalizations {
   /// No description provided for @pricingExtraKmCap.
   ///
   /// In en, this message translates to:
-  /// **'Charged beyond the included km'**
+  /// **'Excess-km charge on older bookings'**
   String get pricingExtraKmCap;
 
   /// No description provided for @pricingOutOfCityKmAllowance.
   ///
   /// In en, this message translates to:
-  /// **'Out-of-City KM Allowance (per day)'**
+  /// **'Estimated KM per day (out of city)'**
   String get pricingOutOfCityKmAllowance;
 
   /// No description provided for @pricingOutOfCityKmCap.
@@ -11485,7 +11485,7 @@ abstract class AppLocalizations {
   /// No description provided for @pricingPerKmQuestionHint.
   ///
   /// In en, this message translates to:
-  /// **'Charge for kilometres beyond the package limit'**
+  /// **'Charge for every kilometre driven'**
   String get pricingPerKmQuestionHint;
 
   /// No description provided for @ratesCustomTitle.

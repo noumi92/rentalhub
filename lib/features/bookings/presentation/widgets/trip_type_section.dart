@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../fleet/domain/entities/fixed_route_entity.dart';
+import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../../l10n/app_localizations.dart';
+import 'city_rate_options.dart';
 
 /// Phase B (B3): the In-City / Out-of-City toggle of the booking
 /// picker, with the tracker-clearance note and the shop's fixed
@@ -17,6 +19,10 @@ class TripTypeSection extends StatelessWidget {
     required this.fixedRoutes,
     required this.selectedRoute,
     required this.onRouteSelected,
+    this.cityRates = const [],
+    this.selectedCityRate,
+    this.onCityRateSelected,
+    this.onCityRatePicked,
     this.outCityMode,
     this.outCityPerKmPkr,
     this.outCityDailyPkr,
@@ -30,6 +36,15 @@ class TripTypeSection extends StatelessWidget {
   final List<FixedRouteEntity> fixedRoutes;
   final FixedRouteEntity? selectedRoute;
   final ValueChanged<FixedRouteEntity?> onRouteSelected;
+
+  /// 2026-12-03: the vehicle's per-city flat rates, offered as
+  /// one-tap destinations next to the fixed routes. Picking a city
+  /// clears the fixed-route pick and vice versa. Picking an option
+  /// sets the trip to the option's duration ([onCityRatePicked]).
+  final List<CityRateEntity> cityRates;
+  final CityRateEntity? selectedCityRate;
+  final ValueChanged<CityRateEntity?>? onCityRateSelected;
+  final ValueChanged<CityRateEntity?>? onCityRatePicked;
 
   /// CU-m17: the active out-of-city price basis, from the vehicle
   /// fields the picker already has — the section must state it
@@ -69,8 +84,16 @@ class TripTypeSection extends StatelessWidget {
   }
 
   /// CU-m17: the out-of-city price basis line for the current mode,
-  /// or null when no vehicle field states one.
+  /// or null when no vehicle field states one. A picked city rate
+  /// wins: it states its own flat price and duration.
   String? _outCityPricingLine(AppLocalizations l10n) {
+    if (selectedCityRate != null) {
+      final rate = selectedCityRate!;
+      final label = rate.durationHours == null
+          ? 'Flat rate to ${rate.city}'
+          : 'Flat rate to ${rate.city} (${rate.durationLabel})';
+      return '$label: ${l10n.amountRs(formatRs(rate.pricePkr))}';
+    }
     if (outCityMode == 'perKm' &&
         outCityPerKmPkr != null &&
         outCityPerKmPkr! > 0) {
@@ -147,6 +170,16 @@ class TripTypeSection extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: AppColors.orangeTextFor(
                       Theme.of(context).brightness)),
+            ),
+          ],
+          if (cityRates.isNotEmpty) ...[
+            CityRateOptions(
+              cityRates: cityRates,
+              selectedCityRate: selectedCityRate,
+              onCityRateSelected: onCityRateSelected ?? (_) {},
+              onCityRatePicked: onCityRatePicked ?? onCityRateSelected ?? (_) {},
+              pickup: pickup,
+              returnTime: returnTime,
             ),
           ],
           if (fixedRoutes.isNotEmpty) ...[

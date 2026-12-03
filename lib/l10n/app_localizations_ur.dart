@@ -2949,7 +2949,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get pricingOutOfCityDaily => 'شہر سے باہر روزانہ (24 گھنٹے)';
 
   @override
-  String get pricingOutOfCityDailyCap => '300 کلومیٹر شامل + ٹریکر کلیئر';
+  String get pricingOutOfCityDailyCap => 'شہر سے باہر کے سفر پر لاگو';
 
   @override
   String get pricingSecurityDeposit => 'سیکیورٹی';
@@ -2974,10 +2974,11 @@ class AppLocalizationsUr extends AppLocalizations {
   String get pricingExtraKmCharge => 'اضافی کلومیٹر کا چارج';
 
   @override
-  String get pricingExtraKmCap => 'شامل کلومیٹر سے زیادہ پر چارج کیا جاتا ہے';
+  String get pricingExtraKmCap => 'پرانی بکنگز پر اضافی کلومیٹر کا چارج';
 
   @override
-  String get pricingOutOfCityKmAllowance => 'شہر سے باہر کلومیٹر کی حد (فی دن)';
+  String get pricingOutOfCityKmAllowance =>
+      'تخمینہ شدہ کلومیٹر فی دن (شہر سے باہر)';
 
   @override
   String get pricingOutOfCityKmCap => 'شہر سے باہر ٹریکر کلیئرنس درکار ہے';
@@ -6448,7 +6449,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get pricingPerKmQuestion => 'فی کلومیٹر قیمت؟';
 
   @override
-  String get pricingPerKmQuestionHint => 'پیکج کی حد سے زیادہ کلومیٹر کا چارج';
+  String get pricingPerKmQuestionHint => 'چلائے گئے ہر کلومیٹر پر چارج';
 
   @override
   String get ratesCustomTitle => 'اپنی مرضی کے نرخ';

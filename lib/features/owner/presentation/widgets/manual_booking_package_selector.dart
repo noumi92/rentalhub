@@ -4,6 +4,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
 import '../../../../core/utils/money_format.dart';
+import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
@@ -76,6 +77,9 @@ class ManualBookingPackageSelector extends StatefulWidget {
     this.returnTime,
     this.selectedFixedRoute,
     this.onFixedRouteChanged,
+    this.selectedCityRate,
+    this.onCityRateChanged,
+    this.onCityRatePicked,
     this.driverRatePerDayPkr,
   });
 
@@ -96,6 +100,17 @@ class ManualBookingPackageSelector extends StatefulWidget {
   /// owns it and threads it into the confirm step's total.
   final FixedRouteEntity? selectedFixedRoute;
   final ValueChanged<FixedRouteEntity?>? onFixedRouteChanged;
+
+  /// 2026-12-03: the per-city flat rate chosen for this trip
+  /// (beats the fixed route); the wizard owns it like the route.
+  final CityRateEntity? selectedCityRate;
+  final ValueChanged<CityRateEntity?>? onCityRateChanged;
+
+  /// An explicit duration-chip tap: the wizard stores the pick
+  /// and sets the trip to the option's duration (return = pickup
+  /// + duration). Auto-matches are reported through
+  /// [onCityRateChanged] and never move the dates.
+  final ValueChanged<CityRateEntity?>? onCityRatePicked;
 
   /// Worker A (2026-11-21): the shop's booking-settings driver
   /// rate (Rs/day). The ONLY source for the driver surcharge —
@@ -119,19 +134,29 @@ class ManualBookingPackageSelector extends StatefulWidget {
   /// estimates one full allowance; the final total settles on the
   /// actual km at return. Fixed-route prices at the chosen route's
   /// flat price (see [fixedRoute]); without a chosen route the
-  /// per-day ratio is the fallback, never zero.
+  /// per-day ratio is the fallback, never zero. 2026-12-03: a
+  /// picked city rate ([cityRate]) is one flat price for the trip
+  /// and beats the fixed route; the vehicle's rate for the route's
+  /// destination beats the route's own price ([OutCityPricing]).
   static int unitFor({
     required VehicleEntity? vehicle,
     required VehiclePackageEntity? package,
     required bool isWithDriver,
     bool isOutOfCity = false,
     FixedRouteEntity? fixedRoute,
+    CityRateEntity? cityRate,
     int? driverRatePerDayPkr,
   }) {
     if (vehicle == null || package == null) return 0;
     var unit = package.pricePkr;
     if (isOutOfCity) {
-      if (vehicle.outCityMode == 'fixedRoute' && fixedRoute != null) {
+      final cityPrice = cityRate?.pricePkr ??
+          (vehicle.outCityMode == 'fixedRoute' && fixedRoute != null
+              ? vehicle.cityRateFor(fixedRoute.destinationCity)
+              : null);
+      if (cityPrice != null && cityPrice > 0) {
+        unit = cityPrice;
+      } else if (vehicle.outCityMode == 'fixedRoute' && fixedRoute != null) {
         unit = fixedRoute.fixedPricePkr;
       } else if (vehicle.outCityMode == 'perKm' &&
           (vehicle.outCityPerKmPkr ?? 0) > 0) {
@@ -170,10 +195,21 @@ class ManualBookingPackageSelector extends StatefulWidget {
     DateTime? pickup,
     DateTime? returnTime,
     FixedRouteEntity? fixedRoute,
+    CityRateEntity? cityRate,
     int? driverRatePerDayPkr,
   }) {
     final v = vehicle;
-    if (isOutOfCity && v != null && v.outCityMode == 'fixedRoute' && fixedRoute != null) {
+    // 2026-12-03: a flat out-of-city price (city rate, else the
+    // vehicle's rate for the route's destination, else the route's
+    // own price) is charged once for the trip, never per day.
+    final flatPrice = isOutOfCity && v != null
+        ? (cityRate?.pricePkr ??
+            (v.outCityMode == 'fixedRoute' && fixedRoute != null
+                ? (v.cityRateFor(fixedRoute.destinationCity) ??
+                    fixedRoute.fixedPricePkr)
+                : null))
+        : null;
+    if (flatPrice != null && flatPrice > 0) {
       if (pickup == null || returnTime == null) {
         return unitFor(
           vehicle: vehicle,
@@ -181,6 +217,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
           isWithDriver: isWithDriver,
           isOutOfCity: isOutOfCity,
           fixedRoute: fixedRoute,
+          cityRate: cityRate,
           driverRatePerDayPkr: driverRatePerDayPkr,
         );
       }
@@ -189,7 +226,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
           isWithDriver ? (driverRatePerDayPkr ?? 0) * days : 0;
       // Night stay (010b): out-of-city with-driver trips add nights ×
       // the vehicle's per-night rate; 0 otherwise.
-      return fixedRoute.fixedPricePkr +
+      return flatPrice +
           driver +
           nightStayTotalFor(
             vehicle: vehicle,
@@ -205,6 +242,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
       isWithDriver: isWithDriver,
       isOutOfCity: isOutOfCity,
       fixedRoute: fixedRoute,
+      cityRate: cityRate,
       driverRatePerDayPkr: driverRatePerDayPkr,
     );
     if (unit == 0 || package == null || pickup == null || returnTime == null) {
@@ -249,6 +287,49 @@ class _ManualBookingPackageSelectorState
   List<FixedRouteEntity> _routes = [];
   bool _loadingRoutes = false, _routesFailed = false;
   String _routesKey = '';
+  String? _selectedCity;
+  bool _userCleared = false;
+
+  /// A legacy duration-less pick was tapped explicitly: it has no
+  /// duration to set the trip to, so the auto-match must not
+  /// overwrite it until the city or trip length changes.
+  bool _explicitLegacy = false;
+
+  List<String> get _cities {
+    final seen = <String>{};
+    final cities = <String>[];
+    for (final r in widget.vehicle?.cityRates ?? const <CityRateEntity>[]) {
+      final city = r.city.trim();
+      if (city.isEmpty || !seen.add(city.toLowerCase())) continue;
+      cities.add(city);
+    }
+    return cities;
+  }
+
+  int? get _tripHours {
+    final pickup = widget.pickup;
+    final returnTime = widget.returnTime;
+    if (pickup == null || returnTime == null) return null;
+    return OutCityPricing.tripHoursBetween(pickup, returnTime);
+  }
+
+  /// The rate in force: the wizard's pick, else the auto-match
+  /// for the chosen city and trip length — unless the owner cleared
+  /// the pick, in which case nothing is selected.
+  CityRateEntity? get _effectiveCityRate {
+    if (widget.selectedCityRate != null) return widget.selectedCityRate;
+    if (_userCleared || _selectedCity == null) return null;
+    return CityRateEntity.matchFor(
+        widget.vehicle?.cityRates ?? const [], _selectedCity,
+        tripHours: _tripHours);
+  }
+
+  /// The auto-match for the chosen city and trip length, or null.
+  CityRateEntity? get _matchedCityRate => _selectedCity == null
+      ? null
+      : CityRateEntity.matchFor(
+          widget.vehicle?.cityRates ?? const [], _selectedCity,
+          tripHours: _tripHours);
 
   /// One key per package chip, so a tap can scroll the selected chip
   /// into view — the chips live in one horizontal row.
@@ -274,12 +355,115 @@ class _ManualBookingPackageSelectorState
   void initState() {
     super.initState();
     _maybeLoadRoutes();
+    final cities = _cities;
+    _selectedCity = widget.selectedCityRate?.city ??
+        (cities.length == 1 ? cities.first : null);
+    _reportAutoMatch();
   }
 
   @override
   void didUpdateWidget(covariant ManualBookingPackageSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
     _maybeLoadRoutes();
+    var changed = false;
+    final pickedCity = widget.selectedCityRate?.city;
+    if (pickedCity != null &&
+        pickedCity.trim().toLowerCase() !=
+            _selectedCity?.trim().toLowerCase()) {
+      _selectedCity = pickedCity.trim();
+      _userCleared = false;
+      _explicitLegacy = false;
+      changed = true;
+    }
+    final cities = _cities;
+    if (_selectedCity != null &&
+        !cities.any((c) =>
+            c.trim().toLowerCase() ==
+            _selectedCity!.trim().toLowerCase())) {
+      _selectedCity = cities.length == 1 ? cities.first : null;
+      _userCleared = false;
+      _explicitLegacy = false;
+      changed = true;
+    }
+    final oldHours = oldWidget.pickup == null || oldWidget.returnTime == null
+        ? null
+        : OutCityPricing.tripHoursBetween(
+            oldWidget.pickup!, oldWidget.returnTime!);
+    if (oldHours != _tripHours) {
+      // A new trip length re-runs the match: an explicit pick
+      // (including a legacy one) is re-evaluated, never kept.
+      _userCleared = false;
+      _explicitLegacy = false;
+      changed = true;
+    }
+    if (changed) {
+      setState(() {});
+    }
+    _reportAutoMatch();
+  }
+
+  /// Propose the auto-matched option to the wizard when it differs
+  /// from the wizard's selection — the dates changed, the city
+  /// changed, or a picked option's duration rounded the trip up.
+  void _reportAutoMatch() {
+    if (_explicitLegacy || _userCleared) return;
+    if (_matchedCityRate == widget.selectedCityRate) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _explicitLegacy || _userCleared) return;
+      final now = _matchedCityRate;
+      if (now != widget.selectedCityRate) {
+        widget.onCityRateChanged?.call(now);
+      }
+    });
+  }
+
+  void _onCityChanged(String? city) {
+    if (city == null) return;
+    setState(() {
+      _selectedCity = city;
+      _userCleared = false;
+      _explicitLegacy = false;
+    });
+    // Report immediately (event handler, not build): the new
+    // city's matching option — or null when it has none, so the
+    // previous city's pick does not linger.
+    widget.onCityRateChanged?.call(_matchedCityRate);
+    widget.onFixedRouteChanged?.call(null);
+  }
+
+  void _onCityRateChipTap(CityRateEntity rate, bool selected) {
+    if (selected) {
+      setState(() => _userCleared = true);
+      widget.onCityRateChanged?.call(null);
+      return;
+    }
+    setState(() {
+      _userCleared = false;
+      _explicitLegacy = rate.durationHours == null;
+    });
+    // An explicit pick: the wizard stores it and sets the trip
+    // to the option's duration.
+    if (widget.onCityRatePicked != null) {
+      widget.onCityRatePicked!(rate);
+    } else {
+      widget.onCityRateChanged?.call(rate);
+    }
+    widget.onFixedRouteChanged?.call(null);
+  }
+
+  /// The covering note: the pre-selected option covers the trip
+  /// but does not exactly match it.
+  String? get _coveringNote {
+    final effective = _effectiveCityRate;
+    final hours = _tripHours;
+    final duration = effective?.durationHours;
+    if (effective == null ||
+        hours == null ||
+        duration == null ||
+        duration <= hours) {
+      return null;
+    }
+    return 'No ${CityRateEntity.durationAdjective(hours)} rate set — your trip is covered by the ${CityRateEntity.durationAdjective(duration)} option (Rs. ${formatRs(effective.pricePkr)})';
   }
 
   /// Retry after a failed routes load: clear the load key so
@@ -331,6 +515,7 @@ class _ManualBookingPackageSelectorState
         pickup: widget.pickup,
         returnTime: widget.returnTime,
         fixedRoute: widget.selectedFixedRoute,
+        cityRate: widget.selectedCityRate,
         driverRatePerDayPkr: widget.driverRatePerDayPkr,
       );
 
@@ -364,6 +549,8 @@ class _ManualBookingPackageSelectorState
     }
     final showRoutePicker =
         widget.isOutOfCity && vehicle.outCityMode == 'fixedRoute';
+    final showCityPicker =
+        widget.isOutOfCity && vehicle.cityRates.isNotEmpty;
     final estimateNote = _perKmEstimateNote;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,6 +584,77 @@ class _ManualBookingPackageSelectorState
             }).toList(),
           ),
         ),
+        if (showCityPicker) ...[
+          const SizedBox(height: 12),
+          Text('Destination city',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 6),
+          if (_cities.length > 1)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Theme.of(context).dividerColor),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  dropdownColor: Theme.of(context).colorScheme.surface,
+                  isExpanded: true,
+                  value: _selectedCity,
+                  hint: const Text('Choose a city'),
+                  items: _cities
+                      .map((c) =>
+                          DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: _onCityChanged,
+                ),
+              ),
+            )
+          else if (_cities.isNotEmpty)
+            Text(_cities.first,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(fontWeight: FontWeight.w600)),
+          if (_selectedCity == null) ...[
+            const SizedBox(height: 6),
+            Text('Choose a city to see its rates',
+                style: Theme.of(context).textTheme.bodySmall),
+          ] else ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: CityRateEntity.ratesForCity(
+                      vehicle.cityRates, _selectedCity)
+                  .map((r) {
+                final selected = _effectiveCityRate == r;
+                return ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  label: Text(
+                      '${r.durationLabel} — Rs. ${formatRs(r.pricePkr)}'),
+                  selected: selected,
+                  selectedColor: AppColors.orangeFill,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w500,
+                        color: selected
+                            ? Colors.white
+                            : Theme.of(context).colorScheme.onSurface,
+                      ),
+                  onSelected: (_) => _onCityRateChipTap(r, selected),
+                );
+              }).toList(),
+            ),
+            if (_coveringNote != null) ...[
+              const SizedBox(height: 6),
+              Text(_coveringNote!,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ],
         if (showRoutePicker) ...[
           const SizedBox(height: 12),
           Text(l10n.outCityFixedRouteLabel,
@@ -452,7 +710,10 @@ class _ManualBookingPackageSelectorState
                       .map((r) => DropdownMenuItem(
                           value: r, child: Text(r.displayName)))
                       .toList(),
-                  onChanged: (r) => widget.onFixedRouteChanged?.call(r),
+                  onChanged: (r) {
+                    widget.onFixedRouteChanged?.call(r);
+                    widget.onCityRateChanged?.call(null);
+                  },
                 ),
               ),
             ),

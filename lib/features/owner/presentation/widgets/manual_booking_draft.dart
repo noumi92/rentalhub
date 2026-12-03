@@ -31,6 +31,9 @@ class ManualBookingDraft {
   VehicleEntity? selectedVehicle;
   VehiclePackageEntity? selectedPackage;
   FixedRouteEntity? selectedRoute;
+  // 2026-12-03: the per-city flat rate picked for this walk-in
+  // trip; beats the fixed route in the total (see the selector).
+  CityRateEntity? selectedCityRate;
   bool isWithDriver = false;
   bool returnEdited = false;
   bool? carFree;
@@ -71,7 +74,7 @@ class ManualBookingDraft {
 
   int get rentAmount => ManualBookingPackageSelector.totalFor(
       vehicle: selectedVehicle, package: selectedPackage, isWithDriver: false,
-      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, driverRatePerDayPkr: driverRatePerDayPkr);
+      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr);
 
   int get driverAmount {
     // The driver surcharge is charged ONLY when the owner chose a
@@ -83,7 +86,7 @@ class ManualBookingDraft {
     // recorded".)
     if (!isWithDriver) return 0;
     return (ManualBookingPackageSelector.totalFor(vehicle: selectedVehicle, package: selectedPackage, isWithDriver: true,
-            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, driverRatePerDayPkr: driverRatePerDayPkr) -
+            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr) -
         rentAmount)
         .clamp(0, 1 << 30);
   }
@@ -110,6 +113,10 @@ class ManualBookingDraft {
   void selectVehicle(VehicleEntity? v) {
     selectedVehicle = v;
     selectedRoute = null;
+    selectedCityRate = null;
+    // A new car has no option picked: the return follows the new
+    // car's package again, not a previous car's option.
+    returnEdited = false;
     if (v != null) {
       if (!v.isWithDriverAvailable) {
         isWithDriver = false;
@@ -131,9 +138,28 @@ class ManualBookingDraft {
     }
   }
 
+  /// A city-rate option is the product: picking one sets the trip
+  /// to its duration (return = pickup + duration). A duration-less
+  /// legacy rate prices the trip as-is and leaves the dates alone.
+  /// The option owns the return afterwards (see [onPickupChanged]),
+  /// so a later package change cannot silently stretch the trip.
+  void selectCityRate(CityRateEntity? rate) {
+    selectedCityRate = rate;
+    final hours = rate?.durationHours;
+    if (hours != null) {
+      _returnTime = _pickupTime.add(Duration(hours: hours));
+      returnEdited = true;
+    }
+  }
+
   void onPickupChanged(DateTime next) {
     _pickupTime = next;
-    if (!returnEdited && selectedPackage != null) {
+    // A picked city-rate option owns the trip length: the return
+    // moves with the pickup so the option's duration is preserved.
+    if (selectedCityRate?.durationHours != null) {
+      _returnTime =
+          next.add(Duration(hours: selectedCityRate!.durationHours!));
+    } else if (!returnEdited && selectedPackage != null) {
       _returnTime = ManualBookingPackageSelector.returnTimeFor(pickup: _pickupTime, package: selectedPackage!);
     }
   }
@@ -145,9 +171,8 @@ class ManualBookingDraft {
 
   void onPackageChanged(VehiclePackageEntity? p) {
     selectedPackage = p;
-    if (!returnEdited && p != null) {
-      _returnTime = ManualBookingPackageSelector.returnTimeFor(pickup: _pickupTime, package: p);
-    }
+    if (selectedCityRate?.durationHours != null || returnEdited || p == null) return;
+    _returnTime = ManualBookingPackageSelector.returnTimeFor(pickup: _pickupTime, package: p);
   }
 
   /// Step 2 gate: null when the car + schedule are valid.

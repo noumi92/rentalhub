@@ -45,8 +45,9 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
   // Step 3: Rates & Policies — start empty (audit §5/C6): no sample rates, deposit or allowance.
   bool _enable1Hour = true, _enable3Hours = true, _enable6Hours = true, _enable12Hours = true, _enable24Hours = true, _enableWeekly = true, _enableMonthly = true, _enableSecurityDeposit = false;
   final _rate1HourController = TextEditingController(), _rate3HoursController = TextEditingController(), _rate6HoursController = TextEditingController(), _rate12HoursController = TextEditingController(), _rate24HoursController = TextEditingController(), _rateWeeklyController = TextEditingController(), _rateMonthlyController = TextEditingController();
-  // Audit §5 finish (O07): out-city day rate, prefilled from the entered full-day rate (mirrored live in the rates widget); the in-city day rate IS the 24h package rate, so it shares _rate24HoursController.
+  // Audit §5 finish (O07): out-city day rate, prefilled from the full-day rate.
   final _outCityDayRateController = TextEditingController();
+  List<CityRateEntity> _cityRates = []; // 2026-12-03: per-city flat out-of-city rates.
   bool _supportSelfDrive = true, _supportWithDriver = true;
   final _securityDepositController = TextEditingController(), _advancePercentController = TextEditingController(text: '25'), _extraHourChargeController = TextEditingController();
   String _fuelPolicy = 'Same to Same';
@@ -137,7 +138,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       weeklyRate: _enableWeekly ? _getInt(_rateWeeklyController, 0) : null,
       monthlyRate: _enableMonthly ? _getInt(_rateMonthlyController, 0) : null,
       securityDepositPkr: _enableSecurityDeposit ? _getInt(_securityDepositController, 0) : null, advancePercent: _getInt(_advancePercentController, 25),
-      extraHourPkr: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy,
+      extraHourPkr: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy, cityRates: _cityRates,
     );
     try { await sl<AddVehicleUseCase>()(shopId: shopId, vehicle: vehicle); } catch (e) {
       // Freemium 3-car limit and other save failures surface here.
@@ -224,6 +225,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           enable24Hours: _enable24Hours, onToggle24Hours: (v) => setState(() => _enable24Hours = v), rate24HoursController: _rate24HoursController,
           enableWeekly: _enableWeekly, onToggleWeekly: (v) => setState(() => _enableWeekly = v), rateWeeklyController: _rateWeeklyController, enableMonthly: _enableMonthly, onToggleMonthly: (v) => setState(() => _enableMonthly = v), rateMonthlyController: _rateMonthlyController,
           outCityDayRateController: _outCityDayRateController,
+          cityRates: _cityRates, onCityRatesChanged: (v) => setState(() => _cityRates = v),
           supportSelfDrive: _supportSelfDrive, onToggleSelfDrive: (v) => setState(() => _supportSelfDrive = v),
           supportWithDriver: _supportWithDriver, onToggleWithDriver: (v) => setState(() => _supportWithDriver = v),
           securityDepositController: _securityDepositController, enableSecurityDeposit: _enableSecurityDeposit, onToggleSecurityDeposit: (v) => setState(() => _enableSecurityDeposit = v),

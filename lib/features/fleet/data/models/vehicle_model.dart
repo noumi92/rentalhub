@@ -84,6 +84,7 @@ class VehicleModel extends VehicleEntity {
     super.outOfCityKmPerDay,
     super.perKmPricingEnabled,
     super.customRates,
+    super.cityRates,
     super.homeCity,
     super.homeCityRadiusKm,
     super.outCityMode,
@@ -142,6 +143,7 @@ class VehicleModel extends VehicleEntity {
     int? outOfCityKmPerDay,
     bool? perKmPricingEnabled,
     List<CustomRateEntity>? customRates,
+    List<CityRateEntity>? cityRates,
     String? homeCity,
     int? homeCityRadiusKm,
     String? outCityMode,
@@ -199,6 +201,7 @@ class VehicleModel extends VehicleEntity {
       perKmPricingEnabled:
           perKmPricingEnabled ?? this.perKmPricingEnabled,
       customRates: customRates ?? this.customRates,
+      cityRates: cityRates ?? this.cityRates,
       homeCity: homeCity ?? this.homeCity,
       homeCityRadiusKm: homeCityRadiusKm ?? this.homeCityRadiusKm,
       outCityMode: outCityMode ?? this.outCityMode,
@@ -273,6 +276,8 @@ class VehicleModel extends VehicleEntity {
       'perKmPricingEnabled': perKmPricingEnabled,
       if (customRates.isNotEmpty)
         'customRates': customRates.map((r) => r.toMap()).toList(),
+      if (cityRates.isNotEmpty)
+        'city_rates': cityRates.map((r) => r.toMap()).toList(),
     };
   }
 
@@ -345,6 +350,11 @@ class VehicleModel extends VehicleEntity {
                   Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
+      cityRates: (map['city_rates'] as List?)
+              ?.map((e) => CityRateEntity.fromMap(
+                  Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
     );
   }
 
@@ -392,6 +402,7 @@ class VehicleModel extends VehicleEntity {
       outOfCityKmPerDay: entity.outOfCityKmPerDay,
       perKmPricingEnabled: entity.perKmPricingEnabled,
       customRates: entity.customRates,
+      cityRates: entity.cityRates,
       homeCity: entity.homeCity,
       homeCityRadiusKm: entity.homeCityRadiusKm,
       outCityMode: entity.outCityMode,

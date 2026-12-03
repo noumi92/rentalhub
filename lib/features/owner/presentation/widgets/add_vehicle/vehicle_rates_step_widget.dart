@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/constants/app_colors.dart';
+import '../city_rates_editor.dart';
+import '../../../../fleet/domain/entities/vehicle_entity.dart';
 
 class VehicleRatesStepWidget extends StatelessWidget {
   final bool enable1Hour;
@@ -15,9 +17,7 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final ValueChanged<bool> onToggle6Hours;
   final TextEditingController rate6HoursController;
 
-  // 12h (2026-12-02): the Add Vehicle flow previously offered 1h/3h/6h/
-  // 24h/Weekly/Monthly with no 12h row, so the 12h package price could
-  // never be set by the owner — it was only derived as 60% of daily.
+  // 12h (2026-12-02): previously no 12h row, so the 12h price was only derived.
   final bool enable12Hours;
   final ValueChanged<bool> onToggle12Hours;
   final TextEditingController rate12HoursController;
@@ -34,10 +34,12 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final ValueChanged<bool> onToggleMonthly;
   final TextEditingController rateMonthlyController;
 
-  // Audit §5 finish (O07): the Out-City day rate. The In-City day rate IS the 24h
-  // package rate, so its row below reuses [rate24HoursController] — one rate,
-  // shown in both places. Typing the full-day rate prefills the out-city field while it is empty.
+  // Audit §5 finish (O07): the Out-City day rate (24h row reused).
   final TextEditingController outCityDayRateController;
+
+  // 2026-12-03: per-destination-city flat out-of-city rates.
+  final List<CityRateEntity> cityRates;
+  final ValueChanged<List<CityRateEntity>>? onCityRatesChanged;
 
   final bool supportSelfDrive;
   final ValueChanged<bool> onToggleSelfDrive;
@@ -45,13 +47,11 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final bool supportWithDriver;
   final ValueChanged<bool> onToggleWithDriver;
 
-  // 2026-12-03: the deposit is optional per vehicle — the owner
-  // turns it on/off here; the amount field is disabled while off.
+  // 2026-12-03: the deposit is optional per vehicle (off = disabled amount).
   final bool enableSecurityDeposit;
   final ValueChanged<bool> onToggleSecurityDeposit;
   final TextEditingController securityDepositController;
-  // 2026-12-03: the advance is a percentage (0–100) of the booking
-  // total, set per vehicle — the old fixed-Rs advance field is gone.
+  // 2026-12-03: the advance is a percentage (0–100) of the booking total.
   final TextEditingController advancePercentController;
   final TextEditingController extraHourChargeController;
 
@@ -83,6 +83,8 @@ class VehicleRatesStepWidget extends StatelessWidget {
     required this.onToggleMonthly,
     required this.rateMonthlyController,
     required this.outCityDayRateController,
+    this.cityRates = const [],
+    this.onCityRatesChanged,
     required this.supportSelfDrive,
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
@@ -111,8 +113,7 @@ class VehicleRatesStepWidget extends StatelessWidget {
         _packageRow(context, l10n.addVehicleRate1Hour, rate1HourController, enable1Hour, onToggle1Hour),
         _packageRow(context, l10n.addVehicleRate3Hours, rate3HoursController, enable3Hours, onToggle3Hours),
         _packageRow(context, l10n.addVehicleRate6Hours, rate6HoursController, enable6Hours, onToggle6Hours),
-        // No addVehicleRate12Hours l10n key exists; reuse the existing
-        // 12h display string (pricingPackage12h = '12-Hour Half Day').
+        // No addVehicleRate12Hours l10n key; reuse pricingPackage12h.
         _packageRow(context, l10n.pricingPackage12h, rate12HoursController, enable12Hours, onToggle12Hours),
         _packageRow(context, l10n.addVehicleRateFullDay, rate24HoursController, enable24Hours, onToggle24Hours, onChanged: (v) { if (outCityDayRateController.text.isEmpty) outCityDayRateController.text = v; }),
         _packageRow(context, l10n.addVehicleRateWeekly, rateWeeklyController, enableWeekly, onToggleWeekly),
@@ -136,6 +137,9 @@ class VehicleRatesStepWidget extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+
+        CityRatesEditor(rates: cityRates, onChanged: onCityRatesChanged ?? (_) {}),
         const SizedBox(height: 16),
 
         Text(l10n.addVehicleServiceType, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),

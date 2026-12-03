@@ -41,6 +41,9 @@ class ManualBookingCarStep extends StatefulWidget {
     required this.onTripTypeChanged,
     this.selectedFixedRoute,
     this.onFixedRouteChanged,
+    this.selectedCityRate,
+    this.onCityRateChanged,
+    this.onCityRatePicked,
     required this.onAvailabilityChanged,
     this.existingBookings,
     this.driverRatePerDayPkr,
@@ -64,6 +67,9 @@ class ManualBookingCarStep extends StatefulWidget {
   final ValueChanged<bool> onTripTypeChanged;
   final FixedRouteEntity? selectedFixedRoute;
   final ValueChanged<FixedRouteEntity?>? onFixedRouteChanged;
+  final CityRateEntity? selectedCityRate;
+  final ValueChanged<CityRateEntity?>? onCityRateChanged;
+  final ValueChanged<CityRateEntity?>? onCityRatePicked;
   final ValueChanged<bool?> onAvailabilityChanged;
 
   /// Test override: check against these bookings, not Firestore.
@@ -184,7 +190,8 @@ class _ManualBookingCarStepState extends State<ManualBookingCarStep> {
           pickup: widget.pickupTime,
           returnTime: widget.returnTime,
           selectedFixedRoute: widget.selectedFixedRoute,
-          onFixedRouteChanged: widget.onFixedRouteChanged, driverRatePerDayPkr: widget.driverRatePerDayPkr,
+          onFixedRouteChanged: widget.onFixedRouteChanged, selectedCityRate: widget.selectedCityRate,
+          onCityRateChanged: widget.onCityRateChanged, onCityRatePicked: widget.onCityRatePicked, driverRatePerDayPkr: widget.driverRatePerDayPkr,
         ),
         const SizedBox(height: 14),
         Align(

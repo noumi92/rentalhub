@@ -7,7 +7,10 @@ class RateMatrixFieldWidget extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final String hint;
-  final String kmCap;
+  // 2026-12-03: the km cap subtitle is gone (no km allowances
+  // anywhere now); the field is optional and only renders when
+  // given — e.g. the extra-hour "Charged for late returns" note.
+  final String? kmCap;
 
   /// Audit §6: a disabled package's price field is greyed out and
   /// not editable (the add-vehicle rates step already does this).
@@ -23,7 +26,7 @@ class RateMatrixFieldWidget extends StatelessWidget {
     required this.controller,
     required this.label,
     required this.hint,
-    required this.kmCap,
+    this.kmCap,
     this.enabled = true,
     this.suffix,
     this.showCurrencyPrefix = true,
@@ -56,13 +59,15 @@ class RateMatrixFieldWidget extends StatelessWidget {
                     color: enabled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  kmCap,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
+                if (kmCap != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    kmCap!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
               ],
             ),
           ),

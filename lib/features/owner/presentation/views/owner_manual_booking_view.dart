@@ -152,6 +152,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       pickupTime: _draft.pickupTime,
       returnTime: _draft.returnTime,
       fixedRoute: _draft.selectedRoute,
+      cityRate: _draft.selectedCityRate,
       rentAmount: _draft.rentAmount,
       driverAmount: _draft.driverAmount,
       discountAmountPkr: _draft.discount > 0 ? _draft.discount.toDouble() : null,
@@ -223,6 +224,8 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
           onReturnChanged: (next) => setState(() => _draft.onReturnChanged(next)),
           onTripTypeChanged: (v) => setState(() => _draft.isOutOfCity = v),
           selectedFixedRoute: _draft.selectedRoute, onFixedRouteChanged: (r) => setState(() => _draft.selectedRoute = r),
+          selectedCityRate: _draft.selectedCityRate, onCityRateChanged: (c) => setState(() => _draft.selectedCityRate = c),
+          onCityRatePicked: (r) => setState(() => _draft.selectCityRate(r)),
           onAvailabilityChanged: (free) => _draft.carFree = free,
           driverRatePerDayPkr: _driverRatePerDayPkr,
         );

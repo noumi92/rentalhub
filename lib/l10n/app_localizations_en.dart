@@ -2942,7 +2942,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pricingOutOfCityDaily => 'Out-of-City Daily (24h)';
 
   @override
-  String get pricingOutOfCityDailyCap => '300 km included + tracker cleared';
+  String get pricingOutOfCityDailyCap => 'Applies outside the city';
 
   @override
   String get pricingSecurityDeposit => 'Security';
@@ -2966,11 +2966,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pricingExtraKmCharge => 'Extra KM Charge';
 
   @override
-  String get pricingExtraKmCap => 'Charged beyond the included km';
+  String get pricingExtraKmCap => 'Excess-km charge on older bookings';
 
   @override
   String get pricingOutOfCityKmAllowance =>
-      'Out-of-City KM Allowance (per day)';
+      'Estimated KM per day (out of city)';
 
   @override
   String get pricingOutOfCityKmCap =>
@@ -6450,8 +6450,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pricingPerKmQuestion => 'Per KM Pricing?';
 
   @override
-  String get pricingPerKmQuestionHint =>
-      'Charge for kilometres beyond the package limit';
+  String get pricingPerKmQuestionHint => 'Charge for every kilometre driven';
 
   @override
   String get ratesCustomTitle => 'Custom Rates';

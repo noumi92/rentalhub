@@ -136,6 +136,145 @@ class CustomRateEntity extends Equatable {
   List<Object?> get props => [name, pricePkr, period];
 }
 
+/// 2026-12-03: one owner-set flat rate for an out-of-city trip to a
+/// destination city — city-based, NOT derived from the hourly/daily
+/// rates. A vehicle with a rate for the destination city charges
+/// that flat price for the trip (see [OutCityPricing]); a city with
+/// no rate falls back to the shop fixed route, then the day/per-km
+/// rate. Stored under `city_rates` on the vehicle doc as
+/// `{city, duration_hours, price_pkr}` maps; missing means no city
+/// rates.
+///
+/// Duration (2026-12-03 revision): each rate carries the trip
+/// length it prices, in whole hours — 1 = 1 hour, 24 = 1 day,
+/// 168 = 7 days, 720 = 30 days. A rate with a null [durationHours]
+/// is a legacy rate written before durations existed: it applies to
+/// any trip length. `toMap` always writes `duration_hours` (null
+/// for legacy rates), so a re-save upgrades the stored shape
+/// without changing what the rate means.
+class CityRateEntity extends Equatable {
+  final String city;
+
+  /// Trip length this rate prices, in whole hours, or null for a
+  /// legacy duration-less rate (applies to any trip length).
+  final int? durationHours;
+  final int pricePkr;
+
+  const CityRateEntity({
+    required this.city,
+    this.durationHours,
+    required this.pricePkr,
+  });
+
+  /// Human duration label — '1 hour', '3 hours', '1 day',
+  /// '2 days', '7 days', '30 days' — or 'Any duration' for a
+  /// legacy duration-less rate.
+  String get durationLabel {
+    final hours = durationHours;
+    if (hours == null) return 'Any duration';
+    if (hours <= 0) return 'Any duration';
+    if (hours == 1) return '1 hour';
+    if (hours < 24) return '$hours hours';
+    if (hours % 24 == 0) {
+      final days = hours ~/ 24;
+      return days == 1 ? '1 day' : '$days days';
+    }
+    return '$hours hours';
+  }
+
+  /// Adjective form — '1-hour', '2-day', '7-day' — for picker
+  /// copy ('No 2-day rate set — … the 7-day option').
+  static String durationAdjective(int hours) {
+    if (hours < 24) return hours <= 1 ? '1-hour' : '$hours-hour';
+    if (hours % 24 == 0) {
+      final days = hours ~/ 24;
+      return days == 1 ? '1-day' : '$days-day';
+    }
+    return '$hours-hour';
+  }
+
+  /// Booking summary line — 'Hyderabad — 7 days — Rs. 30,000',
+  /// or 'Hyderabad — Rs. 5,000' for a legacy duration-less rate —
+  /// so the owner can see which option was picked. The price is
+  /// passed in already formatted (formatRs) by the caller.
+  String summary(String formattedPrice) => durationHours == null
+      ? '$city — $formattedPrice'
+      : '$city — $durationLabel — $formattedPrice';
+
+  /// Rates for [destinationCity] in [rates], duration-ascending
+  /// (legacy duration-less rates last). The match is
+  /// case-insensitive and ignores surrounding whitespace.
+  static List<CityRateEntity> ratesForCity(
+      List<CityRateEntity> rates, String? destinationCity) {
+    final want = destinationCity?.trim().toLowerCase();
+    if (want == null || want.isEmpty) return const [];
+    final matches = rates
+        .where((r) =>
+            r.city.trim().toLowerCase() == want && r.pricePkr > 0)
+        .toList();
+    matches.sort((a, b) {
+      final ad = a.durationHours;
+      final bd = b.durationHours;
+      if (ad == null && bd == null) return 0;
+      if (ad == null) return 1;
+      if (bd == null) return -1;
+      return ad.compareTo(bd);
+    });
+    return matches;
+  }
+
+  /// The rate in [rates] that prices a trip to [destinationCity]
+  /// lasting [tripHours] hours, or null. Resolution, in order:
+  /// (a) the rate whose duration EXACTLY matches the trip length;
+  /// (b) the smallest rate whose duration COVERS the trip
+  /// (package-tier behaviour — you buy the tier that covers you);
+  /// (c) a legacy duration-less rate, if one exists. With no trip
+  /// length given only (c) applies.
+  static CityRateEntity? matchFor(List<CityRateEntity> rates,
+      String? destinationCity,
+      {int? tripHours}) {
+    final matches = ratesForCity(rates, destinationCity);
+    if (matches.isEmpty) return null;
+    if (tripHours != null) {
+      for (final r in matches) {
+        if (r.durationHours == tripHours) return r;
+      }
+      for (final r in matches) {
+        final d = r.durationHours;
+        if (d != null && d >= tripHours) return r;
+      }
+    }
+    for (final r in matches) {
+      if (r.durationHours == null) return r;
+    }
+    return null;
+  }
+
+  CityRateEntity copyWith({String? city, int? durationHours, int? pricePkr}) {
+    return CityRateEntity(
+      city: city ?? this.city,
+      durationHours: durationHours ?? this.durationHours,
+      pricePkr: pricePkr ?? this.pricePkr,
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+        'city': city,
+        'duration_hours': durationHours,
+        'price_pkr': pricePkr,
+      };
+
+  factory CityRateEntity.fromMap(Map<String, dynamic> map) =>
+      CityRateEntity(
+        city: (map['city'] as String?) ?? '',
+        durationHours: (map['duration_hours'] as num?)?.toInt(),
+        pricePkr: (map['price_pkr'] as num?)?.toInt() ?? 0,
+      );
+
+  @override
+  List<Object?> get props => [city, durationHours, pricePkr];
+}
+
 class VehicleEntity extends Equatable {
   final String vehicleId;
   final String shopId;
@@ -205,6 +344,11 @@ class VehicleEntity extends Equatable {
   /// Audit §5 (P4-O07): the owner's custom rates (see
   /// [CustomRateEntity]). Empty by default — never prefilled.
   final List<CustomRateEntity> customRates;
+
+  /// 2026-12-03: per-destination-city flat out-of-city rates (see
+  /// [CityRateEntity]). Empty by default — older documents without
+  /// them price out-of-city as before.
+  final List<CityRateEntity> cityRates;
 
   /// 010b out-of-city rules: the shop's home city and the radius (km)
   /// around it that counts as "in city". Nullable — older documents
@@ -281,6 +425,7 @@ class VehicleEntity extends Equatable {
     this.outOfCityKmPerDay,
     this.perKmPricingEnabled = true,
     this.customRates = const [],
+    this.cityRates = const [],
     this.homeCity,
     this.homeCityRadiusKm,
     this.outCityMode,
@@ -344,6 +489,40 @@ class VehicleEntity extends Equatable {
   List<VehiclePackageEntity> get enabledPackages =>
       effectivePackages.where((p) => p.enabled).toList();
 
+  /// All rates set for [destinationCity], duration-ascending
+  /// (legacy duration-less rates last), or empty. The match is
+  /// case-insensitive and ignores surrounding whitespace.
+  List<CityRateEntity> cityRatesFor(String? destinationCity) =>
+      CityRateEntity.ratesForCity(cityRates, destinationCity);
+
+  /// Distinct destination cities with rates, first-seen order.
+  List<String> get cityRateCities {
+    final seen = <String>{};
+    final cities = <String>[];
+    for (final r in cityRates) {
+      final city = r.city.trim();
+      if (city.isEmpty || !seen.add(city.toLowerCase())) continue;
+      cities.add(city);
+    }
+    return cities;
+  }
+
+  /// The rate that prices a trip to [destinationCity] lasting
+  /// [tripHours] hours, or null when no rate applies (see
+  /// [CityRateEntity.matchFor]: exact duration, then smallest
+  /// covering duration, then a legacy duration-less rate; with no
+  /// trip length only the legacy rate applies).
+  CityRateEntity? cityRateOptionFor(String? destinationCity,
+          {int? tripHours}) =>
+      CityRateEntity.matchFor(cityRates, destinationCity,
+          tripHours: tripHours);
+
+  /// The flat out-of-city price for a trip to [destinationCity]
+  /// lasting [tripHours] hours, or null when this vehicle has no
+  /// rate for that city (see [cityRateOptionFor]).
+  int? cityRateFor(String? destinationCity, {int? tripHours}) =>
+      cityRateOptionFor(destinationCity, tripHours: tripHours)?.pricePkr;
+
   VehicleEntity copyWith({
     String? vehicleId,
     String? shopId,
@@ -389,6 +568,7 @@ class VehicleEntity extends Equatable {
     int? outOfCityKmPerDay,
     bool? perKmPricingEnabled,
     List<CustomRateEntity>? customRates,
+    List<CityRateEntity>? cityRates,
     String? homeCity,
     int? homeCityRadiusKm,
     String? outCityMode,
@@ -445,6 +625,7 @@ class VehicleEntity extends Equatable {
       outOfCityKmPerDay: outOfCityKmPerDay ?? this.outOfCityKmPerDay,
       perKmPricingEnabled: perKmPricingEnabled ?? this.perKmPricingEnabled,
       customRates: customRates ?? this.customRates,
+      cityRates: cityRates ?? this.cityRates,
       homeCity: homeCity ?? this.homeCity,
       homeCityRadiusKm: homeCityRadiusKm ?? this.homeCityRadiusKm,
       outCityMode: outCityMode ?? this.outCityMode,
@@ -502,6 +683,7 @@ class VehicleEntity extends Equatable {
         outOfCityKmPerDay,
         perKmPricingEnabled,
         customRates,
+        cityRates,
         homeCity,
         homeCityRadiusKm,
         outCityMode,

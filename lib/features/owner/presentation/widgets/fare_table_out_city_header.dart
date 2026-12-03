@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../l10n/app_localizations.dart';
+import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../../fleet/domain/entities/fixed_route_entity.dart';
@@ -57,7 +58,9 @@ class FareTableOutCityHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(l10n.fareFixedRoute(route.displayName), style: bold),
-            Text(l10n.fixedRouteSummary(route.distanceKm, formatRs(route.fixedPricePkr)), style: Theme.of(context).textTheme.labelSmall),
+            // 2026-12-03: the vehicle's rate for this city beats
+            // the route's own price — show the price actually charged.
+            Text(l10n.fixedRouteSummary(route.distanceKm, formatRs(OutCityPricing.flatPriceFor(vehicle: v, destinationCity: route.destinationCity, fixedRoute: route) ?? route.fixedPricePkr)), style: Theme.of(context).textTheme.labelSmall),
           ],
         ),
       );

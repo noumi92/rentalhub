@@ -69,6 +69,10 @@ class _OwnerPriceEstimateViewState extends State<OwnerPriceEstimateView> {
       (l10n.estimateOutCityDay, outCity),
       (l10n.estimateWeekly, _priceOf('Weekly')),
       (l10n.estimateMonthly, _priceOf('Monthly')),
+      // Out-of-city flat rates by city (2026-12-03): a city with a
+      // set rate costs that flat price for the trip.
+      for (final r in v.cityRates)
+        (r.durationHours == null ? '${r.city} (out of city)' : '${r.city} — ${r.durationLabel} (out of city)', r.pricePkr),
     ];
     return Scaffold(
       body: SafeArea(

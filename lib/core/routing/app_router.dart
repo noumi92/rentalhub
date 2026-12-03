@@ -1044,6 +1044,7 @@ class AppRouter {
                     pickupTime: pickup,
                     returnTime: returnTime,
                     fixedRoute: extra?['fixedRoute'] as FixedRouteEntity?,
+                    cityRate: extra?['cityRate'] as CityRateEntity?,
                     rentAmount: extra?['rentAmount'] as int? ?? 0,
                     driverAmount: extra?['driverAmount'] as int? ?? 0,
                     discountAmountPkr:

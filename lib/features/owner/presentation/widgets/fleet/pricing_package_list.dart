@@ -49,7 +49,6 @@ class PricingPackageList extends StatelessWidget {
                   controller: priceController(packages[i].label),
                   label: _title(l10n, packages[i].label),
                   hint: l10n.amountRs(formatRs(packages[i].pricePkr)),
-                  kmCap: l10n.pricingKmIncluded(packages[i].kmIncluded),
                   // Audit §6: a disabled package's price is not editable.
                   enabled: packages[i].enabled,
                 ),
