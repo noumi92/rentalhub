@@ -37,7 +37,6 @@ import 'package:rentalhub/features/owner/presentation/widgets/dispute_detail_she
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_list_section.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_vehicle_card.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/pricing_trip_charges.dart';
-import 'package:rentalhub/features/owner/presentation/widgets/fleet/rate_matrix_field_widget.dart';
 import 'package:rentalhub/l10n/app_localizations.dart';
 
 // Team G (2026-11-15 audit §10, BP-1–BP-21): bottom dead-space sweep.
