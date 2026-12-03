@@ -5,6 +5,7 @@ import 'package:rentalhub/core/di/injection_container.dart' as di;
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/fleet/domain/repositories/fleet_repository.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
+import 'package:rentalhub/features/owner/presentation/widgets/city_rates_editor.dart';
 import 'package:rentalhub/l10n/app_localizations.dart';
 
 // 09b "Package Rates" (deck p.4): the simple per-package editor —
@@ -52,12 +53,14 @@ void main() {
     ],
   );
 
-  Future<void> pumpEditor(WidgetTester tester, {VoidCallback? onSaved}) async {
+  Future<void> pumpEditor(WidgetTester tester,
+      {VoidCallback? onSaved, VehicleEntity? vehicle}) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: OwnerRateMatrixView(vehicle: testVehicle, onRatesSaved: onSaved),
+        home: OwnerRateMatrixView(
+            vehicle: vehicle ?? testVehicle, onRatesSaved: onSaved),
       ),
     );
     await tester.pumpAndSettle();
@@ -167,6 +170,39 @@ void main() {
       await tester.tap(find.text('Save package'));
       await tester.pumpAndSettle();
       expect(saved, isFalse);
+    });
+  });
+
+  group('09b package rates editor — per-city rates (2026-12-03)', () {
+    testWidgets('Manage Rates shows the city-rates editor with the stored rates',
+        (tester) async {
+      final vehicle = testVehicle.copyWith(cityRates: const [
+        CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000),
+      ]);
+      await pumpEditor(tester, vehicle: vehicle);
+      expect(find.byType(CityRatesEditor), findsOneWidget);
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(fieldShows(tester, 'Hyderabad'), isTrue);
+    });
+
+    testWidgets('saving keeps the stored city rates', (tester) async {
+      final repo = di.sl<FleetRepository>();
+      final vehicle = testVehicle.copyWith(cityRates: const [
+        CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000),
+      ]);
+      await repo.addVehicle(shopId: 'shop-1', vehicle: vehicle);
+      bool saved = false;
+      await pumpEditor(tester, vehicle: vehicle, onSaved: () => saved = true);
+      await tester.tap(find.text('Save package'));
+      await tester.pumpAndSettle();
+      expect(saved, isTrue);
+      final cars = await repo.getShopVehicles('shop-1');
+      final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rates-9b');
+      expect(stored.cityRates.length, 1);
+      // A bare cityRateFor without a trip length only matches a
+      // legacy duration-less rate, so pass the trip length: the
+      // stored 1-day Hyderabad rate is Rs. 5,000.
+      expect(stored.cityRateFor('Hyderabad', tripHours: 24), 5000);
     });
   });
 

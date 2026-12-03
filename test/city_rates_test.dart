@@ -1,9 +1,11 @@
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rentalhub/features/bookings/presentation/views/rent_package_picker_view.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/city_rate_options.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/package_tier_list.dart';
 import 'package:rentalhub/features/bookings/utils/out_city_pricing.dart';
+import 'package:rentalhub/features/fleet/data/datasources/fleet_remote_data_source.dart';
 import 'package:rentalhub/features/fleet/data/models/vehicle_model.dart';
 import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
@@ -855,6 +857,33 @@ void main() {
       expect(find.text('Other cities (per day)'), findsOneWidget);
       expect(find.text('Unlimited km'), findsNothing);
       expect(find.textContaining('km included'), findsNothing);
+    });
+  });
+
+  group('pricing write persists city_rates (2026-12-03)', () {
+    test('edited rates reach Firestore, and clearing them clears the field',
+        () async {
+      final fake = FakeFirebaseFirestore();
+      final ds = FleetRemoteDataSource(firestore: fake);
+      await fake.collection('vehicles').doc('veh-city').set(
+          VehicleModel.fromEntity(
+                  vehicleFor(cityRates: const [hyderabadDay]))
+              .toMap());
+      // Editing the rates (as the out-of-city rules screen and the
+      // rate matrix do) must land on the vehicle doc — the pricing
+      // write used to omit city_rates, so edits only lived in memory.
+      await ds.updateVehiclePricing(
+          vehicleId: 'veh-city',
+          vehicle: vehicleFor(
+              cityRates: const [hyderabadDay, hyderabadWeek]));
+      var doc = await fake.collection('vehicles').doc('veh-city').get();
+      expect((doc.data()?['city_rates'] as List).length, 2);
+      // Removing all rows clears the field instead of leaving stale
+      // rates behind.
+      await ds.updateVehiclePricing(
+          vehicleId: 'veh-city', vehicle: vehicleFor());
+      doc = await fake.collection('vehicles').doc('veh-city').get();
+      expect(doc.data()?['city_rates'], isEmpty);
     });
   });
 

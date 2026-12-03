@@ -527,6 +527,13 @@ class FleetRemoteDataSource {
         'outCityPerKmPkr': map['outCityPerKmPkr'],
       if (map['outCityFixedRouteId'] != null)
         'outCityFixedRouteId': map['outCityFixedRouteId'],
+      // 2026-12-03: per-city out-of-city rates — without this line,
+      // edits from the out-of-city rules screen and the rate matrix
+      // never reached Firestore (the in-memory list has the full
+      // model, so only the persisted write dropped them). Always
+      // written, even when empty, so removing all rows clears the
+      // field instead of leaving stale rates behind.
+      'city_rates': map['city_rates'] ?? [],
       if (map['driverNightStayPkr'] != null)
         'driverNightStayPkr': map['driverNightStayPkr'],
       if (map['tollsPaidBy'] != null) 'tollsPaidBy': map['tollsPaidBy'],

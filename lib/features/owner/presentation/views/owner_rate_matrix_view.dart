@@ -5,6 +5,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../fleet/domain/usecases/update_vehicle_pricing_usecase.dart';
+import '../widgets/city_rates_editor.dart';
 import '../widgets/fleet/pricing_chrome.dart';
 import '../widgets/fleet/pricing_drive_mode_card.dart';
 import '../widgets/fleet/pricing_out_city_modes.dart';
@@ -40,7 +41,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
   String _selectedLabel = '24h';
   late TextEditingController _outOfCityController, _perKmController, _extraHourController, _extraKmController, _outOfCityKmController;
   late bool _isSelfDrive, _isWithDriver, _perKmEnabled;
-  late String _outCityMode; late String? _selectedRouteId; final Map<String, GlobalKey> _chipKeys = {};
+  late String _outCityMode; late String? _selectedRouteId; final Map<String, GlobalKey> _chipKeys = {}; late List<CityRateEntity> _cityRates;
   bool _isSaving = false;
   late String _initialSnapshot;
   bool _discardConfirmed = false;
@@ -58,7 +59,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     for (final p in _packages) { _priceControllers[p.label] = TextEditingController(text: p.pricePkr.toString()); _chipKeys[p.label] = GlobalKey(); }
     _outOfCityController = TextEditingController(text: (v.rates.outOfCityDaily ?? (v.rates.daily24 * 1.3).round()).toString());
     _perKmController = TextEditingController(text: (v.outCityPerKmPkr ?? 30).toString());
-    _outCityMode = v.outCityMode ?? 'perDay'; _selectedRouteId = v.outCityFixedRouteId;
+    _outCityMode = v.outCityMode ?? 'perDay'; _selectedRouteId = v.outCityFixedRouteId; _cityRates = List.of(v.cityRates);
     _extraHourController = TextEditingController(text: (v.extraHourPkr ?? 600).toString());
     _extraKmController = TextEditingController(text: (v.extraKmPkr ?? 100).toString());
     _outOfCityKmController = TextEditingController(text: (v.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay).toString());
@@ -83,7 +84,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
   /// One string capturing every editable value, for the dirty check.
   /// The selected chip is UI state, not data — switching packages
   /// never marks the form dirty.
-  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _outOfCityController.text, _extraHourController.text, _extraKmController.text, _outOfCityKmController.text, '$_isSelfDrive', '$_isWithDriver', '$_perKmEnabled', _outCityMode, _perKmController.text, '$_selectedRouteId'].join('|');
+  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _outOfCityController.text, _extraHourController.text, _extraKmController.text, _outOfCityKmController.text, '$_isSelfDrive', '$_isWithDriver', '$_perKmEnabled', _outCityMode, _perKmController.text, '$_selectedRouteId', _cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')].join('|');
 
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
@@ -167,6 +168,9 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
         // Deposit / advance / fuel policy / custom rates are edited
         // elsewhere (010b / legacy data) — pass them through untouched.
         customRates: widget.vehicle.customRates,
+        // 2026-12-03: per-city rates are edited here too (same
+        // editor as Add Vehicle / out-of-city rules).
+        cityRates: _cityRates,
       );
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
@@ -229,6 +233,8 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
                       Text(l10n.outCityRulesAppliesAll, style: Theme.of(context).textTheme.labelSmall),
                       const SizedBox(height: 8),
                       PricingOutCityModes(mode: _outCityMode, onModeChanged: (m) => setState(() => _outCityMode = m), outOfCityController: _outOfCityController, perKmController: _perKmController, extraKmController: _extraKmController, outOfCityKmController: _outOfCityKmController, perKmEnabled: _perKmEnabled, onPerKmChanged: (val) => setState(() => _perKmEnabled = val), shopId: v.shopId, selectedRouteId: _selectedRouteId, onRouteChanged: (id) => setState(() => _selectedRouteId = id)),
+                      const SizedBox(height: 18),
+                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v)),
                     ],
                   ),
                 ),
