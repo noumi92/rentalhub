@@ -75,6 +75,7 @@ class VehicleModel extends VehicleEntity {
     super.monthlyRate,
     super.securityDepositPkr,
     super.advanceRequiredPkr,
+    super.advancePercent,
     super.extraHourPkr,
     super.withDriverSurchargePkr,
     super.fuelPolicy,
@@ -130,6 +131,9 @@ class VehicleModel extends VehicleEntity {
     int? monthlyRate,
     int? securityDepositPkr,
     int? advanceRequiredPkr,
+    int? advancePercent,
+    bool clearSecurityDeposit = false,
+    bool clearAdvancePercent = false,
     int? extraHourPkr,
     int? withDriverSurchargePkr,
     String? fuelPolicy,
@@ -182,8 +186,9 @@ class VehicleModel extends VehicleEntity {
       insurancePolicy: insurancePolicy ?? this.insurancePolicy,
       weeklyRate: weeklyRate ?? this.weeklyRate,
       monthlyRate: monthlyRate ?? this.monthlyRate,
-      securityDepositPkr: securityDepositPkr ?? this.securityDepositPkr,
+      securityDepositPkr: clearSecurityDeposit ? null : securityDepositPkr ?? this.securityDepositPkr,
       advanceRequiredPkr: advanceRequiredPkr ?? this.advanceRequiredPkr,
+      advancePercent: clearAdvancePercent ? null : advancePercent ?? this.advancePercent,
       extraHourPkr: extraHourPkr ?? this.extraHourPkr,
       withDriverSurchargePkr:
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
@@ -244,6 +249,7 @@ class VehicleModel extends VehicleEntity {
         'securityDepositPkr': securityDepositPkr,
       if (advanceRequiredPkr != null)
         'advanceRequiredPkr': advanceRequiredPkr,
+      if (advancePercent != null) 'advance_percent': advancePercent,
       if (extraHourPkr != null) 'extraHourPkr': extraHourPkr,
       if (withDriverSurchargePkr != null)
         'withDriverSurchargePkr': withDriverSurchargePkr,
@@ -311,6 +317,7 @@ class VehicleModel extends VehicleEntity {
       monthlyRate: (map['monthlyRate'] as num?)?.toInt(),
       securityDepositPkr: (map['securityDepositPkr'] as num?)?.toInt(),
       advanceRequiredPkr: (map['advanceRequiredPkr'] as num?)?.toInt(),
+      advancePercent: (map['advance_percent'] as num?)?.toInt(),
       extraHourPkr: (map['extraHourPkr'] as num?)?.toInt(),
       withDriverSurchargePkr:
           (map['withDriverSurchargePkr'] as num?)?.toInt(),
@@ -376,6 +383,7 @@ class VehicleModel extends VehicleEntity {
       monthlyRate: entity.monthlyRate,
       securityDepositPkr: entity.securityDepositPkr,
       advanceRequiredPkr: entity.advanceRequiredPkr,
+      advancePercent: entity.advancePercent,
       extraHourPkr: entity.extraHourPkr,
       withDriverSurchargePkr: entity.withDriverSurchargePkr,
       fuelPolicy: entity.fuelPolicy,

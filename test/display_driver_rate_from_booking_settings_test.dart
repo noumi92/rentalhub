@@ -180,6 +180,53 @@ void main() {
     });
   });
 
+  group('VehicleDetailPackages deposit visibility (2026-12-03)', () {
+    testWidgets('deposit set -> slab and refund terms show',
+        (tester) async {
+      await pumpCard(
+        tester,
+        VehicleDetailPackages(
+          vehicle: vehicle,
+          withDriver: false,
+          onDriveModeChanged: (_) {},
+        ),
+      );
+      expect(find.textContaining('Security: Rs. 20,000'), findsOneWidget);
+      expect(find.textContaining('Security refunded after return'),
+          findsOneWidget);
+    });
+
+    testWidgets('deposit null -> slab and refund terms hidden',
+        (tester) async {
+      await pumpCard(
+        tester,
+        VehicleDetailPackages(
+          vehicle: vehicle.copyWith(clearSecurityDeposit: true),
+          withDriver: false,
+          onDriveModeChanged: (_) {},
+        ),
+      );
+      expect(find.textContaining('Security:'), findsNothing);
+      expect(find.textContaining('Security refunded after return'),
+          findsNothing);
+    });
+
+    testWidgets('deposit 0 -> slab and refund terms hidden',
+        (tester) async {
+      await pumpCard(
+        tester,
+        VehicleDetailPackages(
+          vehicle: vehicle.copyWith(securityDepositPkr: 0),
+          withDriver: false,
+          onDriveModeChanged: (_) {},
+        ),
+      );
+      expect(find.textContaining('Security:'), findsNothing);
+      expect(find.textContaining('Security refunded after return'),
+          findsNothing);
+    });
+  });
+
   group('VehicleDetailView loads the booking setting', () {
     testWidgets('setting 2500 -> package price and Book Now rate 8,500',
         (tester) async {

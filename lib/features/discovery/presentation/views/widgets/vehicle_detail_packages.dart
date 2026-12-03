@@ -72,6 +72,10 @@ class VehicleDetailPackages extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        // 2026-12-03: the deposit slab (and its refund terms) only
+        // render when there is a deposit to show — off (null/0)
+        // hides it in self-drive; the with-driver slab is unaffected.
+        if (withDriver || (v.securityDepositPkr ?? 0) > 0) ...[
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -127,6 +131,7 @@ class VehicleDetailPackages extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
         ),
+        ],
       ],
     );
   }

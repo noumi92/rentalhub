@@ -181,6 +181,11 @@ class VehicleEntity extends Equatable {
   final int? monthlyRate;
   final int? securityDepositPkr;
   final int? advanceRequiredPkr;
+  /// 2026-12-03: the owner's advance as a percentage of the booking
+  /// total (0–100), set per vehicle. When set it wins over the legacy
+  /// fixed [advanceRequiredPkr]; when unset, the fixed amount (old
+  /// vehicles) or the 25% fallback in [PackagePricing] applies.
+  final int? advancePercent;
   final int? extraHourPkr;
   final int? withDriverSurchargePkr;
   final String? fuelPolicy;
@@ -267,6 +272,7 @@ class VehicleEntity extends Equatable {
     this.monthlyRate,
     this.securityDepositPkr,
     this.advanceRequiredPkr,
+    this.advancePercent,
     this.extraHourPkr,
     this.withDriverSurchargePkr,
     this.fuelPolicy,
@@ -372,6 +378,9 @@ class VehicleEntity extends Equatable {
     int? monthlyRate,
     int? securityDepositPkr,
     int? advanceRequiredPkr,
+    int? advancePercent,
+    bool clearSecurityDeposit = false,
+    bool clearAdvancePercent = false,
     int? extraHourPkr,
     int? withDriverSurchargePkr,
     String? fuelPolicy,
@@ -424,8 +433,9 @@ class VehicleEntity extends Equatable {
       insurancePolicy: insurancePolicy ?? this.insurancePolicy,
       weeklyRate: weeklyRate ?? this.weeklyRate,
       monthlyRate: monthlyRate ?? this.monthlyRate,
-      securityDepositPkr: securityDepositPkr ?? this.securityDepositPkr,
+      securityDepositPkr: clearSecurityDeposit ? null : securityDepositPkr ?? this.securityDepositPkr,
       advanceRequiredPkr: advanceRequiredPkr ?? this.advanceRequiredPkr,
+      advancePercent: clearAdvancePercent ? null : advancePercent ?? this.advancePercent,
       extraHourPkr: extraHourPkr ?? this.extraHourPkr,
       withDriverSurchargePkr:
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
@@ -483,6 +493,7 @@ class VehicleEntity extends Equatable {
         monthlyRate,
         securityDepositPkr,
         advanceRequiredPkr,
+        advancePercent,
         extraHourPkr,
         withDriverSurchargePkr,
         fuelPolicy,

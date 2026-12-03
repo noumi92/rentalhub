@@ -152,6 +152,7 @@ class BookingEntity extends Equatable {
   BookingEntity copyWith({
     String? status,
     int? totalAmount,
+    int? advanceRequired,
     int? advancePaid,
     String? paymentProofUrl,
     String? transactionId,
@@ -195,7 +196,7 @@ class BookingEntity extends Equatable {
       pickupTime: pickupTime,
       returnTime: returnTime,
       totalAmount: totalAmount ?? this.totalAmount,
-      advanceRequired: advanceRequired,
+      advanceRequired: advanceRequired ?? this.advanceRequired,
       advancePaid: advancePaid ?? this.advancePaid,
       remainingBalance:
           (totalAmount ?? this.totalAmount) - (advancePaid ?? this.advancePaid),

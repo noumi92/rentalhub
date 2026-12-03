@@ -552,6 +552,11 @@ class BookingRemoteDataSource {
     String? selectedPaymentAccount,
     DateTime? paymentDeadline,
     int? kmLimit,
+    // 2026-12-03: the owner-adjusted advance and deposit at
+    // approval — the computed advance amount and the deposit
+    // amount (0 when the deposit is turned off for this booking).
+    int? advanceRequired,
+    double? depositAmountPkr,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -571,6 +576,8 @@ class BookingRemoteDataSource {
       selectedPaymentAccount: selectedPaymentAccount,
       paymentDeadline: paymentDeadline,
       kmLimit: kmLimit,
+      advanceRequired: advanceRequired,
+      depositAmountPkr: depositAmountPkr,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -587,6 +594,12 @@ class BookingRemoteDataSource {
     }
     if (kmLimit != null) {
       fields['kmLimit'] = kmLimit;
+    }
+    if (advanceRequired != null) {
+      fields['advanceRequired'] = advanceRequired;
+    }
+    if (depositAmountPkr != null) {
+      fields['depositAmountPkr'] = depositAmountPkr;
     }
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {

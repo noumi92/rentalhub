@@ -462,10 +462,12 @@ void main() {
         (tester) async {
       final discount = TextEditingController(text: '0');
       final advance = TextEditingController(text: '6000');
+      final advancePercent = TextEditingController(text: '25');
       final deposit = TextEditingController(text: '20000');
       addTearDown(() {
         discount.dispose();
         advance.dispose();
+        advancePercent.dispose();
         deposit.dispose();
       });
       await tester.pumpWidget(appFor(StatefulBuilder(
@@ -481,6 +483,8 @@ void main() {
             advanceError: null,
             onAdvanceChanged: () => setState(() {}),
             advanceRequired: 3000,
+            advancePercentController: advancePercent,
+            onAdvancePercentChanged: () => setState(() {}),
             paymentMethod: 'cash',
             onPaymentMethodChanged: (_) {},
             depositController: deposit,

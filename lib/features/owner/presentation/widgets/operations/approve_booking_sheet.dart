@@ -27,6 +27,7 @@ Future<void> showApproveBookingSheet(
   required ValueChanged<BookingEntity> onApproved,
   List<ShopPaymentAccount>? accounts,
   int? securityDepositPkr,
+  int? advancePercent,
   FirebaseFirestore? firestore,
   BookingRemoteDataSource? dataSource,
 }) async {
@@ -39,6 +40,7 @@ Future<void> showApproveBookingSheet(
       onApproved: onApproved,
       accounts: accounts,
       securityDepositPkr: securityDepositPkr,
+      advancePercent: advancePercent,
       firestore: firestore,
       dataSource: dataSource,
     ),
@@ -52,6 +54,7 @@ class ApproveBookingSheet extends StatefulWidget {
     required this.onApproved,
     this.accounts,
     this.securityDepositPkr,
+    this.advancePercent,
     this.firestore,
     this.dataSource,
   });
@@ -59,10 +62,11 @@ class ApproveBookingSheet extends StatefulWidget {
   final BookingEntity booking;
   final ValueChanged<BookingEntity> onApproved;
 
-  /// Preloaded accounts / deposit, for tests. Production loads
-  /// both (accounts from the shop doc, deposit from the vehicle).
+  /// Preloaded accounts / deposit / advance percent, for tests.
+  /// Production loads the deposit and percent from the vehicle.
   final List<ShopPaymentAccount>? accounts;
   final int? securityDepositPkr;
+  final int? advancePercent;
 
   /// Injectable Firestore for tests; production uses the default
   /// instance (see [ShopPaymentAccount.fetch]).
@@ -78,9 +82,17 @@ class ApproveBookingSheet extends StatefulWidget {
 
 class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
   List<ShopPaymentAccount>? _accounts;
-  int? _depositPkr;
   ShopPaymentAccount? _selected;
   bool _processing = false;
+  // 2026-12-03: the owner adjusts the deposit and the advance %
+  // for THIS booking before approving. The amount shown in the
+  // terms — and written on confirm — is recomputed live from the
+  // edited percent; untouched, it stays the booking's own advance.
+  bool _enableDeposit = false;
+  int? _editedDeposit;
+  int _editedAdvance = 0;
+  late final TextEditingController _depositController;
+  late final TextEditingController _advancePercentController;
   // Unlimited km at booking (2026-12-02): the Allowed KM field was
   // removed — approving no longer sets a km limit. New bookings have
   // kmLimit == null; old bookings keep whatever limit they already
@@ -94,17 +106,29 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
   @override
   void initState() {
     super.initState();
-    _depositPkr = widget.securityDepositPkr;
+    _editedAdvance = widget.booking.advanceRequired;
+    _editedDeposit = widget.securityDepositPkr;
+    _enableDeposit = (_editedDeposit ?? 0) > 0;
+    _depositController = TextEditingController(
+        text: _editedDeposit != null ? _editedDeposit.toString() : '');
+    _advancePercentController = TextEditingController(
+        text: widget.advancePercent != null
+            ? widget.advancePercent.toString()
+            : '25');
     if (widget.accounts != null) {
       _accounts = widget.accounts;
     } else {
       _loadAccounts();
     }
-    if (_depositPkr == null) _loadDeposit();
+    if (_editedDeposit == null || widget.advancePercent == null) {
+      _loadVehicleSettings();
+    }
   }
 
   @override
   void dispose() {
+    _depositController.dispose();
+    _advancePercentController.dispose();
     super.dispose();
   }
 
@@ -116,24 +140,70 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
     if (mounted) setState(() => _accounts = accounts);
   }
 
-  Future<void> _loadDeposit() async {
+  /// Prefills the deposit and advance % from the vehicle. A failed
+  /// vehicle read keeps the booking's own values — the sheet never
+  /// invents a deposit figure or a percent.
+  Future<void> _loadVehicleSettings() async {
     try {
       final vehicles = await sl<FleetRemoteDataSource>()
           .getShopVehicles(widget.booking.shopId);
       final match = vehicles.where((v) => v.vehicleId == widget.booking.vehicleId);
-      if (match.isNotEmpty && mounted) {
-        setState(() => _depositPkr = match.first.securityDepositPkr);
-      }
+      if (match.isEmpty || !mounted) return;
+      final vehicle = match.first;
+      setState(() {
+        if (_editedDeposit == null) {
+          _editedDeposit = vehicle.securityDepositPkr;
+          _enableDeposit = (_editedDeposit ?? 0) > 0;
+          _depositController.text =
+              _editedDeposit != null ? _editedDeposit.toString() : '';
+        }
+        if (widget.advancePercent == null) {
+          // Percent from the vehicle; a legacy fixed-advance
+          // vehicle shows the booking's effective percent instead.
+          final pct = vehicle.advancePercent ??
+              (widget.booking.totalAmount > 0
+                  ? (widget.booking.advanceRequired * 100 /
+                          widget.booking.totalAmount)
+                      .round()
+                  : 25);
+          _advancePercentController.text = pct.toString();
+        }
+      });
     } catch (_) {
-      // A failed vehicle read hides the deposit row — the sheet
-      // never invents a deposit figure.
+      // A failed vehicle read keeps the booking's values.
     }
+  }
+
+  void _onDepositChanged() {
+    setState(() {
+      _editedDeposit = int.tryParse(_depositController.text.trim());
+    });
+  }
+
+  void _onPercentChanged() {
+    final pct = int.tryParse(_advancePercentController.text.trim());
+    if (pct == null || pct < 0 || pct > 100) return;
+    setState(() {
+      _editedAdvance = (widget.booking.totalAmount * pct / 100)
+          .round()
+          .clamp(0, widget.booking.totalAmount);
+    });
   }
 
   Future<void> _confirm() async {
     final selected = _selected;
     if (selected == null || _processing) return;
     final l10n = AppLocalizations.of(context)!;
+    final pct = int.tryParse(_advancePercentController.text.trim());
+    if (pct == null || pct < 0 || pct > 100) {
+      AppFeedback.showError(
+          context, 'Advance must be between 0 and 100 percent');
+      return;
+    }
+    if (_enableDeposit && (_editedDeposit ?? -1) < 0) {
+      AppFeedback.showError(context, 'Security deposit must be 0 or more');
+      return;
+    }
     setState(() => _processing = true);
     try {
       final ds = widget.dataSource ?? sl<BookingRemoteDataSource>();
@@ -142,6 +212,9 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
         status: 'approved',
         selectedPaymentAccount: selected.number,
         paymentDeadline: _deadline,
+        advanceRequired: _editedAdvance,
+        depositAmountPkr:
+            (_enableDeposit ? (_editedDeposit ?? 0) : 0).toDouble(),
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -171,7 +244,15 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
               MediaQuery.of(context).viewPadding.bottom +
               20,
         ),
-        child: SingleChildScrollView(
+        // 2026-12-03: the confirm button stays pinned below the
+        // scrollable terms — the deposit/advance editors made the
+        // sheet taller than a small viewport, and the button must
+        // never need a scroll to reach.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -220,14 +301,59 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
                 ),
               ),
             const SizedBox(height: 12),
+            // 2026-12-03: deposit and advance % for THIS booking —
+            // the terms below always show the edited values.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(l10n.pricingSecurityDeposit,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w500)),
+                Switch(
+                  value: _enableDeposit,
+                  onChanged: _processing
+                      ? null
+                      : (v) => setState(() => _enableDeposit = v),
+                ),
+              ],
+            ),
+            TextField(
+              controller: _depositController,
+              enabled: _enableDeposit && !_processing,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: l10n.addVehicleSecurityDepositSelfDrive,
+                prefixText: l10n.currencyPrefix,
+              ),
+              onChanged: (_) => _onDepositChanged(),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _advancePercentController,
+              enabled: !_processing,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: l10n.pricingAdvanceRequired,
+                suffixText: '%',
+              ),
+              onChanged: (_) => _onPercentChanged(),
+            ),
+            const SizedBox(height: 12),
             // The deposit comes from the vehicle's
             // `securityDepositPkr`, never a hardcoded figure; when
             // the vehicle cannot be read the deposit row is omitted
             // rather than invented.
             ApproveTermsSummary(
               booking: widget.booking,
-              depositPkr: _depositPkr,
+              advanceRequired: _editedAdvance,
+              depositPkr: _enableDeposit ? _editedDeposit : null,
               deadline: _deadline,
+            ),
+          ],
+        ),
+              ),
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -249,7 +375,6 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
             ),
           ],
         ),
-      ),
       ),
     );
   }

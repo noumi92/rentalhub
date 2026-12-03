@@ -356,6 +356,58 @@ void main() {
       // computes a km limit, so kmLimitFor is not asserted here.
     });
 
+    test('advance percent: vehicle percent wins over fixed and fallback',
+        () {
+      // The test vehicle also carries a fixed 3000 advance; the
+      // percent must win over it.
+      expect(
+        PackagePricing.advanceFor(
+            vehicle: testVehicle.copyWith(advancePercent: 25),
+            total: 21000),
+        5250,
+      );
+      expect(
+        PackagePricing.advanceFor(
+            vehicle: testVehicle.copyWith(advancePercent: 0),
+            total: 21000),
+        0,
+      );
+      expect(
+        PackagePricing.advanceFor(
+            vehicle: testVehicle.copyWith(advancePercent: 100),
+            total: 21000),
+        21000,
+      );
+      // Percent has no Rs. 1,000 floor: a small/discounted total
+      // pays exactly its percent.
+      expect(
+        PackagePricing.advanceFor(
+            vehicle: testVehicle.copyWith(advancePercent: 50),
+            total: 500),
+        250,
+      );
+      // Neither percent nor fixed: the 25% fallback, capped at 10,000.
+      const noAdvanceVehicle = VehicleEntity(
+        vehicleId: 'veh-b3-2',
+        shopId: 'shop-1',
+        make: 'Toyota',
+        model: 'Corolla',
+        year: 2022,
+        plateNumber: 'LEA-0001',
+        rates: VehicleRatesEntity(daily24: 9000),
+      );
+      expect(
+        PackagePricing.advanceFor(vehicle: noAdvanceVehicle, total: 40000),
+        10000,
+      );
+      // Percent round-trips through the model (Firestore advance_percent).
+      final model =
+          VehicleModel.fromEntity(testVehicle.copyWith(advancePercent: 30));
+      final restored = VehicleModel.fromMap(model.toMap(), 'veh-b3-1');
+      expect(restored.advancePercent, 30);
+      expect(restored.toMap(), model.toMap());
+    });
+
     testWidgets('out-of-city toggle reprices and records the trip',
         (tester) async {
       Map<String, dynamic>? draft;

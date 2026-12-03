@@ -92,4 +92,58 @@ void main() {
       expect(draft.validatePayment(AppLocalizationsEn()), isNull);
     });
   });
+
+  group('ManualBookingDraft deposit + advance % (2026-12-03)', () {
+    test('vehicle deposit + no percent prefills deposit on, advance 25%', () {
+      final draft = ManualBookingDraft();
+      draft.selectVehicle(vehicle);
+      expect(draft.depositReceived, isTrue);
+      expect(draft.depositController.text, '20000');
+      expect(draft.depositAmount, 20000);
+      expect(draft.advancePercentController.text, '25');
+      expect(draft.advancePercent, 25);
+    });
+
+    test('vehicle without a deposit starts with the deposit off', () {
+      final draft = ManualBookingDraft();
+      draft.selectVehicle(vehicle.copyWith(clearSecurityDeposit: true));
+      expect(draft.depositReceived, isFalse);
+      expect(draft.depositController.text, isEmpty);
+      expect(draft.depositAmount, isNull);
+    });
+
+    test('switching cars clears a stale deposit', () {
+      final draft = ManualBookingDraft();
+      draft.selectVehicle(vehicle);
+      expect(draft.depositReceived, isTrue);
+      draft.selectVehicle(vehicle.copyWith(clearSecurityDeposit: true));
+      expect(draft.depositReceived, isFalse);
+      expect(draft.depositController.text, isEmpty);
+    });
+
+    test('vehicle percent drives the required advance', () {
+      final draft = ManualBookingDraft();
+      draft.selectVehicle(vehicle.copyWith(advancePercent: 50));
+      draft.onPackageChanged(
+          vehicle.packages.firstWhere((p) => p.label == '24h'));
+      expect(draft.advancePercentController.text, '50');
+      expect(draft.total, 6000);
+      expect(draft.advanceRequired, 3000);
+    });
+
+    test('owner-edited percent recomputes the required advance', () {
+      final draft = draftFor('24h', false);
+      draft.advancePercentController.text = '10';
+      expect(draft.advancePercent, 10);
+      expect(draft.advanceRequired, 600);
+    });
+
+    test('percent outside 0-100 fails payment validation', () {
+      final draft = draftFor('24h', false);
+      draft.advancePercentController.text = '150';
+      draft.advanceController.text = '1500';
+      expect(draft.validatePayment(AppLocalizationsEn()), isNull);
+      expect(draft.advanceError, isNotNull);
+    });
+  });
 }

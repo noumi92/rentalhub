@@ -51,13 +51,28 @@ class PackagePricing {
     return tier.price;
   }
 
-  /// The advance: the vehicle's fixed advance when set, otherwise
-  /// 25% of the total, clamped to Rs. 1,000–10,000 (and never more
-  /// than [total] when [total] > 0, so discounted bookings stay payable).
+  /// The advance: an explicit per-booking percent override
+  /// (walk-in step 3 / approval) when given — [total] × override%,
+  /// clamped to the total; otherwise the vehicle's percentage
+  /// (2026-12-03) when set; otherwise the vehicle's fixed advance
+  /// when set, otherwise 25% of the total, clamped to Rs. 1,000–
+  /// 10,000 (and never more than [total] when [total] > 0, so
+  /// discounted bookings stay payable).
   static int advanceFor({
     required VehicleEntity? vehicle,
     required int total,
+    int? advancePercentOverride,
   }) {
+    if (advancePercentOverride != null) {
+      final pct = advancePercentOverride.clamp(0, 100);
+      final computed = (total * pct / 100).round();
+      return total > 0 ? computed.clamp(0, total) : computed;
+    }
+    final percent = vehicle?.advancePercent;
+    if (percent != null) {
+      final computed = (total * percent / 100).round();
+      return total > 0 ? computed.clamp(0, total) : computed;
+    }
     final vehicleAdvance = vehicle?.advanceRequiredPkr;
     if (vehicleAdvance != null) {
       return total > 0 ? vehicleAdvance.clamp(0, total) : vehicleAdvance;

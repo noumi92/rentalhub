@@ -47,7 +47,7 @@ class PackageSummaryBar extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                 Text(l10n.packageAdvanceDue(formatRs(advance)),
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500, color: AppColors.orangeTextFor(Theme.of(context).brightness))),
-                if (deposit != null)
+                if (deposit != null && deposit! > 0)
                   Text(l10n.packageSecurityDeposit(formatRs(deposit ?? 0)),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
               ],

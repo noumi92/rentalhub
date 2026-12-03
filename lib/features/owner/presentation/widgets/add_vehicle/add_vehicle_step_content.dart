@@ -282,8 +282,10 @@ class AddVehicleRatesStep extends StatelessWidget {
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
     required this.onToggleWithDriver,
+    required this.enableSecurityDeposit,
+    required this.onToggleSecurityDeposit,
     required this.securityDepositController,
-    required this.advanceDepositController,
+    required this.advancePercentController,
     required this.extraHourChargeController,
     required this.fuelPolicy,
     required this.onFuelPolicyChanged,
@@ -315,8 +317,10 @@ class AddVehicleRatesStep extends StatelessWidget {
   final ValueChanged<bool> onToggleSelfDrive;
   final bool supportWithDriver;
   final ValueChanged<bool> onToggleWithDriver;
+  final bool enableSecurityDeposit;
+  final ValueChanged<bool> onToggleSecurityDeposit;
   final TextEditingController securityDepositController;
-  final TextEditingController advanceDepositController;
+  final TextEditingController advancePercentController;
   final TextEditingController extraHourChargeController;
   final String fuelPolicy;
   final ValueChanged<String> onFuelPolicyChanged;
@@ -351,7 +355,9 @@ class AddVehicleRatesStep extends StatelessWidget {
       supportWithDriver: supportWithDriver,
       onToggleWithDriver: onToggleWithDriver,
       securityDepositController: securityDepositController,
-      advanceDepositController: advanceDepositController,
+      advancePercentController: advancePercentController,
+      enableSecurityDeposit: enableSecurityDeposit,
+      onToggleSecurityDeposit: onToggleSecurityDeposit,
       extraHourChargeController: extraHourChargeController,
       fuelPolicy: fuelPolicy,
       onFuelPolicyChanged: onFuelPolicyChanged,
@@ -382,7 +388,7 @@ class AddVehicleReviewStep extends StatelessWidget {
     required this.supportSelfDrive,
     required this.supportWithDriver,
     required this.deposit,
-    required this.advance,
+    required this.advancePercent,
     required this.extraHour,
     required this.fuelPolicy,
     this.documentNames = const [],
@@ -404,7 +410,7 @@ class AddVehicleReviewStep extends StatelessWidget {
   final bool supportSelfDrive;
   final bool supportWithDriver;
   final int deposit;
-  final int advance;
+  final int advancePercent;
   final int extraHour;
   final String fuelPolicy;
   final List<String> documentNames;
@@ -428,7 +434,7 @@ class AddVehicleReviewStep extends StatelessWidget {
       supportSelfDrive: supportSelfDrive,
       supportWithDriver: supportWithDriver,
       deposit: deposit,
-      advance: advance,
+      advancePercent: advancePercent,
       extraHour: extraHour,
       fuelPolicy: fuelPolicy,
       documentNames: documentNames,

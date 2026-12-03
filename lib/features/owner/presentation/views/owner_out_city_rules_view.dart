@@ -36,16 +36,16 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   late int _radiusKm;
   late String _fuelPolicy;
   late String _tollsPaidBy;
-  late TextEditingController _depositController, _advanceController, _nightStayController;
+  late TextEditingController _depositController, _advancePercentController, _nightStayController;
   // Boundary dialog controllers live on the state (not per-dialog):
   // disposing them the moment the dialog pops races the pop
   // animation, which rebuilds the dialog's fields after dispose.
   late TextEditingController _boundaryCityController, _boundaryRadiusController;
   List<FixedRouteEntity> _routes = [];
-  bool _loadingRoutes = true, _routesFailed = false, _isSaving = false, _discardConfirmed = false;
+  bool _loadingRoutes = true, _routesFailed = false, _isSaving = false, _discardConfirmed = false, _enableSecurityDeposit = false;
   late String _initialSnapshot;
 
-  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|${_depositController.text}|${_advanceController.text}|${_nightStayController.text}';
+  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}';
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   @override
@@ -57,12 +57,11 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     _radiusKm = v.homeCityRadiusKm ?? 40;
     _fuelPolicy = v.fuelPolicy ?? 'Same to Same';
     _tollsPaidBy = v.tollsPaidBy ?? 'customer';
-    _depositController = TextEditingController(text: (v.securityDepositPkr ?? 25000).toString());
-    _advanceController = TextEditingController(text: (v.advanceRequiredPkr ?? 2000).toString());
+    _enableSecurityDeposit = (v.securityDepositPkr ?? 0) > 0; _depositController = TextEditingController(text: (v.securityDepositPkr ?? 0).toString());
+    _advancePercentController = TextEditingController(text: (v.advancePercent ?? 25).toString());
     // Unset night stay reads as the deck default (Rs 2,000/night).
     _nightStayController = TextEditingController(text: (v.driverNightStayPkr ?? kDefaultDriverNightStayPkr).toString());
-    _boundaryCityController = TextEditingController();
-    _boundaryRadiusController = TextEditingController();
+    _boundaryCityController = TextEditingController(); _boundaryRadiusController = TextEditingController();
     _initialSnapshot = _snapshot();
     _loadRoutes();
   }
@@ -70,7 +69,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   @override
   void dispose() {
     _depositController.dispose();
-    _advanceController.dispose();
+    _advancePercentController.dispose();
     _nightStayController.dispose();
     _boundaryCityController.dispose();
     _boundaryRadiusController.dispose();
@@ -158,15 +157,15 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   Future<void> _saveRules() async {
     final l10n = AppLocalizations.of(context)!;
     final deposit = int.tryParse(_depositController.text.trim());
-    final advance = int.tryParse(_advanceController.text.trim());
+    final advance = int.tryParse(_advancePercentController.text.trim());
     final nightStay = int.tryParse(_nightStayController.text.trim());
-    if (deposit == null || deposit < 0 || advance == null || advance < 0 || nightStay == null || nightStay < 0) {
+    if ((_enableSecurityDeposit && (deposit == null || deposit < 0)) || advance == null || advance < 0 || advance > 100 || nightStay == null || nightStay < 0) {
       AppFeedback.showError(context, l10n.rateMatrixInvalidField(nightStay == null || nightStay < 0 ? l10n.outCityNightStay : deposit == null || deposit < 0 ? l10n.pricingSecurityDeposit : l10n.pricingAdvanceRequired));
       return;
     }
     setState(() => _isSaving = true);
     try {
-      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: deposit, advanceRequiredPkr: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy);
+      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy);
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
         _initialSnapshot = _snapshot();
@@ -227,7 +226,9 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
                       const SizedBox(height: 18),
                       PricingTripCharges(
                         depositController: _depositController,
-                        advanceController: _advanceController,
+                        enableSecurityDeposit: _enableSecurityDeposit,
+                        onToggleSecurityDeposit: (v) => setState(() => _enableSecurityDeposit = v),
+                        advancePercentController: _advancePercentController,
                         nightStayController: _nightStayController,
                         fuelPolicy: _fuelPolicy,
                         onFuelPolicyChanged: (f) => setState(() => _fuelPolicy = f),

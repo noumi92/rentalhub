@@ -10,11 +10,15 @@ import 'rate_matrix_field_widget.dart';
 /// The out-of-city rates live in [PricingOutCityRates] now
 /// (audit §5 finish, P4-O07/P4-O09). Extracted from
 /// [OwnerRateMatrixView] so the view stays under the 250-line cap.
+/// 2026-12-03: the advance is a percentage (0–100), not a fixed
+/// amount. No lib callers remain (only a localization test renders
+/// this widget); the live editors are VehicleDepositAdvanceCard
+/// and PricingTripCharges.
 class PricingPolicyFields extends StatelessWidget {
   const PricingPolicyFields({
     super.key,
     required this.depositController,
-    required this.advanceController,
+    required this.advancePercentController,
     required this.extraHourController,
     required this.fuelPolicy,
     required this.onFuelPolicyChanged,
@@ -22,7 +26,7 @@ class PricingPolicyFields extends StatelessWidget {
   });
 
   final TextEditingController depositController;
-  final TextEditingController advanceController;
+  final TextEditingController advancePercentController;
   final TextEditingController extraHourController;
   final String fuelPolicy;
   final ValueChanged<String> onFuelPolicyChanged;
@@ -42,9 +46,11 @@ class PricingPolicyFields extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         RateMatrixFieldWidget(
-          controller: advanceController,
+          controller: advancePercentController,
           label: l10n.pricingAdvanceRequired,
-          hint: l10n.amountRs(formatRs(2000)),
+          hint: '25%',
+          suffix: '%',
+          showCurrencyPrefix: false,
           kmCap: l10n.pricingAdvanceCap,
         ),
         const SizedBox(height: 10),

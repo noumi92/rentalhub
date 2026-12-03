@@ -102,7 +102,7 @@ class BookingSummaryCard extends StatelessWidget {
             const SizedBox(height: 8),
             _buildRow(context, l10n.summaryKmIncluded, '$kmLimit km'),
           ],
-          if (securityDepositPkr != null) ...[
+          if (securityDepositPkr != null && securityDepositPkr! > 0) ...[
             const SizedBox(height: 8),
             _buildRow(context, 
               l10n.summarySecurityDeposit,

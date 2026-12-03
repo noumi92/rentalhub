@@ -45,6 +45,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required this.driverAmount,
     this.discountAmountPkr,
     required this.advanceReceived,
+    this.advancePercent,
     required this.paymentMethod,
     this.depositAmountPkr,
     required this.depositMethod,
@@ -72,6 +73,11 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
   final int driverAmount;
   final double? discountAmountPkr;
   final int advanceReceived;
+  // 2026-12-03: the advance % the owner set in step 3 — the
+  // required advance is computed from this, not the vehicle's
+  // raw percent, so an owner adjustment carries through to the
+  // created booking.
+  final int? advancePercent;
   final String paymentMethod;
   final double? depositAmountPkr;
   final String depositMethod;
@@ -99,6 +105,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required int driverAmount,
     double? discountAmountPkr,
     required int advanceReceived,
+    int? advancePercent,
     required String paymentMethod,
     double? depositAmountPkr,
     required String depositMethod,
@@ -109,7 +116,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
       'vehicle': vehicle, 'package': package, 'isWithDriver': isWithDriver, 'isOutOfCity': isOutOfCity,
       'pickupTime': pickupTime, 'returnTime': returnTime, 'fixedRoute': fixedRoute,
       'rentAmount': rentAmount, 'driverAmount': driverAmount, 'discountAmountPkr': discountAmountPkr,
-      'advanceReceived': advanceReceived, 'paymentMethod': paymentMethod,
+      'advanceReceived': advanceReceived, 'advancePercent': advancePercent, 'paymentMethod': paymentMethod,
       'depositAmountPkr': depositAmountPkr, 'depositMethod': depositMethod, 'addRemainingToDues': addRemainingToDues,
     });
   }
@@ -131,7 +138,7 @@ class _OwnerManualBookingConfirmViewState
   int get _discount => (widget.discountAmountPkr ?? 0).round();
   int get _total => (widget.rentAmount + widget.driverAmount - _discount).clamp(0, 1 << 30);
   int get _remaining => (_total - widget.advanceReceived).clamp(0, 1 << 30);
-  int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _total);
+  int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _total, advancePercentOverride: widget.advancePercent);
   int get _nights => nightStayNightsFor(widget.pickupTime, widget.returnTime);
   int get _nightStay => nightStayTotalFor(vehicle: widget.vehicle, isWithDriver: widget.isWithDriver, isOutOfCity: widget.isOutOfCity, pickup: widget.pickupTime, returnTime: widget.returnTime);
 

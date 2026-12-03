@@ -64,6 +64,7 @@ void main() {
   OwnerManualBookingConfirmView confirmView({
     bool addRemainingToDues = true,
     int advanceReceived = 3000,
+    int? advancePercent,
     double? depositAmountPkr = 20000,
     double? discountAmountPkr = 1000,
   }) {
@@ -89,6 +90,7 @@ void main() {
       driverAmount: 1500,
       discountAmountPkr: discountAmountPkr,
       advanceReceived: advanceReceived,
+      advancePercent: advancePercent,
       paymentMethod: 'cash',
       depositAmountPkr: depositAmountPkr,
       depositMethod: 'cash',
@@ -168,6 +170,34 @@ void main() {
       expect(find.textContaining('receipt:RH-'), findsOneWidget);
       expect(find.textContaining('Booking creation failed'),
           findsNothing);
+    });
+
+    testWidgets(
+        'owner-adjusted advance % (50%) writes the adjusted required advance',
+        (tester) async {
+      // Total is 6,000 rent + 1,500 driver − 1,000 discount = 6,500,
+      // so 50% is 3,250 — not the vehicle's fixed 3,000 advance.
+      await tester.pumpWidget(appFor(confirmView(
+        advanceReceived: 3250,
+        advancePercent: 50,
+      )));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Confirm Booking'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm Booking'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('receipt:RH-'), findsOneWidget);
+      expect(find.textContaining('Booking creation failed'),
+          findsNothing);
+      final ds = di.sl<BookingRemoteDataSource>();
+      final bookings = await ds.getShopBookings('shop-1');
+      expect(bookings, isNotEmpty);
+      final created = bookings.last;
+      expect(created.advanceRequired, 3250);
+      expect(created.advancePaid, 3250);
+      expect(created.depositAmountPkr, 20000);
     });
 
     testWidgets(
@@ -462,10 +492,11 @@ void main() {
       await tester.pumpAndSettle();
 
       // Step 3: type a CUSTOM advance over the prefilled required
-      // advance (discount, advance, deposit fields in order).
+      // advance (discount, advance %, advance, deposit fields in
+      // order — the % field was added 2026-12-03).
       final fields = find.byType(TextField);
-      expect(fields, findsNWidgets(3));
-      await tester.enterText(fields.at(1), '5000');
+      expect(fields, findsNWidgets(4));
+      await tester.enterText(fields.at(2), '5000');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
@@ -586,8 +617,9 @@ void main() {
       // Before the driver fix the draft total is Rs. 7,500 (the
       // phantom Rs. 1,500 driver charge), so the dues gate refuses
       // the save even though the whole rent was collected.
+      // Fields in order: discount, advance %, advance, deposit.
       final fields = find.byType(TextField);
-      await tester.enterText(fields.at(1), '6000');
+      await tester.enterText(fields.at(2), '6000');
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byType(Switch).at(1));
       await tester.pumpAndSettle();

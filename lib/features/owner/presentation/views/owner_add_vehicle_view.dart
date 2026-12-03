@@ -43,12 +43,12 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
   XFile? _regBookFile, _tokenTaxFile, _insuranceFile;
 
   // Step 3: Rates & Policies — start empty (audit §5/C6): no sample rates, deposit or allowance.
-  bool _enable1Hour = true, _enable3Hours = true, _enable6Hours = true, _enable12Hours = true, _enable24Hours = true, _enableWeekly = true, _enableMonthly = true;
+  bool _enable1Hour = true, _enable3Hours = true, _enable6Hours = true, _enable12Hours = true, _enable24Hours = true, _enableWeekly = true, _enableMonthly = true, _enableSecurityDeposit = false;
   final _rate1HourController = TextEditingController(), _rate3HoursController = TextEditingController(), _rate6HoursController = TextEditingController(), _rate12HoursController = TextEditingController(), _rate24HoursController = TextEditingController(), _rateWeeklyController = TextEditingController(), _rateMonthlyController = TextEditingController();
   // Audit §5 finish (O07): out-city day rate, prefilled from the entered full-day rate (mirrored live in the rates widget); the in-city day rate IS the 24h package rate, so it shares _rate24HoursController.
   final _outCityDayRateController = TextEditingController();
   bool _supportSelfDrive = true, _supportWithDriver = true;
-  final _securityDepositController = TextEditingController(), _advanceDepositController = TextEditingController(), _extraHourChargeController = TextEditingController();
+  final _securityDepositController = TextEditingController(), _advancePercentController = TextEditingController(text: '25'), _extraHourChargeController = TextEditingController();
   String _fuelPolicy = 'Same to Same';
   // Worker A (2026-11-21): the shop's booking-settings driver rate (Rs/day) — the review step's with-driver daily rate. The per-car driver allowance field is gone; the rate lives in booking settings and is never stored on the new vehicle.
   int? _driverRatePerDayPkr;
@@ -57,7 +57,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
 
   @override
   void dispose() {
-    for (final c in [_plateController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _outCityDayRateController, _securityDepositController, _advanceDepositController, _extraHourChargeController]) {
+    for (final c in [_plateController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _outCityDayRateController, _securityDepositController, _advancePercentController, _extraHourChargeController]) {
       c.dispose();
     }
     super.dispose();
@@ -90,13 +90,14 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       (_enable1Hour, _rate1HourController, l10n.addVehicleRate1Hour, false), (_enable3Hours, _rate3HoursController, l10n.addVehicleRate3Hours, false),
       (_enable6Hours, _rate6HoursController, l10n.addVehicleRate6Hours, false), (_enable12Hours, _rate12HoursController, l10n.pricingPackage12h, false), (_enable24Hours, _rate24HoursController, l10n.addVehicleRateFullDay, false),
       (_enableWeekly, _rateWeeklyController, l10n.addVehicleRateWeekly, false), (_enableMonthly, _rateMonthlyController, l10n.addVehicleRateMonthly, false),
-      (true, _outCityDayRateController, l10n.addVehicleOutCityDayRate, false), (true, _securityDepositController, l10n.addVehicleSecurityDepositSelfDrive, true), (true, _advanceDepositController, l10n.addVehicleAdvanceFee, true),
+      (true, _outCityDayRateController, l10n.addVehicleOutCityDayRate, false), (_enableSecurityDeposit, _securityDepositController, l10n.addVehicleSecurityDepositSelfDrive, true), (true, _advancePercentController, l10n.addVehicleAdvanceFee, true),
       (true, _extraHourChargeController, l10n.addVehicleExtraHourCharge, false),];
     for (final (enabled, ctrl, label, allowZero) in fields) {
       if (!enabled) continue;
       final err = PakistaniValidators.validateRentalRate(ctrl.text, label: label, allowZero: allowZero);
       if (err != null) return _stepErr(err);
     }
+    final pct = int.tryParse(_advancePercentController.text.trim()); if (pct == null || pct < 0 || pct > 100) return _stepErr('Advance must be between 0 and 100 percent');
     return true;
   }
 
@@ -135,7 +136,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       regBookUrl: uploads['regBookUrl'], tokenTaxUrl: uploads['tokenTaxUrl'], insuranceUrl: uploads['insuranceUrl'],
       weeklyRate: _enableWeekly ? _getInt(_rateWeeklyController, 0) : null,
       monthlyRate: _enableMonthly ? _getInt(_rateMonthlyController, 0) : null,
-      securityDepositPkr: _getInt(_securityDepositController, 0), advanceRequiredPkr: _getInt(_advanceDepositController, 0),
+      securityDepositPkr: _enableSecurityDeposit ? _getInt(_securityDepositController, 0) : null, advancePercent: _getInt(_advancePercentController, 25),
       extraHourPkr: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy,
     );
     try { await sl<AddVehicleUseCase>()(shopId: shopId, vehicle: vehicle); } catch (e) {
@@ -225,8 +226,8 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           outCityDayRateController: _outCityDayRateController,
           supportSelfDrive: _supportSelfDrive, onToggleSelfDrive: (v) => setState(() => _supportSelfDrive = v),
           supportWithDriver: _supportWithDriver, onToggleWithDriver: (v) => setState(() => _supportWithDriver = v),
-          securityDepositController: _securityDepositController,
-          advanceDepositController: _advanceDepositController, extraHourChargeController: _extraHourChargeController,
+          securityDepositController: _securityDepositController, enableSecurityDeposit: _enableSecurityDeposit, onToggleSecurityDeposit: (v) => setState(() => _enableSecurityDeposit = v),
+          advancePercentController: _advancePercentController, extraHourChargeController: _extraHourChargeController,
           fuelPolicy: _fuelPolicy, onFuelPolicyChanged: (f) => setState(() => _fuelPolicy = f),
         );
       case 4:
@@ -238,7 +239,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           isAutomatic: _isAutomatic, fuelType: _fuelType, seats: _seats,
           dailyRate: _getInt(_rate24HoursController, 0), driverRatePerDayPkr: _driverRatePerDayPkr, monthlyRate: _getInt(_rateMonthlyController, 0),
           supportSelfDrive: _supportSelfDrive, supportWithDriver: _supportWithDriver,
-          deposit: _getInt(_securityDepositController, 0), advance: _getInt(_advanceDepositController, 0),
+          deposit: _getInt(_securityDepositController, 0), advancePercent: _getInt(_advancePercentController, 25),
           extraHour: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy,
           documentNames: pickedVehicleDocNames(AppLocalizations.of(context)!, photoBackFile: _photoBackFile, photoSideFile: _photoSideFile, photoInteriorFile: _photoInteriorFile, regBookFile: _regBookFile, tokenTaxFile: _tokenTaxFile, insuranceFile: _insuranceFile),
         );

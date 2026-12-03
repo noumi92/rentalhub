@@ -43,7 +43,7 @@ class VehicleReviewStepWidget extends StatelessWidget {
   final bool supportSelfDrive;
   final bool supportWithDriver;
   final int deposit;
-  final int advance;
+  final int advancePercent;
   final int extraHour;
   final String fuelPolicy;
 
@@ -68,7 +68,7 @@ class VehicleReviewStepWidget extends StatelessWidget {
     required this.supportSelfDrive,
     required this.supportWithDriver,
     required this.deposit,
-    required this.advance,
+    required this.advancePercent,
     required this.extraHour,
     required this.fuelPolicy,
     this.documentNames = const [],
@@ -163,7 +163,7 @@ class VehicleReviewStepWidget extends StatelessWidget {
                 Row(
                   children: [
                     _reviewMiniDetail(context, l10n.addVehicleReviewDeposit, l10n.amountRs(formatRs(deposit))),
-                    _reviewMiniDetail(context, l10n.addVehicleReviewAdvance, l10n.amountRs(formatRs(advance))),
+                    _reviewMiniDetail(context, l10n.addVehicleReviewAdvance, '$advancePercent%'),
                     _reviewMiniDetail(context, l10n.addVehicleReviewOverstay, l10n.addVehicleReviewOverstayRate(formatRs(extraHour))),
                     _reviewMiniDetail(context, l10n.addVehicleReviewFuel, fuelPolicy),
                   ],

@@ -442,6 +442,12 @@ class FleetRemoteDataSource {
         'securityDepositPkr': map['securityDepositPkr'],
       if (map['advanceRequiredPkr'] != null)
         'advanceRequiredPkr': map['advanceRequiredPkr'],
+      // 2026-12-03: the per-vehicle advance percentage — without
+      // this line a percent saved from the editors never reached
+      // Firestore (the in-memory list has the full model, so only
+      // the persisted write dropped it).
+      if (map['advance_percent'] != null)
+        'advance_percent': map['advance_percent'],
       if (map['extraHourPkr'] != null)
         'extraHourPkr': map['extraHourPkr'],
       if (map['withDriverSurchargePkr'] != null)
@@ -466,10 +472,11 @@ class FleetRemoteDataSource {
     if (!written) await _queueVehicleWrite(vehicleId, update);
   }
 
-  /// Car-details edit: writes the identity subset only. The
+  /// Car-details edit: writes the identity subset only, plus the
+  /// deposit/advance policy fields edited on that screen. The
   /// in-memory list gets the full updated entity; Firestore gets the
   /// same fields (the identity subset of `toMap`, so the document
-  /// keeps its rates, packages and pricing policy untouched).
+  /// keeps its rates, packages and other pricing policy untouched).
   Future<void> updateVehicleDetails({
     required String vehicleId,
     required VehicleEntity vehicle,
@@ -496,6 +503,12 @@ class FleetRemoteDataSource {
       'status': model.status,
       if (map['color'] != null) 'color': map['color'],
       if (map['imageUrl'] != null) 'imageUrl': map['imageUrl'],
+      // 2026-12-03: the deposit/advance policy edited in the car
+      // editor. A deposit of 0 means "off" (readers treat null or
+      // 0 as no deposit), so it is written, not omitted.
+      'securityDepositPkr': map['securityDepositPkr'] ?? 0,
+      if (map['advance_percent'] != null)
+        'advance_percent': map['advance_percent'],
     };
     final written = await _writeVehicleDoc(vehicleId, update);
     if (!written) await _queueVehicleWrite(vehicleId, update);

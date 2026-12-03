@@ -8,18 +8,24 @@ import '../../../../bookings/domain/entities/booking_entity.dart';
 /// remaining at pickup, refundable deposit at pickup, and the
 /// 30-minute payment deadline (display-only — no auto-cancel).
 /// The deposit comes from the vehicle's `securityDepositPkr` and is
-/// omitted when unknown, never invented.
+/// omitted when unknown, never invented. [advanceRequired] overrides
+/// the booking's stored advance with the owner's edited amount for
+/// THIS approval (passing a copyWith'd booking would recompute the
+/// remaining balance from total − paid instead of keeping the
+/// booking's own figure).
 class ApproveTermsSummary extends StatelessWidget {
   const ApproveTermsSummary({
     super.key,
     required this.booking,
     required this.depositPkr,
     required this.deadline,
+    this.advanceRequired,
   });
 
   final BookingEntity booking;
   final int? depositPkr;
   final DateTime deadline;
+  final int? advanceRequired;
 
   @override
   Widget build(BuildContext context) {
@@ -38,14 +44,14 @@ class ApproveTermsSummary extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         _TermRow(
-          label: l10n.approveAssignAdvanceNow(
-              l10n.amountRs(formatRs(booking.advanceRequired))),
+          label: l10n.approveAssignAdvanceNow(l10n.amountRs(
+              formatRs(advanceRequired ?? booking.advanceRequired))),
         ),
         _TermRow(
           label: l10n.approveAssignRemainingPickup(
               l10n.amountRs(formatRs(booking.remainingBalance))),
         ),
-        if (depositPkr != null)
+        if (depositPkr != null && depositPkr! > 0)
           _TermRow(
             label: l10n.approveAssignDepositPickup(
                 l10n.amountRs(formatRs(depositPkr!))),

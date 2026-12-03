@@ -13,6 +13,11 @@ class RateMatrixFieldWidget extends StatelessWidget {
   /// not editable (the add-vehicle rates step already does this).
   final bool enabled;
 
+  /// 2026-12-03: percent fields (advance %) show a '%' suffix and
+  /// no currency prefix instead of the Rs. prefix.
+  final String? suffix;
+  final bool showCurrencyPrefix;
+
   const RateMatrixFieldWidget({
     super.key,
     required this.controller,
@@ -20,6 +25,8 @@ class RateMatrixFieldWidget extends StatelessWidget {
     required this.hint,
     required this.kmCap,
     this.enabled = true,
+    this.suffix,
+    this.showCurrencyPrefix = true,
   });
 
   @override
@@ -81,8 +88,9 @@ class RateMatrixFieldWidget extends StatelessWidget {
                 color: Theme.of(context).colorScheme.onSurface,
               ),
               decoration: InputDecoration(
-                prefixText: l10n.currencyPrefix,
+                prefixText: showCurrencyPrefix ? l10n.currencyPrefix : null,
                 prefixStyle: Theme.of(context).textTheme.bodyMedium,
+                suffixText: suffix,
                 // Audit 2026-11-15 DS-10: the hint prop was accepted
                 // but never passed to the field — every localized
                 // hint in the rate editors was silently dropped.

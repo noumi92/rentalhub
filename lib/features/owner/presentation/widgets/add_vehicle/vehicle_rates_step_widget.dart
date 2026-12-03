@@ -45,8 +45,14 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final bool supportWithDriver;
   final ValueChanged<bool> onToggleWithDriver;
 
+  // 2026-12-03: the deposit is optional per vehicle — the owner
+  // turns it on/off here; the amount field is disabled while off.
+  final bool enableSecurityDeposit;
+  final ValueChanged<bool> onToggleSecurityDeposit;
   final TextEditingController securityDepositController;
-  final TextEditingController advanceDepositController;
+  // 2026-12-03: the advance is a percentage (0–100) of the booking
+  // total, set per vehicle — the old fixed-Rs advance field is gone.
+  final TextEditingController advancePercentController;
   final TextEditingController extraHourChargeController;
 
   final String fuelPolicy;
@@ -81,8 +87,10 @@ class VehicleRatesStepWidget extends StatelessWidget {
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
     required this.onToggleWithDriver,
+    required this.enableSecurityDeposit,
+    required this.onToggleSecurityDeposit,
     required this.securityDepositController,
-    required this.advanceDepositController,
+    required this.advancePercentController,
     required this.extraHourChargeController,
     required this.fuelPolicy,
     required this.onFuelPolicyChanged,
@@ -186,9 +194,17 @@ class VehicleRatesStepWidget extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
-                _policyInput(context, l10n.addVehicleSecurityDepositSelfDrive, l10n.addVehicleSecurityDepositHint, securityDepositController),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(l10n.pricingSecurityDeposit, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
+                    Switch(value: enableSecurityDeposit, activeThumbColor: AppColors.secondary, onChanged: onToggleSecurityDeposit),
+                  ],
+                ),
                 const Divider(height: 20),
-                _policyInput(context, l10n.addVehicleAdvanceFee, l10n.addVehicleAdvanceHint, advanceDepositController),
+                _policyInput(context, l10n.addVehicleSecurityDepositSelfDrive, l10n.addVehicleSecurityDepositHint, securityDepositController, enabled: enableSecurityDeposit),
+                const Divider(height: 20),
+                _policyInput(context, l10n.addVehicleAdvanceFee, l10n.addVehicleAdvanceHint, advancePercentController, suffix: '%', showCurrencyPrefix: false),
                 const Divider(height: 20),
                 _policyInput(context, l10n.addVehicleExtraHourCharge, l10n.addVehicleExtraHourHint, extraHourChargeController, suffix: l10n.addVehiclePerHourSuffix),
                 const Divider(height: 20),
@@ -265,7 +281,7 @@ class VehicleRatesStepWidget extends StatelessWidget {
     );
   }
 
-  Widget _policyInput(BuildContext context, String label, String subtitle, TextEditingController controller, {String? suffix, ValueChanged<String>? onChanged}) {
+  Widget _policyInput(BuildContext context, String label, String subtitle, TextEditingController controller, {String? suffix, ValueChanged<String>? onChanged, bool enabled = true, bool showCurrencyPrefix = true}) {
     return Row(
       children: [
         Expanded(
@@ -283,13 +299,15 @@ class VehicleRatesStepWidget extends StatelessWidget {
           flex: 2,
           child: TextField(
             controller: controller,
+            enabled: enabled,
             keyboardType: TextInputType.number,
             onChanged: onChanged,
             textAlign: TextAlign.end,
             style: Theme.of(context).textTheme.bodyMedium,
             decoration: InputDecoration(
               // Audit 2026-11-15 DS-10: localized currency prefix.
-              prefixText: AppLocalizations.of(context)!.currencyPrefix,
+              // Percent fields (advance %) hide it.
+              prefixText: showCurrencyPrefix ? AppLocalizations.of(context)!.currencyPrefix : null,
               prefixStyle: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurface),
               suffixText: suffix,
               suffixStyle: Theme.of(context).textTheme.labelSmall,

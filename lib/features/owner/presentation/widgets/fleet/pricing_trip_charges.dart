@@ -20,7 +20,9 @@ class PricingTripCharges extends StatelessWidget {
   const PricingTripCharges({
     super.key,
     required this.depositController,
-    required this.advanceController,
+    required this.enableSecurityDeposit,
+    required this.onToggleSecurityDeposit,
+    required this.advancePercentController,
     required this.nightStayController,
     required this.fuelPolicy,
     required this.onFuelPolicyChanged,
@@ -29,7 +31,13 @@ class PricingTripCharges extends StatelessWidget {
   });
 
   final TextEditingController depositController;
-  final TextEditingController advanceController;
+  // 2026-12-03: the deposit is optional per vehicle — off means no
+  // deposit is charged or shown to customers.
+  final bool enableSecurityDeposit;
+  final ValueChanged<bool> onToggleSecurityDeposit;
+  // 2026-12-03: the advance is a percentage (0–100) of the booking
+  // total, not a fixed Rs. amount.
+  final TextEditingController advancePercentController;
   final TextEditingController nightStayController;
   final String fuelPolicy;
   final ValueChanged<String> onFuelPolicyChanged;
@@ -49,18 +57,29 @@ class PricingTripCharges extends StatelessWidget {
             style: theme.textTheme.titleSmall
                 ?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(l10n.pricingSecurityDeposit, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500)),
+            Switch(value: enableSecurityDeposit, onChanged: onToggleSecurityDeposit),
+          ],
+        ),
+        const SizedBox(height: 8),
         RateMatrixFieldWidget(
             controller: depositController,
             label: l10n.pricingSecurityDeposit,
             // Audit 2026-11-15 DS-10: localized hint, no literal 'Rs.'.
             hint: l10n.amountRs(formatRs(25000)),
-            kmCap: l10n.pricingSecurityDepositCap),
+            kmCap: l10n.pricingSecurityDepositCap,
+            enabled: enableSecurityDeposit),
         const SizedBox(height: 10),
         RateMatrixFieldWidget(
-            controller: advanceController,
+            controller: advancePercentController,
             label: l10n.pricingAdvanceRequired,
-            hint: l10n.amountRs(formatRs(2000)),
-            kmCap: l10n.pricingAdvanceCap),
+            hint: '25%',
+            kmCap: l10n.pricingAdvanceCap,
+            suffix: '%',
+            showCurrencyPrefix: false),
         const SizedBox(height: 10),
         RateMatrixFieldWidget(
             controller: nightStayController,

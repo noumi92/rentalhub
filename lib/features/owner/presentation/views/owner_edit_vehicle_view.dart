@@ -14,6 +14,7 @@ import '../constants/owner_vehicle_constants.dart';
 import '../services/vehicle_photo_upload_service.dart';
 import '../widgets/add_vehicle/add_vehicle_step_content.dart';
 import '../widgets/add_vehicle/vehicle_compliance_fields_card.dart';
+import '../widgets/add_vehicle/vehicle_deposit_advance_card.dart';
 
 /// Flat car-details editor: edits specs, compliance/tracker/insurance fields,
 /// front photo, and status via [UpdateVehicleUseCase].
@@ -32,7 +33,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
   late bool _isAutomatic;
   late Set<String> _selectedFeatures;
   late final TextEditingController _plateController;
-  late final VehicleComplianceControllers _compliance;
+  late final VehicleComplianceControllers _compliance; late final VehicleDepositAdvanceControllers _depositAdvance;
   XFile? _newFrontFile;
   bool _photoRemoved = false, _isSaving = false, _discardConfirmed = false;
   late String _initialSnapshot;
@@ -55,18 +56,18 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
     _seats = v.seats;
     _selectedFeatures = Set.of(v.features);
     _status = v.status;
-    _compliance = VehicleComplianceControllers(v);
+    _compliance = VehicleComplianceControllers(v); _depositAdvance = VehicleDepositAdvanceControllers(v);
     _initialSnapshot = _snapshot();
   }
 
   @override
   void dispose() {
     _plateController.dispose();
-    _compliance.dispose();
+    _compliance.dispose(); _depositAdvance.dispose();
     super.dispose();
   }
 
-  String _snapshot() => [_selectedMake, _selectedModel, '$_selectedYear', _color, _category, _plateController.text, '$_isAutomatic', _fuelType, '$_seats', ..._selectedFeatures, _status, _newFrontFile?.path ?? '', '$_photoRemoved', _compliance.snapshot()].join('|');
+  String _snapshot() => [_selectedMake, _selectedModel, '$_selectedYear', _color, _category, _plateController.text, '$_isAutomatic', _fuelType, '$_seats', ..._selectedFeatures, _status, _newFrontFile?.path ?? '', '$_photoRemoved', _compliance.snapshot(), _depositAdvance.snapshot()].join('|');
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   void _pop() {
@@ -83,11 +84,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
     final l10n = AppLocalizations.of(context)!;
     final discard = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.pricingUnsavedTitle),
-        content: Text(l10n.pricingUnsavedBody),
-        actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)), FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.syncDiscard))],
-      ),
+      builder: (ctx) => AlertDialog(title: Text(l10n.pricingUnsavedTitle), content: Text(l10n.pricingUnsavedBody), actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(l10n.cancel)), FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(l10n.syncDiscard))]),
     );
     if (discard == true) {
       setState(() => _discardConfirmed = true);
@@ -114,6 +111,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
     if (_selectedModel.trim().isEmpty) return AppFeedback.showError(context, l10n.addVehicleModelRequired);
     final plate = _plateController.text.trim();
     if (plate.isEmpty || !_isValidPlate(plate)) return AppFeedback.showError(context, l10n.addVehiclePlateRequired);
+    if (!_depositAdvance.isValid) return AppFeedback.showError(context, 'Deposit and advance values are invalid');
     setState(() => _isSaving = true);
     try {
       String? imageUrl;
@@ -130,7 +128,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
       final updated = widget.vehicle.copyWith(
         make: _selectedMake, model: _selectedModel.trim(), year: _selectedYear, plateNumber: plate, category: _category,
         transmission: _isAutomatic ? 'Automatic' : 'Manual', fuelType: _fuelType, seats: _seats, color: _color,
-        features: _selectedFeatures.toList(), status: _status, imageUrl: imageUrl,
+        features: _selectedFeatures.toList(), status: _status, imageUrl: imageUrl, securityDepositPkr: _depositAdvance.depositPkr, advancePercent: _depositAdvance.advancePercent,
         trackerProvider: _compliance.tracker.text.trim().isEmpty ? null : _compliance.tracker.text.trim(),
         insurancePolicy: _compliance.insurance.text.trim().isEmpty ? null : _compliance.insurance.text.trim(),
         chassisNumber: _compliance.chassis.text.trim().isEmpty ? null : _compliance.chassis.text.trim(),
@@ -157,9 +155,7 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
     if (_newFrontFile != null) return _fileImage(_newFrontFile!.path);
     final imageUrl = widget.vehicle.imageUrl;
     if (_photoRemoved || imageUrl == null || imageUrl.isEmpty) return _assetImage();
-    if (imageUrl.startsWith('http')) {
-      return Image.network(imageUrl, width: double.infinity, height: 190, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _assetImage());
-    }
+    if (imageUrl.startsWith('http')) { return Image.network(imageUrl, width: double.infinity, height: 190, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _assetImage()); }
     if (imageUrl.startsWith('/') || imageUrl.contains(r'\')) return _fileImage(imageUrl);
     return _assetImage();
   }
@@ -205,6 +201,8 @@ class _OwnerEditVehicleViewState extends State<OwnerEditVehicleView> {
                       OutlinedButton.icon(onPressed: _choosePhoto, icon: const Icon(Icons.photo_camera_rounded), label: Text(l10n.mediaSelectSource)),
                       const SizedBox(height: 18),
                       VehicleComplianceFieldsCard(controllers: _compliance, onChanged: () => setState(() {})),
+                      const SizedBox(height: 18),
+                      VehicleDepositAdvanceCard(controllers: _depositAdvance, onChanged: () => setState(() {})),
                       const SizedBox(height: 18),
                       Text(l10n.editVehicleStatus, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
                       const SizedBox(height: 6),

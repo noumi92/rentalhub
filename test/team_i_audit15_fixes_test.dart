@@ -149,7 +149,7 @@ void main() {
         tester,
         PricingPolicyFields(
           depositController: deposit,
-          advanceController: advance,
+          advancePercentController: advance,
           extraHourController: extraHour,
           fuelPolicy: 'Same to Same',
           onFuelPolicyChanged: (_) {},

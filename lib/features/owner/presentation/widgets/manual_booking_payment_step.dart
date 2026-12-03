@@ -30,6 +30,8 @@ class ManualBookingPaymentStep extends StatelessWidget {
     required this.advanceError,
     required this.onAdvanceChanged,
     required this.advanceRequired,
+    required this.advancePercentController,
+    required this.onAdvancePercentChanged,
     required this.paymentMethod,
     required this.onPaymentMethodChanged,
     required this.depositController,
@@ -51,6 +53,11 @@ class ManualBookingPaymentStep extends StatelessWidget {
   final String? advanceError;
   final VoidCallback onAdvanceChanged;
   final int advanceRequired;
+  // 2026-12-03: the walk-in advance % (prefilled from the
+  // vehicle), editable by the owner; the required advance above
+  // recomputes from it.
+  final TextEditingController advancePercentController;
+  final VoidCallback onAdvancePercentChanged;
   final String paymentMethod;
   final ValueChanged<String> onPaymentMethodChanged;
   final TextEditingController depositController;
@@ -104,6 +111,8 @@ class ManualBookingPaymentStep extends StatelessWidget {
         Text(l10n.manualBookingPaidNow, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
         Text('${l10n.bookingFareAdvanceRequired}: ${l10n.amountRs(formatRs(advanceRequired))}', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        _amountField(context, controller: advancePercentController, label: l10n.pricingAdvanceRequired, suffix: '%', onChanged: (_) => onAdvancePercentChanged()),
         const SizedBox(height: 8),
         _amountField(context, controller: advanceController, label: l10n.bookingCheckAdvance, errorText: advanceError, onChanged: (_) => onAdvanceChanged()),
         const SizedBox(height: 10),
@@ -173,7 +182,7 @@ class ManualBookingPaymentStep extends StatelessWidget {
     );
   }
 
-  Widget _amountField(BuildContext context, {required TextEditingController controller, required String label, String? errorText, required ValueChanged<String> onChanged}) {
+  Widget _amountField(BuildContext context, {required TextEditingController controller, required String label, String? errorText, String? suffix, required ValueChanged<String> onChanged}) {
     return TextField(
       controller: controller,
       keyboardType: TextInputType.number,
@@ -182,6 +191,7 @@ class ManualBookingPaymentStep extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: const Icon(Icons.payments_rounded, size: 20),
+        suffixText: suffix,
         filled: true,
         fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).dividerColor)),

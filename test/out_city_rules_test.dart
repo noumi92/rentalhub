@@ -100,10 +100,13 @@ void main() {
       await pumpRules(tester);
       expect(find.text('Driver night stay (per night)'), findsOneWidget);
       expect(find.text('Charged for each night away from the home city'), findsOneWidget);
-      // Both the advance and the night stay default to 2000.
+      // 2026-12-03: the advance is a percent now (25% default), so
+      // only the night stay still defaults to 2000.
       expect(find.text('Paid by customer'), findsOneWidget);
       final nightStay = tester.widgetList<TextField>(find.byType(TextField)).where((f) => f.controller?.text == '2000');
-      expect(nightStay.length, 2);
+      expect(nightStay.length, 1);
+      final advance = tester.widgetList<TextField>(find.byType(TextField)).where((f) => f.controller?.text == '25');
+      expect(advance.length, 1);
     });
 
     testWidgets('stored night stay and tolls choice render instead of the defaults', (tester) async {
@@ -192,6 +195,9 @@ void main() {
       // Pricing the editor does not own is untouched.
       expect(stored.securityDepositPkr, 25000);
       expect(stored.advanceRequiredPkr, 3000);
+      // 2026-12-03: saving writes the advance percent (25% default);
+      // the legacy fixed amount stays stored but the percent wins.
+      expect(stored.advancePercent, 25);
     });
 
     testWidgets('invalid radius in the Edit dialog is rejected', (tester) async {

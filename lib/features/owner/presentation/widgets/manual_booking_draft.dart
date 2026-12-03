@@ -51,6 +51,10 @@ class ManualBookingDraft {
   final discountController = TextEditingController(text: '0');
   final advanceController = TextEditingController();
   final depositController = TextEditingController();
+  // 2026-12-03: the walk-in advance % — prefilled from the
+  // vehicle (or 25%) when a car is picked, editable by the owner
+  // in step 3; [advanceRequired] is computed from it.
+  final advancePercentController = TextEditingController();
   String paymentMethod = 'cash';
   bool depositReceived = true;
   String depositMethod = 'cash';
@@ -62,6 +66,7 @@ class ManualBookingDraft {
     discountController.dispose();
     advanceController.dispose();
     depositController.dispose();
+    advancePercentController.dispose();
   }
 
   int get rentAmount => ManualBookingPackageSelector.totalFor(
@@ -86,8 +91,15 @@ class ManualBookingDraft {
   int get discount =>
       (int.tryParse(discountController.text.trim()) ?? 0).clamp(0, 1 << 30);
   int get total => (rentAmount + driverAmount - discount).clamp(0, 1 << 30);
-  int get advanceRequired =>
-      PackagePricing.advanceFor(vehicle: selectedVehicle, total: total);
+  int get advancePercent =>
+      (int.tryParse(advancePercentController.text.trim()) ??
+              selectedVehicle?.advancePercent ??
+              25)
+          .clamp(0, 100);
+  int get advanceRequired => PackagePricing.advanceFor(
+      vehicle: selectedVehicle,
+      total: total,
+      advancePercentOverride: advancePercent);
   int get advanceReceived =>
       (int.tryParse(advanceController.text.trim()) ?? 0).clamp(0, total);
   int get remaining => (total - advanceReceived).clamp(0, 1 << 30);
@@ -107,8 +119,13 @@ class ManualBookingDraft {
     }
     final packages = v?.enabledPackages ?? const [];
     selectedPackage = packages.isNotEmpty ? packages.first : null;
+    // 2026-12-03: the deposit toggle follows the vehicle — a car
+    // with no deposit (null/0) starts with the deposit off and an
+    // empty amount, never a stale figure from the previous car.
     final deposit = v?.securityDepositPkr;
-    if (deposit != null) depositController.text = deposit.toString();
+    depositReceived = deposit != null && deposit > 0;
+    depositController.text = depositReceived ? deposit.toString() : '';
+    advancePercentController.text = (v?.advancePercent ?? 25).toString();
     if (!returnEdited && selectedPackage != null) {
       _returnTime = ManualBookingPackageSelector.returnTimeFor(pickup: _pickupTime, package: selectedPackage!);
     }
@@ -167,6 +184,12 @@ class ManualBookingDraft {
       discountError = l10n.manualBookingDiscountTooHigh;
     }
     if ((advanceText.isNotEmpty && advanceParsed == null) || (advanceParsed != null && advanceParsed < 0)) {
+      advanceError = l10n.manualBookingAmountInvalid;
+    }
+    // 2026-12-03: the advance % must be a whole percent, 0–100.
+    final pctText = advancePercentController.text.trim();
+    final pct = int.tryParse(pctText);
+    if (pctText.isNotEmpty && (pct == null || pct < 0 || pct > 100)) {
       advanceError = l10n.manualBookingAmountInvalid;
     }
     if (discountError != null || advanceError != null) return null;

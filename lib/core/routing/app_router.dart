@@ -1049,6 +1049,7 @@ class AppRouter {
                     discountAmountPkr:
                         (extra?['discountAmountPkr'] as num?)?.toDouble(),
                     advanceReceived: extra?['advanceReceived'] as int? ?? 0,
+                    advancePercent: extra?['advancePercent'] as int?,
                     paymentMethod:
                         extra?['paymentMethod'] as String? ?? 'cash',
                     depositAmountPkr:

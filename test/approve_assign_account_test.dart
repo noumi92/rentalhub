@@ -70,6 +70,40 @@ void main() {
       expect(restored.paymentDeadline, deadline);
     });
 
+    test('updateBookingStatus stores the owner-adjusted advance + deposit',
+        () async {
+      final ds = BookingRemoteDataSource();
+      final created = await ds.createBookingRequest(
+        customerId: 'cust-o18c',
+        shopId: 'shop-1',
+        vehicleId: 'veh-1',
+        packageType: '24h',
+        isWithDriver: false,
+        pickupTime: DateTime(2026, 11, 20, 9),
+        returnTime: DateTime(2026, 11, 21, 9),
+        totalAmount: 9000,
+        advanceRequired: 3000,
+        customerName: 'Ayesha Khan',
+      );
+      final updated = await ds.updateBookingStatus(
+        bookingId: created.bookingId,
+        status: 'approved',
+        selectedPaymentAccount: '0300-1111111',
+        paymentDeadline: DateTime(2026, 11, 20, 10, 30),
+        advanceRequired: 4500,
+        depositAmountPkr: 20000,
+      );
+      expect(updated.advanceRequired, 4500);
+      expect(updated.depositAmountPkr, 20000);
+      final stored = await ds.getBookingById(created.bookingId);
+      expect(stored?.advanceRequired, 4500);
+      expect(stored?.depositAmountPkr, 20000);
+      final restored = BookingModel.fromMap(
+          BookingModel.fromEntity(updated).toMap(), updated.bookingId);
+      expect(restored.advanceRequired, 4500);
+      expect(restored.depositAmountPkr, 20000);
+    });
+
     test('a later status-only update keeps the assigned account', () async {
       final ds = BookingRemoteDataSource();
       final created = await ds.createBookingRequest(
@@ -222,6 +256,71 @@ void main() {
       expect(find.text('Approve & assign payment account'), findsNothing);
     });
 
+    testWidgets('editing the advance % and deposit writes the adjusted values',
+        (tester) async {
+      final fake = _FakeBookingDataSource(modelFor('RH-o18c'));
+      final accounts = ShopPaymentAccount.fromShopData({
+        'bank_accounts': [
+          {
+            'type': 'jazzcash',
+            'account': '0300-1111111',
+            'title': 'Shop JazzCash',
+          },
+        ],
+      });
+      BookingEntity? approved;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => showApproveBookingSheet(
+                  context,
+                  booking: modelFor('RH-o18c'),
+                  accounts: accounts,
+                  securityDepositPkr: 25000,
+                  advancePercent: 25,
+                  dataSource: fake,
+                  onApproved: (updated) => approved = updated,
+                ),
+                child: const Text('Open sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open sheet'));
+      await tester.pumpAndSettle();
+      // Untouched, the terms show the booking's own advance (3,000)
+      // and the vehicle deposit (25,000).
+      expect(find.textContaining('3,000'), findsWidgets);
+      expect(find.textContaining('25,000'), findsOneWidget);
+
+      // 25% -> 50% of the 9,000 total: the terms update live.
+      await tester.enterText(find.byType(TextField).at(1), '50');
+      await tester.pump();
+      expect(find.textContaining('4,500'), findsWidgets);
+      expect(find.textContaining('3,000'), findsNothing);
+
+      // Deposit off: the deposit row leaves the terms.
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      expect(find.textContaining('25,000'), findsNothing);
+
+      await tester.tap(find.text('JazzCash'));
+      await tester.pump();
+      await tester.tap(find.text('Approve & assign account'));
+      await tester.pumpAndSettle();
+
+      expect(fake.calls, 1);
+      expect(fake.lastAdvanceRequired, 4500);
+      expect(fake.lastDepositAmountPkr, 0.0);
+      expect(approved?.advanceRequired, 4500);
+      expect(approved?.depositAmountPkr, 0.0);
+    });
+
     testWidgets('no configured accounts leaves confirm disabled',
         (tester) async {
       final fake = _FakeBookingDataSource(modelFor('RH-o18b'));
@@ -335,6 +434,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
   String? lastStatus;
   String? lastAccount;
   DateTime? lastDeadline;
+  int? lastAdvanceRequired;
+  double? lastDepositAmountPkr;
 
   _FakeBookingDataSource(this.booking);
 
@@ -346,16 +447,22 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     String? selectedPaymentAccount,
     DateTime? paymentDeadline,
     int? kmLimit,
+    int? advanceRequired,
+    double? depositAmountPkr,
   }) async {
     calls++;
     lastStatus = status;
     lastAccount = selectedPaymentAccount;
     lastDeadline = paymentDeadline;
+    lastAdvanceRequired = advanceRequired;
+    lastDepositAmountPkr = depositAmountPkr;
     return booking.copyWith(
       status: status,
       selectedPaymentAccount: selectedPaymentAccount,
       paymentDeadline: paymentDeadline,
       kmLimit: kmLimit,
+      advanceRequired: advanceRequired,
+      depositAmountPkr: depositAmountPkr,
     );
   }
 }
