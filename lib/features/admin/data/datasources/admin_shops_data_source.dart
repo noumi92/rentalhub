@@ -638,9 +638,12 @@ class AdminShopsDataSource {
   /// is now mirrored onto the vehicle document itself
   /// (`listing_status`), and the customer discovery reads
   /// ([FleetRemoteDataSource.getCustomerShopVehicles] /
-  /// [getCustomerVehicleById]) filter on the `car_reviews` decision,
-  /// so a car hidden or rejected after the mirror was written — or
-  /// one whose mirror write was missed — still disappears.
+  /// [getCustomerVehicleById]) filter on that mirror — they cannot
+  /// read `car_reviews` at all (the Firestore rules only allow
+  /// admins), so filtering on the review collection failed the
+  /// whole filter open. A car hidden or rejected after the mirror
+  /// was written still disappears as soon as the admin re-decides,
+  /// because setCarReview rewrites the mirror in the same batch.
   ///
   /// F-C1: super admin + operations only ([AdminPermission.
   /// decideVendor]) — see [decideShopApplication].

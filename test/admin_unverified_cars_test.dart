@@ -297,7 +297,10 @@ void main() {
       await fake
           .collection('vehicles')
           .doc('veh-approved')
-          .set(_vehicleDoc('shop-1', 'LEA-1'));
+          .set({
+        ..._vehicleDoc('shop-1', 'LEA-1'),
+        'listing_status': 'approved',
+      });
       await fake
           .collection('vehicles')
           .doc('veh-pending')
@@ -305,11 +308,38 @@ void main() {
       await fake
           .collection('vehicles')
           .doc('veh-hidden')
-          .set(_vehicleDoc('shop-1', 'LEA-3'));
+          .set({
+        ..._vehicleDoc('shop-1', 'LEA-3'),
+        'listing_status': 'hidden',
+      });
       await fake
           .collection('vehicles')
           .doc('veh-rejected')
-          .set(_vehicleDoc('shop-1', 'LEA-4'));
+          .set({
+        ..._vehicleDoc('shop-1', 'LEA-4'),
+        'listing_status': 'rejected',
+      });
+      // Mirror-only: approved on the vehicle doc, no car_reviews doc
+      // at all — the mirror alone must admit it.
+      await fake
+          .collection('vehicles')
+          .doc('veh-mirror-only')
+          .set({
+        ..._vehicleDoc('shop-1', 'LEA-5'),
+        'listing_status': 'approved',
+      });
+      // Review-lies: the review collection says approved, but the
+      // vehicle doc has no mirror. Discovery must still hide it —
+      // in production customers cannot read car_reviews at all.
+      await fake
+          .collection('vehicles')
+          .doc('veh-review-lies')
+          .set(_vehicleDoc('shop-1', 'LEA-6'));
+      await fake.collection('car_reviews').doc('veh-review-lies').set({
+        'vehicle_id': 'veh-review-lies',
+        'status': 'approved',
+        'reason': '',
+      });
       await fake.collection('car_reviews').doc('veh-approved').set({
         'vehicle_id': 'veh-approved',
         'status': 'approved',
@@ -346,8 +376,8 @@ void main() {
       await setDisplay(false);
       final list =
           await fleet().getCustomerShopVehicles('shop-1');
-      expect(
-          list.map((v) => v.vehicleId).toSet(), {'veh-approved'});
+      expect(list.map((v) => v.vehicleId).toSet(),
+          {'veh-approved', 'veh-mirror-only'});
     });
 
     test('display OFF hides a pending car by id', () async {
@@ -362,10 +392,31 @@ void main() {
       await setDisplay(true);
       final list =
           await fleet().getCustomerShopVehicles('shop-1');
-      expect(list.map((v) => v.vehicleId).toSet(),
-          {'veh-approved', 'veh-pending'});
+      expect(list.map((v) => v.vehicleId).toSet(), {
+        'veh-approved',
+        'veh-pending',
+        'veh-mirror-only',
+        'veh-review-lies',
+      });
       final ds = fleet();
       expect(await ds.getCustomerVehicleById('veh-pending'), isNotNull);
+    });
+
+    test('discovery follows the vehicle mirror, not the review collection',
+        () async {
+      await setDisplay(false);
+      final ds = fleet();
+      // No review doc, mirror approved: shown — the mirror is enough.
+      expect(await ds.getCustomerVehicleById('veh-mirror-only'),
+          isNotNull);
+      // Review doc says approved, but the vehicle doc has no mirror
+      // (never reviewed on the vehicle itself): hidden. In production
+      // customers cannot read car_reviews at all, so the review alone
+      // must never admit a car — this is the reported bug.
+      expect(await ds.getCustomerVehicleById('veh-review-lies'), isNull);
+      final list = await ds.getCustomerShopVehicles('shop-1');
+      expect(list.map((v) => v.vehicleId).toSet(),
+          {'veh-approved', 'veh-mirror-only'});
     });
 
     test('hidden/rejected cars stay excluded whatever the toggle says',
@@ -377,7 +428,8 @@ void main() {
       await setDisplay(false);
       final listOff =
           await fleet().getCustomerShopVehicles('shop-1');
-      expect(listOff.map((v) => v.vehicleId).toSet(), {'veh-approved'});
+      expect(listOff.map((v) => v.vehicleId).toSet(),
+          {'veh-approved', 'veh-mirror-only'});
     });
 
     test('owner paths stay unfiltered', () async {
@@ -389,6 +441,8 @@ void main() {
         'veh-pending',
         'veh-hidden',
         'veh-rejected',
+        'veh-mirror-only',
+        'veh-review-lies',
       });
       expect(await ds.getVehicleById('veh-hidden'), isNotNull);
     });

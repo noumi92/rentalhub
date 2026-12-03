@@ -105,8 +105,19 @@ bool carApprovedFromData(
 
 /// Reads `car_reviews/{vehicleId}` (falling back to the vehicle's
 /// `listing_status` mirror when there is no review doc) and reports
-/// whether the car is admin-approved. Never throws: any error
-/// (including no Firestore) returns true.
+/// whether the car is admin-approved. Never throws.
+///
+/// 2026-12-03: customers cannot read `car_reviews` at all — the
+/// Firestore rules only allow admins (and the review docs carry no
+/// `shopId`, so even the shop-owner branch never matches). The old
+/// code read the review inside one try, so a denied read landed in
+/// the catch and returned true (approved): a pending car could be
+/// booked even with `allowBookingsFromUnverifiedCars` OFF. The
+/// review read now has its own try: on denial it falls through to
+/// the vehicle's `listing_status` mirror (publicly readable,
+/// written by setCarReview in the same batch as the review doc).
+/// Only a failure of the mirror read too — i.e. Firestore itself
+/// is down — still fails open with true.
 Future<bool> lookupCarApproved(
   String vehicleId, {
   FirebaseFirestore? firestore,
@@ -120,19 +131,27 @@ Future<bool> lookupCarApproved(
     }
   }();
   if (resolved == null) return true;
+  Map<String, dynamic>? reviewData;
   try {
     final review =
         await resolved.collection('car_reviews').doc(vehicleId).get();
-    Map<String, dynamic>? vehicleData;
-    if (review.data() == null) {
+    reviewData = review.data();
+  } catch (_) {
+    // Denied (customers cannot read car_reviews) or unreachable:
+    // decide from the mirror below.
+    reviewData = null;
+  }
+  Map<String, dynamic>? vehicleData;
+  if (reviewData == null) {
+    try {
       final vehicle =
           await resolved.collection('vehicles').doc(vehicleId).get();
       vehicleData = vehicle.data();
+    } catch (_) {
+      return true;
     }
-    return carApprovedFromData(review.data(), vehicleData);
-  } catch (_) {
-    return true;
   }
+  return carApprovedFromData(reviewData, vehicleData);
 }
 
 /// The booking gate for unverified shops. A booking is allowed when

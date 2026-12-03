@@ -216,55 +216,80 @@ class FleetRemoteDataSource {
     return _shopTiers[shopId] ?? 'basic';
   }
 
-  Future<List<VehicleEntity>> getShopVehicles(String shopId) async {
+  /// Raw `vehicles` docs for a shop (Firestore), or null when
+  /// Firestore is unreachable or the shop has no vehicle docs —
+  /// callers fall back to the in-memory sample fleet then, exactly
+  /// as [getShopVehicles] did before this helper existed.
+  Future<List<QueryDocumentSnapshot<Map<String, dynamic>>>?>
+      _shopVehicleDocs(String shopId) async {
     final ids = await _candidateShopIds(shopId);
     final fs = _resolvedFirestore;
-    if (fs != null) {
-      try {
-        final snap = await fs
-            .collection('vehicles')
-            .where('shopId', whereIn: ids)
-            .get();
-        if (snap.docs.isNotEmpty) {
-          return snap.docs
-              .map((d) => VehicleModel.fromMap(d.data(), d.id))
-              .toList();
-        }
-      } catch (_) {}
+    if (fs == null) return null;
+    try {
+      final snap = await fs
+          .collection('vehicles')
+          .where('shopId', whereIn: ids)
+          .get();
+      if (snap.docs.isEmpty) return null;
+      return snap.docs;
+    } catch (_) {
+      return null;
     }
+  }
+
+  Future<List<VehicleEntity>> getShopVehicles(String shopId) async {
+    final docs = await _shopVehicleDocs(shopId);
+    if (docs != null) {
+      return docs.map((d) => VehicleModel.fromMap(d.data(), d.id)).toList();
+    }
+    final ids = await _candidateShopIds(shopId);
     return _inMemoryVehicles.where((v) => ids.contains(v.shopId)).toList();
   }
 
   /// Customer discovery (F-M2, admin audit 2026-11-14): the shop's
   /// fleet as a customer sees it. Cars the admin hid or rejected
-  /// (`car_reviews/{vehicleId}.status` == 'hidden' | 'rejected')
-  /// are excluded — the same decision
-  /// [AdminShopsDataSource.setCarReview] writes, mirrored onto the
-  /// vehicle doc as `listing_status`. The plain [getShopVehicles]
-  /// is deliberately NOT filtered: the owner still needs to see
-  /// their own hidden/rejected cars (and existing bookings behind
-  /// them) in the owner app.
+  /// are excluded — the decision [AdminShopsDataSource.setCarReview]
+  /// writes is mirrored onto the vehicle doc as `listing_status`,
+  /// and that mirror is what discovery filters on.
+  ///
+  /// Why the mirror, not `car_reviews` (2026-12-03): customers
+  /// cannot read `car_reviews` at all — the Firestore rules only
+  /// allow admins (and the review docs carry no `shopId`, so even
+  /// the shop-owner branch never matches). The old code read the
+  /// whole `car_reviews` collection, the read was denied, and the
+  /// filter failed OPEN, so pending cars stayed visible even with
+  /// `displayUnverifiedCars` OFF. The mirror lives on the vehicle
+  /// doc itself (publicly readable) and is written by setCarReview
+  /// in the same batch as the review doc, so the two cannot
+  /// disagree. A missing mirror means never reviewed, i.e. pending.
+  /// The plain [getShopVehicles] is deliberately NOT filtered: the
+  /// owner still needs to see their own hidden/rejected cars (and
+  /// existing bookings behind them) in the owner app.
   ///
   /// Unverified cars (2026-12-03): a car is approved only when its
-  /// review status is 'approved' — a missing review doc is pending.
-  /// When `displayUnverifiedCars` is OFF, pending cars are excluded
-  /// too; when ON (default) they show, exactly as before. Hidden /
-  /// rejected cars stay excluded whatever the toggle says.
+  /// mirror status is 'approved'. When `displayUnverifiedCars` is
+  /// OFF, pending cars are excluded too; when ON (default) they
+  /// show, exactly as before. Hidden / rejected cars stay excluded
+  /// whatever the toggle says. When Firestore itself is unreachable
+  /// the in-memory sample fleet has no review state, so the list is
+  /// returned unfiltered (fail open, as before) rather than
+  /// stranding every car on an outage.
   Future<List<VehicleEntity>> getCustomerShopVehicles(
       String shopId) async {
-    final vehicles = await getShopVehicles(shopId);
-    if (vehicles.isEmpty) return vehicles;
-    final statuses = await _carReviewStatuses();
-    var visible = vehicles;
-    if (statuses != null) {
-      visible = vehicles
-          .where((v) =>
-              statuses[v.vehicleId] != 'hidden' &&
-              statuses[v.vehicleId] != 'rejected')
-          .toList();
-    }
+    final docs = await _shopVehicleDocs(shopId);
+    if (docs == null) return getShopVehicles(shopId);
+    final vehicles =
+        docs.map((d) => VehicleModel.fromMap(d.data(), d.id)).toList();
+    final statuses = <String, String>{
+      for (final d in docs)
+        d.id: (d.data()['listing_status'] as String?) ?? '',
+    };
+    var visible = vehicles
+        .where((v) =>
+            statuses[v.vehicleId] != 'hidden' &&
+            statuses[v.vehicleId] != 'rejected')
+        .toList();
     if (await _displayUnverifiedCars()) return visible;
-    if (statuses == null) return visible;
     return visible
         .where((v) => statuses[v.vehicleId] == 'approved')
         .toList();
@@ -276,17 +301,30 @@ class FleetRemoteDataSource {
   /// [getVehicleById], which never hides.
   ///
   /// Unverified cars (2026-12-03): null also when the car is not
-  /// admin-approved and `displayUnverifiedCars` is OFF. A missing
-  /// review doc is pending, so an unreviewed car is hidden too
-  /// while the toggle is off.
+  /// admin-approved and `displayUnverifiedCars` is OFF. The decision
+  /// is read from the vehicle's own `listing_status` mirror (see
+  /// [getCustomerShopVehicles] for why the `car_reviews` collection
+  /// cannot be used here). A missing mirror is pending, so an
+  /// unreviewed car is hidden too while the toggle is off. When
+  /// Firestore itself cannot be read at all, the check fails open
+  /// and [getVehicleById] falls back to the sample fleet, as before.
   Future<VehicleEntity?> getCustomerVehicleById(String vehicleId) async {
-    final statuses = await _carReviewStatuses();
-    if (statuses != null) {
-      final status = statuses[vehicleId];
-      if (status == 'hidden' || status == 'rejected') return null;
-      if (!await _displayUnverifiedCars() && status != 'approved') {
-        return null;
+    try {
+      final fs = _resolvedFirestore;
+      if (fs != null) {
+        final doc =
+            await fs.collection('vehicles').doc(vehicleId).get();
+        final data = doc.data();
+        if (data != null) {
+          final status = (data['listing_status'] as String?) ?? '';
+          if (status == 'hidden' || status == 'rejected') return null;
+          if (!await _displayUnverifiedCars() && status != 'approved') {
+            return null;
+          }
+        }
       }
+    } catch (_) {
+      // Firestore unreachable: fail open, as before.
     }
     return getVehicleById(vehicleId);
   }
@@ -301,26 +339,6 @@ class FleetRemoteDataSource {
           .displayUnverifiedCars();
     } catch (_) {
       return true;
-    }
-  }
-
-  /// All `car_reviews` decisions as vehicle id -> status, or null
-  /// when the review state could not be read (no Firestore /
-  /// error). Callers fail OPEN on null — the admin panel still
-  /// shows the review state, and discovery never strands every
-  /// car on an outage. A vehicle with no review doc is simply
-  /// absent from the map, which callers read as pending.
-  Future<Map<String, String>?> _carReviewStatuses() async {
-    final fs = _resolvedFirestore;
-    if (fs == null) return null;
-    try {
-      final snap = await fs.collection('car_reviews').get();
-      return {
-        for (final d in snap.docs)
-          d.id: (d.data()['status'] as String?) ?? '',
-      };
-    } catch (_) {
-      return null;
     }
   }
 
