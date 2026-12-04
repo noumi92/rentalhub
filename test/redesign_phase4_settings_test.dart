@@ -46,18 +46,20 @@ void main() {
   }
 
   group('Redesign Phase 4 — owner settings', () {
-    testWidgets('all 15 items present, grouped under two headings',
+    testWidgets('all 14 items present, grouped under two headings',
         (tester) async {
       await pumpSettings(tester);
       expect(find.text('Showroom Owner'), findsOneWidget);
       expect(find.text('Operations'), findsOneWidget);
       expect(find.text('Account & Alerts'), findsOneWidget);
-      // Language + theme are cards, not rows; the other 13 are rows.
+      // Language + theme are cards, not rows; the other 12 are rows.
+      // 2026-12-04: 'Fixed Routes' was removed with the fixed-routes
+      // deletion (city rates are the only out-of-city pricing now),
+      // so the screen has 14 items, not 15.
       for (final label in [
         'Language',
         'Theme',
         'Shop Settings',
-        'Fixed Routes',
         'Finance',
         'Finance Settings',
         'Booking Settings',
@@ -92,7 +94,7 @@ void main() {
       expect(account, greaterThan(booking));
       expect(find.text('Sign Out'), findsOneWidget);
       // Every link row carries a 36x36 pastel circular icon badge.
-      expect(circleBadges(tester), findsNWidgets(13));
+      expect(circleBadges(tester), findsNWidgets(12));
     });
 
     testWidgets('theme options include System and it persists',
