@@ -296,8 +296,8 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Minimal Release APK (arm64 + obfuscated)
-        run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
+      - name: Build Signed Release APK (arm + arm64, obfuscated)
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
 
       - name: Check cPanel Secrets
         id: check_secrets
@@ -595,9 +595,9 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Minimal Release APK & Play Store AAB
+      - name: Build Signed Release APK (arm + arm64) & Play Store AAB
         run: |
-          flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
+          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
           flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info
 
       - name: Prepare Production Release APK & AAB Files
