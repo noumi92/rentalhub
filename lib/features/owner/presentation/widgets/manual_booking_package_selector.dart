@@ -269,11 +269,17 @@ class _ManualBookingPackageSelectorState
   bool _explicitLegacy = false;
 
   /// The rates on offer: the car's own plus its selected shop
-  /// defaults (see [OutCityPricing.effectiveRates]).
+  /// defaults (see [OutCityPricing.effectiveRates]), filtered
+  /// to day-or-longer packages — the out-of-city package rule
+  /// ([OutCityPricing.isDayOrLonger]) applies to walk-in too.
   List<CityRateEntity> get _displayRates =>
       OutCityPricing.effectiveRates(
-        carRates: widget.vehicle?.cityRates ?? const [],
-        shopDefaults: widget.shopDefaults,
+        carRates: (widget.vehicle?.cityRates ?? const [])
+            .where(OutCityPricing.isDayOrLonger)
+            .toList(),
+        shopDefaults: widget.shopDefaults
+            .where(OutCityPricing.isDayOrLonger)
+            .toList(),
         selectedShopDefaultIds:
             widget.vehicle?.selectedShopDefaultIds.toSet() ?? const {},
       );
@@ -306,11 +312,17 @@ class _ManualBookingPackageSelectorState
   }
 
   /// The auto-match for the chosen city and trip length, or null.
+  /// Matched over the same day-or-longer rates as the list, so
+  /// the auto-match never proposes a hidden hourly rate.
   CityRateEntity? get _matchedCityRate => _selectedCity == null
       ? null
       : OutCityPricing.effectiveMatchFor(
-          carRates: widget.vehicle?.cityRates ?? const [],
-          shopDefaults: widget.shopDefaults,
+          carRates: (widget.vehicle?.cityRates ?? const [])
+              .where(OutCityPricing.isDayOrLonger)
+              .toList(),
+          shopDefaults: widget.shopDefaults
+              .where(OutCityPricing.isDayOrLonger)
+              .toList(),
           selectedShopDefaultIds:
               widget.vehicle?.selectedShopDefaultIds.toSet() ?? const {},
           destinationCity: _selectedCity,

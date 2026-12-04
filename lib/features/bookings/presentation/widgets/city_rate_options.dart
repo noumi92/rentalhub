@@ -14,10 +14,10 @@ import '../../utils/out_city_pricing.dart';
 /// owner added, on the car or as a linked shop default, are shown.
 ///
 /// Hourly options are never shown here: only day-or-longer rates
-/// (and legacy duration-less rates, which cover any trip length)
-/// reach this picker. An hourly rate still exists on the car and
-/// still prices walk-in bookings; it is simply not offered to
-/// online customers.
+/// reach this picker (see [OutCityPricing.isDayOrLonger] — the
+/// out-of-city package rule, applied everywhere the options are
+/// offered for booking). An hourly rate still exists on the car;
+/// it is simply not offered as an out-of-city package.
 ///
 /// The option matching the trip length is pre-selected, tier-major
 /// and car-first ([OutCityPricing.effectiveMatchFor]): exact car,
@@ -82,22 +82,15 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   /// overwrite it until the city or trip length changes.
   bool _explicitLegacy = false;
 
-  /// A rate a customer may pick: day-or-longer only. Hourly
-  /// out-of-city rates (under 24 hours) are hidden from this
-  /// picker; legacy duration-less rates stay — they are not
-  /// hourly, they cover any trip length.
-  static bool _customerVisible(CityRateEntity r) =>
-      r.durationHours == null || r.durationHours! >= 24;
-
-  /// The rates on offer: the car's own plus its selected shop
-  /// defaults (a car rate for the same city + duration hides the
-  /// shop row — see [OutCityPricing.effectiveRates]), filtered
-  /// to what customers may pick (see [_customerVisible]).
+  /// The rates a customer may pick: day-or-longer only, per the
+  /// out-of-city package rule ([OutCityPricing.isDayOrLonger]).
   List<CityRateEntity> get _displayRates =>
       OutCityPricing.effectiveRates(
-        carRates: widget.cityRates.where(_customerVisible).toList(),
-        shopDefaults:
-            widget.shopDefaults.where(_customerVisible).toList(),
+        carRates:
+            widget.cityRates.where(OutCityPricing.isDayOrLonger).toList(),
+        shopDefaults: widget.shopDefaults
+            .where(OutCityPricing.isDayOrLonger)
+            .toList(),
         selectedShopDefaultIds: widget.selectedShopDefaultIds,
       );
 
@@ -129,14 +122,17 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   }
 
   /// The auto-match for the chosen city and trip length, or null.
-  /// Matched over the same customer-visible rates as the list,
+  /// Matched over the same day-or-longer rates as the list,
   /// so the auto-match never proposes a hidden hourly rate.
   CityRateEntity? get _matched => _selectedCity == null
       ? null
       : OutCityPricing.effectiveMatchFor(
-          carRates: widget.cityRates.where(_customerVisible).toList(),
-          shopDefaults:
-              widget.shopDefaults.where(_customerVisible).toList(),
+          carRates: widget.cityRates
+              .where(OutCityPricing.isDayOrLonger)
+              .toList(),
+          shopDefaults: widget.shopDefaults
+              .where(OutCityPricing.isDayOrLonger)
+              .toList(),
           selectedShopDefaultIds: widget.selectedShopDefaultIds,
           destinationCity: _selectedCity,
           tripHours: _tripHours);

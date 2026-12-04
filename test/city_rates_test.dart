@@ -870,7 +870,7 @@ void main() {
       expect(find.text('Total: Rs. 5,000'), findsOneWidget);
     });
 
-    testWidgets('hourly rates are still offered in walk-in, as list rows',
+    testWidgets('hourly rates are hidden in walk-in too',
         (tester) async {
       final hyderabad6h = CityRateEntity(
           city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
@@ -898,12 +898,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // The owner still sees the hourly option — as a list row.
+      // The day option shows as a list row; the hourly option
+      // never appears — the day-or-longer rule applies to
+      // walk-in the same as online.
       expect(find.byType(CityRateDurationList), findsOneWidget);
-      expect(find.text('6 hours — Rs. 2,000'), findsOneWidget);
-      await tester.tap(find.text('6 hours — Rs. 2,000'));
-      await tester.pumpAndSettle();
-      expect(picked, hyderabad6h);
+      expect(find.text('1 day — Rs. 5,000'), findsOneWidget);
+      expect(find.text('6 hours — Rs. 2,000'), findsNothing);
+      expect(picked, isNull);
     });
   });
 
@@ -1063,6 +1064,44 @@ void main() {
             ('Hyderabad', 168, 30000),
             ('Hyderabad', 24, 5000),
           ]);
+    });
+
+    testWidgets('the duration dropdown offers day presets only',
+        (tester) async {
+      List<CityRateEntity> latest = [];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CityRatesEditor(
+              rates: [],
+              onChanged: (v) => latest = v,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Add city rate'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
+      await tester.enterText(find.byType(TextField).at(1), '30000');
+      await tester.pump();
+      // Open the dropdown: day presets and Custom are offered,
+      // hourly durations are not.
+      await tester.tap(find.text('1 day'));
+      await tester.pumpAndSettle();
+      // '1 day' shows twice while the menu is open (button +
+      // menu item); the other presets show once each.
+      expect(find.text('1 day'), findsWidgets);
+      for (final label in ['2 days', '7 days', '30 days', 'Custom']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      for (final label in ['1 hour', '3 hours', '6 hours', '12 hours']) {
+        expect(find.text(label), findsNothing);
+      }
+      // Picking 2 days from the menu closes it and updates the rate.
+      await tester.tap(find.text('2 days'));
+      await tester.pumpAndSettle();
+      expect(latest.single.durationHours, 48);
     });
 
     testWidgets('a custom duration in days is stored in hours',

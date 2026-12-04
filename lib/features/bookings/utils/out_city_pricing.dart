@@ -23,6 +23,19 @@ import '../../fleet/domain/entities/vehicle_entity.dart';
 /// derived from hourly/daily rates. A null result is not an error
 /// — it means "no rate set".
 class OutCityPricing {
+  /// The out-of-city package rule (2026-12-04): out-of-city
+  /// packages are day-or-longer, everywhere they are offered
+  /// for booking — online and walk-in alike. An hourly rate
+  /// (under 24 hours) is not an out-of-city package; the in-city
+  /// hourly fare model has no place in out-of-city pricing.
+  /// Legacy duration-less rates pass: they are not hourly, they
+  /// cover any trip length. This is a DISPLAY rule for the
+  /// pickers only — the resolution below still matches any
+  /// stored rate, so old bookings and the owner's own views
+  /// (fare table, editor) keep working on what exists.
+  static bool isDayOrLonger(CityRateEntity r) =>
+      r.durationHours == null || r.durationHours! >= 24;
+
   /// Trip length in whole hours, rounded UP like the package
   /// system rounds days up ([dayCountBetween] ceils to whole
   /// days): a 26-hour trip is 27 hours, never 26. At least 1.

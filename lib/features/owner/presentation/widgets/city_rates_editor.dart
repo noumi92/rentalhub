@@ -6,9 +6,13 @@ import 'shop_default_rates_section.dart';
 /// The per-city flat-rate editor shared by Add Vehicle, Manage
 /// Rates and the out-of-city rules screen: one row per (destination
 /// city, trip length) — city + duration + flat trip price — with
-/// add / remove. The duration is picked from a dropdown (1 hour
-/// … 30 days) or typed as a custom number of hours/days; hours is
-/// the stored unit. Rows are draft text until all three fields
+/// add / remove. The duration is picked from a dropdown of
+/// day-or-longer presets (1 day … 30 days) or typed as a custom
+/// number of hours/days; hours is the stored unit. Out-of-city
+/// packages are day-or-longer only — the hourly presets are gone;
+/// Custom stays as the escape hatch for odd lengths (e.g.
+/// 36 hours), and a stored hourly rate shows as Custom with its
+/// hours prefilled. Rows are draft text until all three fields
 /// parse — [onChanged] only ever receives valid rates (non-empty
 /// city, duration > 0, price > 0), deduplicated by (city, duration)
 /// (case-insensitive, first row wins), so the parent never has to
@@ -54,9 +58,9 @@ class CityRatesEditor extends StatefulWidget {
 }
 
 /// One preset duration option: label + length in hours.
+/// Day-or-longer only — out-of-city packages never offer hourly
+/// durations.
 const List<({String label, int hours})> _durationPresets = [
-  (label: '1 hour', hours: 1), (label: '3 hours', hours: 3),
-  (label: '6 hours', hours: 6), (label: '12 hours', hours: 12),
   (label: '1 day', hours: 24), (label: '2 days', hours: 48),
   (label: '7 days', hours: 168), (label: '30 days', hours: 720),
 ];
