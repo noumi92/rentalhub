@@ -405,7 +405,7 @@ void main() {
       expect(find.text('0300-2222222'), findsOneWidget);
       expect(
           find.text(
-              'Pay to the verified showroom accounts below and capture a screenshot of your transfer.'),
+              'Transfer to the showroom account below and upload a screenshot of your receipt.'),
           findsOneWidget);
     });
 
@@ -422,7 +422,7 @@ void main() {
       expect(find.text('0300-1111111'), findsNothing);
       expect(find.text('Pay only into the assigned account below.'),
           findsOneWidget);
-      expect(find.textContaining('Pay within 30 minutes'), findsOneWidget);
+      expect(find.textContaining('30 mins from approval'), findsOneWidget);
     });
   });
 }

@@ -846,7 +846,7 @@ void main() {
       expect(find.text('Rs. 24,000'), findsOneWidget);
       expect(
           find.text(
-              'Agreement is generated automatically at handover using saved signatures'),
+              'Rental agreement PDF is generated during the handover flow.'),
           findsOneWidget);
       expect(find.text('Confirm Booking'), findsOneWidget);
     });

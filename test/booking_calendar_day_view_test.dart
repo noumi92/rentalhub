@@ -433,8 +433,7 @@ void main() {
       expect(find.text('Available'), findsOneWidget);
       // The spec overlap note is present in every mode.
       expect(
-        find.text('Overlapping bookings are blocked automatically, '
-            'so a car can never be double-booked.'),
+        find.text('Overlapping in-app bookings are prevented automatically.'),
         findsOneWidget,
       );
 

@@ -297,7 +297,7 @@ void main() {
       // with the city-limits / out-city-rate wording.
       expect(find.textContaining('within city limits'), findsOneWidget);
       expect(find.textContaining('Traffic challans'), findsOneWidget);
-      expect(find.textContaining('non-bailable FIR'), findsOneWidget);
+      expect(find.textContaining('applicable laws of Pakistan'), findsOneWidget);
     });
   });
 }

@@ -400,7 +400,8 @@ void main() {
       expect(find.text('Submitted'), findsOneWidget);
       expect(find.text('Under Review'), findsOneWidget);
       expect(find.text('Approved'), findsOneWidget);
-      expect(find.text('Usually approved within 24 hours'), findsOneWidget);
+      expect(find.text('Status updates appear here once reviewed by admin'),
+          findsOneWidget);
       expect(find.text('Contact Admin on WhatsApp'), findsOneWidget);
       expect(find.text('Manage Fleet & Add Vehicles'), findsOneWidget);
     });
