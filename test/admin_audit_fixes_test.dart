@@ -31,7 +31,6 @@ Map<String, dynamic> _vehicleDoc(String shopId, String plate) => {
       'isWithDriverAvailable': true,
       'rates': {'daily_24': 7500},
       'status': 'available',
-      'perKmPricingEnabled': true,
     };
 
 void main() {

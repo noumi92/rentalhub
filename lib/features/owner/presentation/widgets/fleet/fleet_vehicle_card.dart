@@ -105,14 +105,6 @@ class FleetVehicleCard extends StatelessWidget {
         : isAvailable
             ? AppColors.accentSuccessStrong
             : AppColors.orangeFill;
-    // PW-20 (UI/UX audit 2026-11-15): the out-of-city signal — a
-    // chip only when the vehicle has non-default out-city pricing
-    // (per-km or fixed route); per-day / unset shows nothing.
-    final outCityLabel = vehicle.outCityMode == 'perKm'
-        ? l10n.fleetOutCityPerKm
-        : vehicle.outCityMode == 'fixedRoute'
-            ? l10n.fleetOutCityFixedRoute
-            : null;
     final orange = AppColors.orangeTextFor(brightness);
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -179,7 +171,6 @@ class FleetVehicleCard extends StatelessWidget {
                           children: [
                             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: chipColor, borderRadius: BorderRadius.circular(10)), child: Text(_statusLabel(l10n, vehicle.status), style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: Colors.white))),
                             _outlineChip(context, vehicle.isSelfDriveAvailable ? l10n.selfDriveHyphen : l10n.withDriver),
-                            if (outCityLabel != null) _outlineChip(context, outCityLabel),
                           ],
                         ),
                         // RQ-F10: the active booking's return date on

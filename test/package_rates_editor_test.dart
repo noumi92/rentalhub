@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rentalhub/core/di/injection_container.dart' as di;
+import 'package:rentalhub/features/fleet/data/models/vehicle_model.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/fleet/domain/repositories/fleet_repository.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
@@ -31,7 +32,6 @@ void main() {
       hourly3: 2500,
       hourly6: 4000,
       daily24: 7000,
-      outOfCityDaily: 9500,
     ),
     weeklyRate: 42000,
     monthlyRate: 168000,
@@ -40,8 +40,6 @@ void main() {
     extraHourPkr: 500,
     withDriverSurchargePkr: 1500,
     fuelPolicy: 'Same to Same',
-    extraKmPkr: 25,
-    outOfCityKmPerDay: 300,
     packages: [
       VehiclePackageEntity(label: '1h', hours: 1, pricePkr: 1000, kmIncluded: 15),
       VehiclePackageEntity(label: '3h', hours: 3, pricePkr: 2500, kmIncluded: 40),
@@ -79,17 +77,6 @@ void main() {
   bool fieldShows(WidgetTester tester, String value) =>
       tester.widgetList<TextField>(find.byType(TextField)).any((f) => f.controller?.text == value);
 
-  /// The §2 mode pills sit below the fold in the 800×600 test
-  /// viewport — scroll them into view before tapping, or the tap
-  /// misses and the mode never switches.
-  Future<void> tapModeSegment(WidgetTester tester, String label) async {
-    final finder = find.text(label).first;
-    await tester.ensureVisible(finder);
-    await tester.pumpAndSettle();
-    await tester.tap(finder);
-    await tester.pumpAndSettle();
-  }
-
   group('09b package rates editor', () {
     testWidgets('shows all seven package chips and the daily price by default', (tester) async {
       await pumpEditor(tester);
@@ -103,14 +90,17 @@ void main() {
       expect(find.text('In-City Daily (24h)'), findsWidgets);
       // Default selection is the daily package.
       expect(fieldShows(tester, '7000'), isTrue);
-      expect(find.text('Out-City Rent Rates'), findsOneWidget);
-      expect(find.text('Applies to all packages'), findsOneWidget);
+      // 2026-12-04: out-of-city is only the per-city rates list.
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Out-City Rent Rates'), findsNothing);
+      expect(find.text('Applies to all packages'), findsNothing);
     });
 
     testWidgets('no per-package enable toggles, no custom rates, no estimate link', (tester) async {
       await pumpEditor(tester);
-      // Only the two drive-mode switches + the Per KM switch remain.
-      expect(find.byType(Switch), findsNWidgets(3));
+      // Only the two drive-mode switches remain (the Per KM switch
+      // went away with the out-of-city mode tabs, 2026-12-04).
+      expect(find.byType(Switch), findsNWidgets(2));
       expect(find.text('Switch a package off to hide it from customers.'), findsNothing);
       expect(find.text('View estimated rates'), findsNothing);
     });
@@ -132,7 +122,7 @@ void main() {
       expect(fieldShows(tester, '6000'), isTrue);
     });
 
-    testWidgets('saving persists the package price and the out-of-city values', (tester) async {
+    testWidgets('saving persists the package price and leaves the out-of-city fallback untouched', (tester) async {
       final repo = di.sl<FleetRepository>();
       await repo.addVehicle(shopId: 'shop-1', vehicle: testVehicle);
       bool saved = false;
@@ -142,8 +132,6 @@ void main() {
       TextField fieldWithText(String value) =>
           tester.widgetList<TextField>(find.byType(TextField)).firstWhere((f) => f.controller?.text == value);
       await tester.enterText(find.byWidget(fieldWithText('4200')), '6000');
-      // The out-of-city daily field currently shows 9500.
-      await tester.enterText(find.byWidget(fieldWithText('9500')), '10000');
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Save package'));
@@ -153,7 +141,9 @@ void main() {
       final cars = await repo.getShopVehicles('shop-1');
       final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rates-9b');
       expect(stored.packages.firstWhere((p) => p.label == '12h').pricePkr, 6000);
-      expect(stored.rates.outOfCityDaily, 10000);
+      // 2026-12-04: no out-of-city mode fields exist anymore —
+      // the save writes no mode, no day rate, no per-km rate.
+      expect(stored.cityRates, isEmpty);
       // Untouched packages and the daily mirror are unchanged.
       expect(stored.packages.firstWhere((p) => p.label == '24h').pricePkr, 7000);
       expect(stored.rates.daily24, 7000);
@@ -176,7 +166,7 @@ void main() {
   group('09b package rates editor — per-city rates (2026-12-03)', () {
     testWidgets('Manage Rates shows the city-rates editor with the stored rates',
         (tester) async {
-      final vehicle = testVehicle.copyWith(cityRates: const [
+      final vehicle = testVehicle.copyWith(cityRates: [
         CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000),
       ]);
       await pumpEditor(tester, vehicle: vehicle);
@@ -187,7 +177,7 @@ void main() {
 
     testWidgets('saving keeps the stored city rates', (tester) async {
       final repo = di.sl<FleetRepository>();
-      final vehicle = testVehicle.copyWith(cityRates: const [
+      final vehicle = testVehicle.copyWith(cityRates: [
         CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000),
       ]);
       await repo.addVehicle(shopId: 'shop-1', vehicle: vehicle);
@@ -206,125 +196,49 @@ void main() {
     });
   });
 
-  group('09b package rates editor — out-of-city modes', () {
-    testWidgets('mode pills switch the visible out-of-city fields', (tester) async {
+  group('09b package rates editor — no out-of-city mode tabs (2026-12-04)', () {
+    testWidgets('no mode tabs: only the city-rates editor is shown', (tester) async {
       await pumpEditor(tester);
-      expect(find.text('Pricing mode'), findsOneWidget);
-      expect(find.text('Per day'), findsOneWidget);
-      expect(find.text('Per km'), findsOneWidget);
-      expect(find.text('Fixed route'), findsOneWidget);
-      // Per-day is the default: daily rate + km allowance visible.
-      expect(fieldShows(tester, '9500'), isTrue);
-      expect(fieldShows(tester, '300'), isTrue);
-
-      await tapModeSegment(tester, 'Per km');
-      // Per-km rate (deck default Rs. 30/km) appears; the daily rate
-      // and the km allowance do not apply and are hidden.
-      expect(fieldShows(tester, '30'), isTrue);
-      // Audit 2026-11-15 DS-10: the string appears twice — the per-km
-      // field's hint AND the value display (the hint used to be
-      // silently dropped by RateMatrixFieldWidget, so the old test
-      // only ever saw one copy).
-      expect(find.text('Rs. 30 / km'), findsNWidgets(2));
-      expect(find.text('Estimated on 300 km — final total on actual km at return'), findsOneWidget);
-      expect(fieldShows(tester, '9500'), isFalse);
-      expect(fieldShows(tester, '300'), isFalse);
-
-      await tapModeSegment(tester, 'Per day');
-      expect(fieldShows(tester, '9500'), isTrue);
-      expect(fieldShows(tester, '300'), isTrue);
+      expect(find.byType(CityRatesEditor), findsOneWidget);
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Pricing mode'), findsNothing);
+      expect(find.text('Per day'), findsNothing);
+      expect(find.text('Per km'), findsNothing);
+      expect(find.text('Fixed route'), findsNothing);
+      expect(find.text('Out-of-City Daily (24h)'), findsNothing);
+      expect(find.text('Per KM Pricing?'), findsNothing);
     });
 
-    testWidgets('saving in per-day mode persists the mode', (tester) async {
+    testWidgets('saving keeps the city rates and writes no mode fields',
+        (tester) async {
       final repo = di.sl<FleetRepository>();
-      await repo.addVehicle(shopId: 'shop-1', vehicle: testVehicle);
+      final vehicle = testVehicle.copyWith(cityRates: [
+        CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000),
+      ]);
+      await repo.addVehicle(shopId: 'shop-1', vehicle: vehicle);
       bool saved = false;
-      await pumpEditor(tester, onSaved: () => saved = true);
+      await pumpEditor(tester, vehicle: vehicle, onSaved: () => saved = true);
       await tester.tap(find.text('Save package'));
       await tester.pumpAndSettle();
       expect(saved, isTrue);
       final cars = await repo.getShopVehicles('shop-1');
       final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rates-9b');
-      expect(stored.outCityMode, 'perDay');
-    });
-
-    testWidgets('saving in per-km mode persists the mode and the rate', (tester) async {
-      final repo = di.sl<FleetRepository>();
-      await repo.addVehicle(shopId: 'shop-1', vehicle: testVehicle);
-      bool saved = false;
-      await pumpEditor(tester, onSaved: () => saved = true);
-      await tapModeSegment(tester, 'Per km');
-      TextField fieldWithText(String value) =>
-          tester.widgetList<TextField>(find.byType(TextField)).firstWhere((f) => f.controller?.text == value);
-      await tester.enterText(find.byWidget(fieldWithText('30')), '45');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save package'));
-      await tester.pumpAndSettle();
-      expect(saved, isTrue);
-      final cars = await repo.getShopVehicles('shop-1');
-      final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rates-9b');
-      expect(stored.outCityMode, 'perKm');
-      expect(stored.outCityPerKmPkr, 45);
-      // The per-day values the mode does not use are untouched.
-      expect(stored.rates.outOfCityDaily, 9500);
-    });
-
-    testWidgets('invalid per-km rate blocks the save', (tester) async {
-      bool saved = false;
-      await pumpEditor(tester, onSaved: () => saved = true);
-      await tapModeSegment(tester, 'Per km');
-      final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
-      await tester.enterText(find.byWidget(fields.firstWhere((f) => f.controller?.text == '30')), 'abc');
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save package'));
-      await tester.pumpAndSettle();
-      expect(saved, isFalse);
-    });
-
-    testWidgets('fixed-route mode shows the route picker and its flat price', (tester) async {
-      await pumpEditor(tester);
-      // The segment label is the first 'Fixed route' text; the
-      // picker label appears only once the routes have loaded.
-      await tapModeSegment(tester, 'Fixed route');
-      expect(find.text('Choose a fixed route'), findsOneWidget);
-      await tester.ensureVisible(find.byType(DropdownButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lahore → Islamabad'));
-      await tester.pumpAndSettle();
-      expect(find.text('Fixed route: Lahore → Islamabad'), findsOneWidget);
-      expect(find.text('300 km • Rs. 18,000 fixed'), findsOneWidget);
-    });
-
-    testWidgets('saving in fixed-route mode persists the mode and the route id', (tester) async {
-      final repo = di.sl<FleetRepository>();
-      await repo.addVehicle(shopId: 'shop-1', vehicle: testVehicle);
-      bool saved = false;
-      await pumpEditor(tester, onSaved: () => saved = true);
-      await tapModeSegment(tester, 'Fixed route');
-      await tester.ensureVisible(find.byType(DropdownButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButton<String>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Lahore → Islamabad'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save package'));
-      await tester.pumpAndSettle();
-      expect(saved, isTrue);
-      final cars = await repo.getShopVehicles('shop-1');
-      final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rates-9b');
-      expect(stored.outCityMode, 'fixedRoute');
-      expect(stored.outCityFixedRouteId, 'route-lhr-isb');
-    });
-
-    testWidgets('fixed-route mode without a route blocks the save', (tester) async {
-      bool saved = false;
-      await pumpEditor(tester, onSaved: () => saved = true);
-      await tapModeSegment(tester, 'Fixed route');
-      await tester.tap(find.text('Save package'));
-      await tester.pumpAndSettle();
-      expect(saved, isFalse);
+      expect(stored.cityRates.length, 1);
+      expect(stored.cityRateFor('Hyderabad', tripHours: 24), 5000);
+      // The save writes no deleted mode fields at all.
+      final map = VehicleModel.fromEntity(stored).toMap();
+      for (final key in [
+        'outCityMode',
+        'outCityPerKmPkr',
+        'outCityFixedRouteId',
+        'outOfCityKmPerDay',
+        'extraKmPkr',
+        'perKmPricingEnabled',
+      ]) {
+        expect(map.containsKey(key), isFalse, reason: key);
+      }
+      expect((map['rates'] as Map).containsKey('out_of_city_daily'),
+          isFalse);
     });
   });
 }

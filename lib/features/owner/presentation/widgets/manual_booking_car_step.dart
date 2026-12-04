@@ -4,7 +4,6 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/current_shop.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../services/walk_in_booking_service.dart';
 import 'manual_booking_package_selector.dart';
@@ -39,11 +38,10 @@ class ManualBookingCarStep extends StatefulWidget {
     required this.onPickupChanged,
     required this.onReturnChanged,
     required this.onTripTypeChanged,
-    this.selectedFixedRoute,
-    this.onFixedRouteChanged,
     this.selectedCityRate,
     this.onCityRateChanged,
     this.onCityRatePicked,
+    this.shopDefaults = const [],
     required this.onAvailabilityChanged,
     this.existingBookings,
     this.driverRatePerDayPkr,
@@ -65,11 +63,10 @@ class ManualBookingCarStep extends StatefulWidget {
   final ValueChanged<DateTime> onPickupChanged;
   final ValueChanged<DateTime> onReturnChanged;
   final ValueChanged<bool> onTripTypeChanged;
-  final FixedRouteEntity? selectedFixedRoute;
-  final ValueChanged<FixedRouteEntity?>? onFixedRouteChanged;
   final CityRateEntity? selectedCityRate;
   final ValueChanged<CityRateEntity?>? onCityRateChanged;
   final ValueChanged<CityRateEntity?>? onCityRatePicked;
+  final List<CityRateEntity> shopDefaults;
   final ValueChanged<bool?> onAvailabilityChanged;
 
   /// Test override: check against these bookings, not Firestore.
@@ -189,9 +186,8 @@ class _ManualBookingCarStepState extends State<ManualBookingCarStep> {
           isOutOfCity: widget.isOutOfCity,
           pickup: widget.pickupTime,
           returnTime: widget.returnTime,
-          selectedFixedRoute: widget.selectedFixedRoute,
-          onFixedRouteChanged: widget.onFixedRouteChanged, selectedCityRate: widget.selectedCityRate,
-          onCityRateChanged: widget.onCityRateChanged, onCityRatePicked: widget.onCityRatePicked, driverRatePerDayPkr: widget.driverRatePerDayPkr,
+          selectedCityRate: widget.selectedCityRate,
+          onCityRateChanged: widget.onCityRateChanged, onCityRatePicked: widget.onCityRatePicked, driverRatePerDayPkr: widget.driverRatePerDayPkr, shopDefaults: widget.shopDefaults,
         ),
         const SizedBox(height: 14),
         Align(

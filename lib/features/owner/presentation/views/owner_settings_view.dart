@@ -51,7 +51,6 @@ class _OwnerSettingsViewState extends State<OwnerSettingsView> {
                     const SizedBox(height: 16),
                     _groupCard(context, title: l10n.settingsOperations, children: [
                       _link(context, _BadgeKind.orange, Icons.storefront_rounded, l10n.fleetShopSettings, RouteNames.ownerShopSettings),
-                      _link(context, _BadgeKind.navy, Icons.route_rounded, l10n.fixedRoutes, RouteNames.ownerFixedRoutes),
                       _link(context, _BadgeKind.green, Icons.account_balance_rounded, l10n.finance, RouteNames.ownerFinance),
                       _link(context, _BadgeKind.grey, Icons.tune_rounded, l10n.financeSettingsTitle, RouteNames.ownerFinanceSettings),
                       _link(context, _BadgeKind.green, Icons.drive_eta_rounded, l10n.bookingSettingsTitle, RouteNames.ownerBookingSettings),

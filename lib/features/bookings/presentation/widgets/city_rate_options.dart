@@ -7,14 +7,18 @@ import '../../utils/out_city_pricing.dart';
 /// The customer-facing city-rate picker inside the out-of-city
 /// section: the owner-set options for a destination — first the
 /// city, then one chip per trip length the owner set for it
-/// (duration + flat fare).
+/// (duration + flat fare). The options are the MERGED effective
+/// list: the car's own rates plus the shop defaults this car
+/// offers ([OutCityPricing.effectiveRates]) — only cities the
+/// owner added, on the car or as a linked shop default, are shown.
 ///
-/// The option matching the trip length is pre-selected: the exact
-/// duration first, then the smallest duration that covers the trip,
-/// then a legacy duration-less rate ([CityRateEntity.matchFor]).
-/// A covering (not exact) pre-selection is labelled in plain
-/// English next to the options: 'No 2-day rate set — your trip is
-/// covered by the 7-day option (Rs. 30,000)'.
+/// The option matching the trip length is pre-selected, tier-major
+/// and car-first ([OutCityPricing.effectiveMatchFor]): exact car,
+/// exact shop default, covering car, covering shop default, legacy
+/// car, legacy shop default. A covering (not exact) pre-selection
+/// is labelled in plain English next to the options: 'No 2-day
+/// rate set — your trip is covered by the 7-day option
+/// (Rs. 30,000)'.
 ///
 /// A city-rate option is the product, like a package: tapping a
 /// chip picks that option AND sets the trip to its duration — the
@@ -34,6 +38,8 @@ class CityRateOptions extends StatefulWidget {
   const CityRateOptions({
     super.key,
     required this.cityRates,
+    this.shopDefaults = const [],
+    this.selectedShopDefaultIds = const {},
     required this.selectedCityRate,
     required this.onCityRateSelected,
     required this.onCityRatePicked,
@@ -42,6 +48,11 @@ class CityRateOptions extends StatefulWidget {
   });
 
   final List<CityRateEntity> cityRates;
+
+  /// The shop's default rates + which of them this car offers.
+  /// Only the selected ones join the options below.
+  final List<CityRateEntity> shopDefaults;
+  final Set<String> selectedShopDefaultIds;
   final CityRateEntity? selectedCityRate;
   final ValueChanged<CityRateEntity?> onCityRateSelected;
 
@@ -64,10 +75,20 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   /// overwrite it until the city or trip length changes.
   bool _explicitLegacy = false;
 
+  /// The rates on offer: the car's own plus its selected shop
+  /// defaults (a car rate for the same city + duration hides the
+  /// shop row — see [OutCityPricing.effectiveRates]).
+  List<CityRateEntity> get _displayRates =>
+      OutCityPricing.effectiveRates(
+        carRates: widget.cityRates,
+        shopDefaults: widget.shopDefaults,
+        selectedShopDefaultIds: widget.selectedShopDefaultIds,
+      );
+
   List<String> get _cities {
     final seen = <String>{};
     final cities = <String>[];
-    for (final r in widget.cityRates) {
+    for (final r in _displayRates) {
       final city = r.city.trim();
       if (city.isEmpty || !seen.add(city.toLowerCase())) continue;
       cities.add(city);
@@ -88,14 +109,17 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   CityRateEntity? get _effective {
     if (widget.selectedCityRate != null) return widget.selectedCityRate;
     if (_userCleared || _selectedCity == null) return null;
-    return CityRateEntity.matchFor(widget.cityRates, _selectedCity,
-        tripHours: _tripHours);
+    return _matched;
   }
 
   /// The auto-match for the chosen city and trip length, or null.
   CityRateEntity? get _matched => _selectedCity == null
       ? null
-      : CityRateEntity.matchFor(widget.cityRates, _selectedCity,
+      : OutCityPricing.effectiveMatchFor(
+          carRates: widget.cityRates,
+          shopDefaults: widget.shopDefaults,
+          selectedShopDefaultIds: widget.selectedShopDefaultIds,
+          destinationCity: _selectedCity,
           tripHours: _tripHours);
 
   @override
@@ -211,7 +235,7 @@ class _CityRateOptionsState extends State<CityRateOptions> {
     if (cities.isEmpty) return const SizedBox.shrink();
     final options = _selectedCity == null
         ? const <CityRateEntity>[]
-        : CityRateEntity.ratesForCity(widget.cityRates, _selectedCity);
+        : CityRateEntity.ratesForCity(_displayRates, _selectedCity);
     final effective = _effective;
     final note = _coveringNote;
     return Column(

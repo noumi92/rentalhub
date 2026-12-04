@@ -23,7 +23,6 @@ const testVehicle = VehicleEntity(
     hourly3: 2500,
     hourly6: 4000,
     daily24: 7000,
-    outOfCityDaily: 9500,
   ),
   weeklyRate: 42000,
   monthlyRate: 168000,
@@ -32,8 +31,6 @@ const testVehicle = VehicleEntity(
   extraHourPkr: 500,
   withDriverSurchargePkr: 1500,
   fuelPolicy: 'Same to Same',
-  extraKmPkr: 25,
-  outOfCityKmPerDay: 300,
   packages: [
     VehiclePackageEntity(label: '1h', hours: 1, pricePkr: 1000, kmIncluded: 15),
     VehiclePackageEntity(label: '3h', hours: 3, pricePkr: 2500, kmIncluded: 40),

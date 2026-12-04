@@ -1,24 +1,27 @@
-import '../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../fleet/domain/entities/vehicle_entity.dart';
 
-/// Out-of-city flat-price resolution (2026-12-03): the single place
-/// that decides what an out-of-city trip to a destination city costs
-/// as a flat price. Order:
+/// Out-of-city flat-price resolution (2026-12-03, simplified
+/// 2026-12-04, shop defaults 2026-12-04): the single place that
+/// decides what an out-of-city trip to a destination city costs as
+/// a flat price. Two sources, one order — tier-major, car first
+/// within each tier:
 ///
-/// (a) the picked city rate ([selectedCityRate]) — the customer /
-///     owner chose that exact city + duration option, so its fare
-///     is the price, whatever the dates say;
-/// (b) the vehicle's own per-city rate for that destination city
-///     matching the trip length ([VehicleEntity.cityRateOptionFor]:
-///     exact duration, then smallest covering duration, then a
-///     legacy duration-less rate);
-/// (c) the chosen shop-level fixed route's flat price;
-/// (d) null — no flat price applies, and the caller falls back to
-///     the existing day-rate ratio / per-km estimate.
+/// 1) exact-duration match in the CAR's own rates;
+/// 2) exact-duration match in the SHOP's default rates the car
+///    offers ([VehicleEntity.selectedShopDefaultIds]);
+/// 3) smallest-covering match in the car's rates;
+/// 4) smallest-covering match in the car's selected shop defaults;
+/// 5) legacy (duration-less) car rate;
+/// 6) legacy selected shop default;
+/// 7) null — no rate is set for that city, so the trip has no
+///    price and cannot be booked out-of-city (the caller shows
+///    the no-rate note and blocks Continue).
 ///
-/// The flat price is city-based, never derived from hourly/daily
-/// rates. A null result is not an error — it means "price it the
-/// old way".
+/// A shop EXACT rate beats a car COVERING rate — different
+/// durations never block each other. Unselected shop defaults are
+/// invisible to pricing. The flat price is city-based, never
+/// derived from hourly/daily rates. A null result is not an error
+/// — it means "no rate set".
 class OutCityPricing {
   /// Trip length in whole hours, rounded UP like the package
   /// system rounds days up ([dayCountBetween] ceils to whole
@@ -30,13 +33,85 @@ class OutCityPricing {
   }
 
   /// The vehicle's rate for [destinationCity] lasting [tripHours]
-  /// hours, per (b) above, or null.
+  /// hours, per the tier order above, or null. [shopDefaults] are
+  /// the shop's default rates; only those whose id is in
+  /// [selectedShopDefaultIds] take part.
+  static CityRateEntity? effectiveMatchFor({
+    required List<CityRateEntity> carRates,
+    List<CityRateEntity> shopDefaults = const [],
+    Set<String> selectedShopDefaultIds = const {},
+    required String? destinationCity,
+    int? tripHours,
+  }) {
+    final carMatches =
+        CityRateEntity.ratesForCity(carRates, destinationCity);
+    final selected = shopDefaults
+        .where((r) => selectedShopDefaultIds.contains(r.id))
+        .toList();
+    final shopMatches =
+        CityRateEntity.ratesForCity(selected, destinationCity);
+    if (carMatches.isEmpty && shopMatches.isEmpty) return null;
+    if (tripHours != null) {
+      for (final r in carMatches) {
+        if (r.durationHours == tripHours) return r;
+      }
+      for (final r in shopMatches) {
+        if (r.durationHours == tripHours) return r;
+      }
+      for (final r in carMatches) {
+        final d = r.durationHours;
+        if (d != null && d >= tripHours) return r;
+      }
+      for (final r in shopMatches) {
+        final d = r.durationHours;
+        if (d != null && d >= tripHours) return r;
+      }
+    }
+    for (final r in carMatches) {
+      if (r.durationHours == null) return r;
+    }
+    for (final r in shopMatches) {
+      if (r.durationHours == null) return r;
+    }
+    return null;
+  }
+
+  /// The vehicle's rate for [destinationCity] lasting [tripHours]
+  /// hours, per [effectiveMatchFor], or null.
   static CityRateEntity? matchingRateFor({
     required VehicleEntity? vehicle,
     required String? destinationCity,
+    List<CityRateEntity> shopDefaults = const [],
+    Set<String> selectedShopDefaultIds = const {},
     int? tripHours,
   }) =>
-      vehicle?.cityRateOptionFor(destinationCity, tripHours: tripHours);
+      effectiveMatchFor(
+        carRates: vehicle?.cityRates ?? const [],
+        shopDefaults: shopDefaults,
+        selectedShopDefaultIds: selectedShopDefaultIds,
+        destinationCity: destinationCity,
+        tripHours: tripHours,
+      );
+
+  /// The MERGED rate list for display (fare table, price
+  /// estimate): the car's own rates first, then the selected shop
+  /// defaults the car does NOT already cover with a rate for the
+  /// same (city, duration). Different durations never override
+  /// each other; unselected defaults never appear.
+  static List<CityRateEntity> effectiveRates({
+    required List<CityRateEntity> carRates,
+    List<CityRateEntity> shopDefaults = const [],
+    Set<String> selectedShopDefaultIds = const {},
+  }) {
+    final covered = carRates
+        .map((r) => '${r.city.trim().toLowerCase()}|${r.durationHours ?? 'any'}')
+        .toSet();
+    final extras = shopDefaults.where((r) =>
+        selectedShopDefaultIds.contains(r.id) &&
+        !covered.contains(
+            '${r.city.trim().toLowerCase()}|${r.durationHours ?? 'any'}'));
+    return [...carRates, ...extras];
+  }
 
   /// The picker trip (tier label + day count) a city-rate duration
   /// maps onto. The picker only does 1/3/6/12-hour tiers and whole
@@ -52,26 +127,31 @@ class OutCityPricing {
     return (tier: '24h', days: (hours / 24).ceil());
   }
 
-  /// The flat trip price for [destinationCity], or null. When
-  /// [selectedCityRate] is given it wins outright (the customer /
-  /// owner picked that city + duration option); otherwise the
-  /// vehicle's stored rate for [destinationCity] lasting
-  /// [tripHours] is checked first.
+  /// The flat trip price for [destinationCity], or null when no
+  /// city rate is set for it. When [selectedCityRate] is given it
+  /// wins outright (the customer / owner picked that city +
+  /// duration option); otherwise the effective match
+  /// ([effectiveMatchFor]) for [destinationCity] lasting
+  /// [tripHours] is checked.
   static int? flatPriceFor({
     required VehicleEntity? vehicle,
     required String? destinationCity,
-    FixedRouteEntity? fixedRoute,
     CityRateEntity? selectedCityRate,
+    List<CityRateEntity> shopDefaults = const [],
+    Set<String> selectedShopDefaultIds = const {},
     int? tripHours,
   }) {
     if (selectedCityRate != null && selectedCityRate.pricePkr > 0) {
       return selectedCityRate.pricePkr;
     }
-    final matched =
-        matchingRateFor(vehicle: vehicle, destinationCity: destinationCity, tripHours: tripHours);
+    final matched = effectiveMatchFor(
+      carRates: vehicle?.cityRates ?? const [],
+      shopDefaults: shopDefaults,
+      selectedShopDefaultIds: selectedShopDefaultIds,
+      destinationCity: destinationCity,
+      tripHours: tripHours,
+    );
     if (matched != null) return matched.pricePkr;
-    final routePrice = fixedRoute?.fixedPricePkr;
-    if (routePrice != null && routePrice > 0) return routePrice;
     return null;
   }
 }

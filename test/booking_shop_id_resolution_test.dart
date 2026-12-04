@@ -61,7 +61,6 @@ const _walkInVehicle = VehicleEntity(
     hourly3: 3500,
     hourly6: 6000,
     daily24: 7500,
-    outOfCityDaily: 9500,
   ),
   weeklyRate: 45000,
   securityDepositPkr: 20000,

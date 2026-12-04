@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../customer/domain/entities/customer_entity.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/guarantor_picker.dart';
 import '../widgets/manual_booking_package_selector.dart';
@@ -30,9 +29,8 @@ class ManualBookingDraft {
   GuarantorSelection? guarantor;
   VehicleEntity? selectedVehicle;
   VehiclePackageEntity? selectedPackage;
-  FixedRouteEntity? selectedRoute;
   // 2026-12-03: the per-city flat rate picked for this walk-in
-  // trip; beats the fixed route in the total (see the selector).
+  // trip; it sets the total (see the selector).
   CityRateEntity? selectedCityRate;
   bool isWithDriver = false;
   bool returnEdited = false;
@@ -74,7 +72,7 @@ class ManualBookingDraft {
 
   int get rentAmount => ManualBookingPackageSelector.totalFor(
       vehicle: selectedVehicle, package: selectedPackage, isWithDriver: false,
-      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr);
+      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr);
 
   int get driverAmount {
     // The driver surcharge is charged ONLY when the owner chose a
@@ -86,7 +84,7 @@ class ManualBookingDraft {
     // recorded".)
     if (!isWithDriver) return 0;
     return (ManualBookingPackageSelector.totalFor(vehicle: selectedVehicle, package: selectedPackage, isWithDriver: true,
-            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, fixedRoute: selectedRoute, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr) -
+            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr) -
         rentAmount)
         .clamp(0, 1 << 30);
   }
@@ -112,7 +110,6 @@ class ManualBookingDraft {
 
   void selectVehicle(VehicleEntity? v) {
     selectedVehicle = v;
-    selectedRoute = null;
     selectedCityRate = null;
     // A new car has no option picked: the return follows the new
     // car's package again, not a previous car's option.
@@ -183,8 +180,10 @@ class ManualBookingDraft {
     if (selectedVehicle!.status == 'maintenance') {
       return l10n.manualBookingCarBusy;
     }
-    if (isOutOfCity && selectedVehicle?.outCityMode == 'fixedRoute' && selectedRoute == null) {
-      return l10n.outCityFixedRouteNone;
+    // Out-of-city needs a city rate (2026-12-04): only cities the
+    // owner priced are bookable out-of-city.
+    if (isOutOfCity && selectedCityRate == null) {
+      return 'Pick a city rate — an out-of-city trip needs one.';
     }
     if (!_returnTime.isAfter(_pickupTime)) {
       return l10n.manualBookingReturnAfterPickup;

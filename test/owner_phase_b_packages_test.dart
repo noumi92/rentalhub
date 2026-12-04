@@ -36,7 +36,6 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 9000,
-      outOfCityDaily: 11500,
     ),
     weeklyRate: 52000,
     securityDepositPkr: 20000,
@@ -90,7 +89,6 @@ void main() {
           hourly3: 3200,
           hourly6: 5500,
           daily24: 8500,
-          outOfCityDaily: 10500,
         ),
         weeklyRate: 50000,
       );
@@ -121,7 +119,6 @@ void main() {
           hourly6: 5500,
           hourly12: 4800,
           daily24: 8500,
-          outOfCityDaily: 10500,
         ),
       );
       final packages = with12h.effectivePackages;
@@ -155,7 +152,6 @@ void main() {
           hourly3: 3500,
           hourly6: 6000,
           daily24: 9500,
-          outOfCityDaily: 12000,
         ),
         isWithDriverAvailable: false,
         fuelPolicy: 'Full to Full',
@@ -165,7 +161,6 @@ void main() {
       final cars = await repo.getShopVehicles('shop-1');
       final saved = cars.firstWhere((c) => c.vehicleId == 'veh-pkg-1');
       expect(saved.rates.daily24, 9500);
-      expect(saved.rates.outOfCityDaily, 12000);
       expect(saved.isWithDriverAvailable, isFalse);
       expect(saved.fuelPolicy, 'Full to Full');
       final twelve = saved.packages.firstWhere((p) => p.label == '12h');
@@ -205,14 +200,16 @@ void main() {
       expect(find.text('12-Hour Half Day'), findsOneWidget);
       expect(find.text('Weekly Package (7 Days)'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNWidgets(7));
-      expect(find.text('Out-City Rent Rates'), findsOneWidget);
-      expect(find.text('Applies to all packages'), findsOneWidget);
-      expect(find.text('Out-of-City Daily (24h)'), findsOneWidget);
+      // 2026-12-04: out-of-city is only the per-city rates list.
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Out-City Rent Rates'), findsNothing);
+      expect(find.text('Applies to all packages'), findsNothing);
+      expect(find.text('Out-of-City Daily (24h)'), findsNothing);
       expect(find.text('Extra Hour Charge'), findsOneWidget);
       // Worker A (2026-11-21): the per-car driver surcharge editor
       // is gone — the rate is shop-scoped in booking settings.
       expect(find.text('With-Driver Surcharge (per day)'), findsNothing);
-      expect(find.text('Per KM Pricing?'), findsOneWidget);
+      expect(find.text('Per KM Pricing?'), findsNothing);
       expect(find.text('Self-Drive Allowed'), findsOneWidget);
       // Deposit / advance / fuel policy moved to the 010b rules
       // screen — they are no longer on the rates editor.

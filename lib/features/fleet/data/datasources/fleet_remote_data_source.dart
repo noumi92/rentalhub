@@ -36,7 +36,6 @@ class FleetRemoteDataSource {
         hourly3: 3500,
         hourly6: 6000,
         daily24: 9000,
-        outOfCityDaily: 11500,
       ),
     ),
     const VehicleModel(
@@ -51,7 +50,6 @@ class FleetRemoteDataSource {
         hourly3: 3200,
         hourly6: 5500,
         daily24: 8500,
-        outOfCityDaily: 10500,
       ),
     ),
     const VehicleModel(
@@ -66,7 +64,6 @@ class FleetRemoteDataSource {
         hourly3: 1800,
         hourly6: 2800,
         daily24: 3500,
-        outOfCityDaily: 4800,
       ),
     ),
   ];
@@ -499,8 +496,6 @@ class FleetRemoteDataSource {
       if (map['weeklyRate'] != null) 'weeklyRate': map['weeklyRate'],
       if (map['monthlyRate'] != null) 'monthlyRate': map['monthlyRate'],
       if (map['customRates'] != null) 'customRates': map['customRates'],
-      if (map['perKmPricingEnabled'] != null)
-        'perKmPricingEnabled': map['perKmPricingEnabled'],
       if (map['securityDepositPkr'] != null)
         'securityDepositPkr': map['securityDepositPkr'],
       if (map['advanceRequiredPkr'] != null)
@@ -516,17 +511,9 @@ class FleetRemoteDataSource {
       if (map['withDriverSurchargePkr'] != null)
         'withDriverSurchargePkr': map['withDriverSurchargePkr'],
       if (map['fuelPolicy'] != null) 'fuelPolicy': map['fuelPolicy'],
-      if (map['extraKmPkr'] != null) 'extraKmPkr': map['extraKmPkr'],
-      if (map['outOfCityKmPerDay'] != null)
-        'outOfCityKmPerDay': map['outOfCityKmPerDay'],
       if (map['homeCity'] != null) 'homeCity': map['homeCity'],
       if (map['homeCityRadiusKm'] != null)
         'homeCityRadiusKm': map['homeCityRadiusKm'],
-      if (map['outCityMode'] != null) 'outCityMode': map['outCityMode'],
-      if (map['outCityPerKmPkr'] != null)
-        'outCityPerKmPkr': map['outCityPerKmPkr'],
-      if (map['outCityFixedRouteId'] != null)
-        'outCityFixedRouteId': map['outCityFixedRouteId'],
       // 2026-12-03: per-city out-of-city rates — without this line,
       // edits from the out-of-city rules screen and the rate matrix
       // never reached Firestore (the in-memory list has the full
@@ -534,6 +521,10 @@ class FleetRemoteDataSource {
       // written, even when empty, so removing all rows clears the
       // field instead of leaving stale rates behind.
       'city_rates': map['city_rates'] ?? [],
+      // 2026-12-04: which shop defaults this car offers — same
+      // lesson: always written, even when empty, so un-linking
+      // every default clears the field.
+      'selected_shop_default_ids': map['selected_shop_default_ids'] ?? [],
       if (map['driverNightStayPkr'] != null)
         'driverNightStayPkr': map['driverNightStayPkr'],
       if (map['tollsPaidBy'] != null) 'tollsPaidBy': map['tollsPaidBy'],

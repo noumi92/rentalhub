@@ -107,7 +107,7 @@ class VehicleDetailPackages extends StatelessWidget {
               Expanded(
                 child: Text(
                   withDriver
-                      ? l10n.vehicleDriverPackageDetail(formatRs(v.extraHourPkr ?? 0), formatRs(v.rates.outOfCityDaily ?? 0))
+                      ? l10n.vehicleDriverPackageDetail(formatRs(v.extraHourPkr ?? 0), formatRs(driverRatePerDayPkr ?? 0))
                       // Audit 2026-11-15 PW-11: the deposit amount
                       // routes through amountRs (§4.5 money rule) —
                       // the .arb value no longer embeds 'Rs.'.

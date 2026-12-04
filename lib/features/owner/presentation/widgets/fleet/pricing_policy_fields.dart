@@ -7,8 +7,9 @@ import 'rate_matrix_field_widget.dart';
 /// The pricing-policy fields of the rate matrix: security deposit,
 /// advance, extra-hour charge and fuel policy. The driver surcharge
 /// is shop-scoped now (booking settings) and is NOT edited here.
-/// The out-of-city rates live in [PricingOutCityRates] now
-/// (audit §5 finish, P4-O07/P4-O09). Extracted from
+/// The out-of-city rates live in [CityRatesEditor] now
+/// (one flat rate per city + trip length, shared by Add Vehicle,
+/// the rate matrix and the out-of-city rules screen). Extracted from
 /// [OwnerRateMatrixView] so the view stays under the 250-line cap.
 /// 2026-12-03: the advance is a percentage (0–100), not a fixed
 /// amount. No lib callers remain (only a localization test renders

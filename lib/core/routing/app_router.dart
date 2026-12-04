@@ -66,14 +66,12 @@ import '../../features/owner/presentation/views/owner_customers_list_view.dart';
 import '../../features/owner/presentation/views/owner_booking_detail_view.dart';
 import '../../features/owner/presentation/views/owner_payment_verification_view.dart';
 import '../../features/owner/presentation/views/owner_dashboard_view.dart';
-import '../../features/owner/presentation/views/owner_fixed_routes_view.dart';
 import '../../features/owner/presentation/views/handover_wizard/handover_wizard_view.dart';
 import '../../features/owner/presentation/views/owner_manual_booking_view.dart';
 import '../../features/owner/presentation/views/owner_manual_booking_confirm_view.dart';
 import '../../features/owner/presentation/views/owner_manual_booking_receipt_view.dart';
 import '../../features/bookings/domain/entities/booking_entity.dart';
 import '../../features/fleet/domain/entities/vehicle_entity.dart';
-import '../../features/fleet/domain/entities/fixed_route_entity.dart';
 import '../../features/owner/presentation/widgets/guarantor_picker.dart';
 import '../../features/owner/presentation/views/owner_onboarding_view.dart';
 import '../../features/owner/presentation/views/owner_rate_matrix_view.dart';
@@ -848,14 +846,6 @@ class AppRouter {
                   ),
                 ),
               ),
-              // Fleet: ownerFixedRoutes
-              GoRoute(
-                path: RouteNames.ownerFixedRoutes,
-                builder: (context, state) => OwnerFixedRoutesView(
-                  shopId: currentShopId(),
-                  onBack: () => context.pop(),
-                ),
-              ),
               // Fleet: ownerVehicleDetail (audit impl, worker D)
               GoRoute(
                 path: RouteNames.ownerVehicleDetail,
@@ -1043,7 +1033,6 @@ class AppRouter {
                     isOutOfCity: extra?['isOutOfCity'] as bool? ?? false,
                     pickupTime: pickup,
                     returnTime: returnTime,
-                    fixedRoute: extra?['fixedRoute'] as FixedRouteEntity?,
                     cityRate: extra?['cityRate'] as CityRateEntity?,
                     rentAmount: extra?['rentAmount'] as int? ?? 0,
                     driverAmount: extra?['driverAmount'] as int? ?? 0,

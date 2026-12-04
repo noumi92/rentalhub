@@ -7,7 +7,6 @@ class VehicleRatesModel extends VehicleRatesEntity {
     super.hourly6,
     super.hourly12,
     required super.daily24,
-    super.outOfCityDaily,
   });
 
   Map<String, dynamic> toMap() => {
@@ -16,7 +15,6 @@ class VehicleRatesModel extends VehicleRatesEntity {
         'hourly_6': hourly6,
         'hourly_12': hourly12,
         'daily_24': daily24,
-        'out_of_city': outOfCityDaily,
       };
 
   factory VehicleRatesModel.fromMap(Map<String, dynamic> map) =>
@@ -26,7 +24,6 @@ class VehicleRatesModel extends VehicleRatesEntity {
         hourly6: (map['hourly_6'] as num?)?.toInt(),
         hourly12: (map['hourly_12'] as num?)?.toInt(),
         daily24: (map['daily_24'] as num?)?.toInt() ?? 0,
-        outOfCityDaily: (map['out_of_city'] as num?)?.toInt(),
       );
 
   factory VehicleRatesModel.fromEntity(VehicleRatesEntity entity) =>
@@ -36,7 +33,6 @@ class VehicleRatesModel extends VehicleRatesEntity {
         hourly6: entity.hourly6,
         hourly12: entity.hourly12,
         daily24: entity.daily24,
-        outOfCityDaily: entity.outOfCityDaily,
       );
 }
 
@@ -80,16 +76,11 @@ class VehicleModel extends VehicleEntity {
     super.withDriverSurchargePkr,
     super.fuelPolicy,
     super.packages,
-    super.extraKmPkr,
-    super.outOfCityKmPerDay,
-    super.perKmPricingEnabled,
     super.customRates,
     super.cityRates,
+    super.selectedShopDefaultIds,
     super.homeCity,
     super.homeCityRadiusKm,
-    super.outCityMode,
-    super.outCityPerKmPkr,
-    super.outCityFixedRouteId,
     super.driverNightStayPkr,
     super.tollsPaidBy,
     super.lastOilChangeKm,
@@ -139,16 +130,11 @@ class VehicleModel extends VehicleEntity {
     int? withDriverSurchargePkr,
     String? fuelPolicy,
     List<VehiclePackageEntity>? packages,
-    int? extraKmPkr,
-    int? outOfCityKmPerDay,
-    bool? perKmPricingEnabled,
     List<CustomRateEntity>? customRates,
     List<CityRateEntity>? cityRates,
+    List<String>? selectedShopDefaultIds,
     String? homeCity,
     int? homeCityRadiusKm,
-    String? outCityMode,
-    int? outCityPerKmPkr,
-    String? outCityFixedRouteId,
     int? driverNightStayPkr,
     String? tollsPaidBy,
     int? lastOilChangeKm,
@@ -196,17 +182,12 @@ class VehicleModel extends VehicleEntity {
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
       fuelPolicy: fuelPolicy ?? this.fuelPolicy,
       packages: packages ?? this.packages,
-      extraKmPkr: extraKmPkr ?? this.extraKmPkr,
-      outOfCityKmPerDay: outOfCityKmPerDay ?? this.outOfCityKmPerDay,
-      perKmPricingEnabled:
-          perKmPricingEnabled ?? this.perKmPricingEnabled,
       customRates: customRates ?? this.customRates,
       cityRates: cityRates ?? this.cityRates,
+      selectedShopDefaultIds:
+          selectedShopDefaultIds ?? this.selectedShopDefaultIds,
       homeCity: homeCity ?? this.homeCity,
       homeCityRadiusKm: homeCityRadiusKm ?? this.homeCityRadiusKm,
-      outCityMode: outCityMode ?? this.outCityMode,
-      outCityPerKmPkr: outCityPerKmPkr ?? this.outCityPerKmPkr,
-      outCityFixedRouteId: outCityFixedRouteId ?? this.outCityFixedRouteId,
       driverNightStayPkr: driverNightStayPkr ?? this.driverNightStayPkr,
       tollsPaidBy: tollsPaidBy ?? this.tollsPaidBy,
       lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
@@ -259,25 +240,22 @@ class VehicleModel extends VehicleEntity {
       if (fuelPolicy != null) 'fuelPolicy': fuelPolicy,
       if (packages.isNotEmpty)
         'packages': packages.map((p) => p.toMap()).toList(),
-      if (extraKmPkr != null) 'extraKmPkr': extraKmPkr,
-      if (outOfCityKmPerDay != null) 'outOfCityKmPerDay': outOfCityKmPerDay,
       if (homeCity != null) 'homeCity': homeCity,
       if (homeCityRadiusKm != null) 'homeCityRadiusKm': homeCityRadiusKm,
-      if (outCityMode != null) 'outCityMode': outCityMode,
-      if (outCityPerKmPkr != null) 'outCityPerKmPkr': outCityPerKmPkr,
-      if (outCityFixedRouteId != null)
-        'outCityFixedRouteId': outCityFixedRouteId,
       if (driverNightStayPkr != null)
         'driverNightStayPkr': driverNightStayPkr,
       if (tollsPaidBy != null) 'tollsPaidBy': tollsPaidBy,
       if (lastOilChangeKm != null) 'lastOilChangeKm': lastOilChangeKm,
       if (oilIntervalKm != null) 'oilIntervalKm': oilIntervalKm,
       if (nextOilDueKm != null) 'nextOilDueKm': nextOilDueKm,
-      'perKmPricingEnabled': perKmPricingEnabled,
       if (customRates.isNotEmpty)
         'customRates': customRates.map((r) => r.toMap()).toList(),
       if (cityRates.isNotEmpty)
         'city_rates': cityRates.map((r) => r.toMap()).toList(),
+      // Always written, even when empty, so un-linking every
+      // shop default clears the field instead of leaving stale
+      // ids behind.
+      'selected_shop_default_ids': selectedShopDefaultIds,
     };
   }
 
@@ -332,14 +310,8 @@ class VehicleModel extends VehicleEntity {
                   Map<String, dynamic>.from(e as Map)))
               .toList() ??
           const [],
-      extraKmPkr: (map['extraKmPkr'] as num?)?.toInt(),
-      outOfCityKmPerDay: (map['outOfCityKmPerDay'] as num?)?.toInt(),
-      perKmPricingEnabled: (map['perKmPricingEnabled'] as bool?) ?? true,
       homeCity: map['homeCity'] as String?,
       homeCityRadiusKm: (map['homeCityRadiusKm'] as num?)?.toInt(),
-      outCityMode: map['outCityMode'] as String?,
-      outCityPerKmPkr: (map['outCityPerKmPkr'] as num?)?.toInt(),
-      outCityFixedRouteId: map['outCityFixedRouteId'] as String?,
       driverNightStayPkr: (map['driverNightStayPkr'] as num?)?.toInt(),
       tollsPaidBy: map['tollsPaidBy'] as String?,
       lastOilChangeKm: (map['lastOilChangeKm'] as num?)?.toInt(),
@@ -353,6 +325,10 @@ class VehicleModel extends VehicleEntity {
       cityRates: (map['city_rates'] as List?)
               ?.map((e) => CityRateEntity.fromMap(
                   Map<String, dynamic>.from(e as Map)))
+              .toList() ??
+          const [],
+      selectedShopDefaultIds: (map['selected_shop_default_ids'] as List?)
+              ?.map((e) => e.toString())
               .toList() ??
           const [],
     );
@@ -398,16 +374,11 @@ class VehicleModel extends VehicleEntity {
       withDriverSurchargePkr: entity.withDriverSurchargePkr,
       fuelPolicy: entity.fuelPolicy,
       packages: entity.packages,
-      extraKmPkr: entity.extraKmPkr,
-      outOfCityKmPerDay: entity.outOfCityKmPerDay,
-      perKmPricingEnabled: entity.perKmPricingEnabled,
       customRates: entity.customRates,
       cityRates: entity.cityRates,
+      selectedShopDefaultIds: entity.selectedShopDefaultIds,
       homeCity: entity.homeCity,
       homeCityRadiusKm: entity.homeCityRadiusKm,
-      outCityMode: entity.outCityMode,
-      outCityPerKmPkr: entity.outCityPerKmPkr,
-      outCityFixedRouteId: entity.outCityFixedRouteId,
       driverNightStayPkr: entity.driverNightStayPkr,
       tollsPaidBy: entity.tollsPaidBy,
       lastOilChangeKm: entity.lastOilChangeKm,

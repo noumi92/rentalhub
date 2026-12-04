@@ -330,7 +330,7 @@ void main() {
         model: 'Corolla Grande',
         year: 2022,
         plateNumber: 'ICT-9912',
-        rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+        rates: VehicleRatesEntity(daily24: 8500),
       );
       await tester.pumpWidget(MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

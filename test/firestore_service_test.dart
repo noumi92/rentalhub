@@ -111,7 +111,6 @@ void main() {
         hourly3: 3500,
         hourly6: 6000,
         daily24: 9000,
-        outOfCityDaily: 11000,
       );
 
       const vehicle = VehicleModel(

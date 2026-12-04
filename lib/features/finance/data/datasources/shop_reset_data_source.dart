@@ -33,7 +33,6 @@ class ShopResetDataSource {
   static const _securityDeposits = 'security_deposits';
   static const _customers = 'customers';
   static const _vehicles = 'vehicles';
-  static const _fixedRoutes = 'fixed_routes';
   static const _financeCollections = [
     'finance_transfers',
     'finance_accounts',
@@ -60,7 +59,6 @@ class ShopResetDataSource {
   Future<int> resetCars(String shopId) async {
     var total = 0;
     total += await _deleteWhere(_vehicles, shopId);
-    total += await _deleteWhere(_fixedRoutes, shopId);
     return total;
   }
 

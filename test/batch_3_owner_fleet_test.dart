@@ -42,7 +42,6 @@ void main() {
           hourly3: 6500,
           hourly6: 12000,
           daily24: 20000,
-          outOfCityDaily: 25000,
         ),
       );
 
@@ -57,7 +56,6 @@ void main() {
         hourly3: 4000,
         hourly6: 7000,
         daily24: 10000,
-        outOfCityDaily: 13000,
       );
 
       await dataSource.updateVehicleRates(
@@ -69,7 +67,6 @@ void main() {
       final civic = cars.firstWhere((c) => c.vehicleId == 'v1');
       expect(civic.rates.daily24, equals(10000));
       expect(civic.rates.hourly1, equals(1800));
-      expect(civic.rates.outOfCityDaily, equals(13000));
     });
 
     test('Update Vehicle Status: toggles between available, rented and maintenance', () async {
@@ -120,7 +117,6 @@ void main() {
           hourly3: 3500,
           hourly6: 6000,
           daily24: 8500,
-          outOfCityDaily: 11000,
         ),
       );
 
@@ -141,12 +137,14 @@ void main() {
       expect(find.text('Self-Drive Allowed'), findsOneWidget);
       expect(find.text('Chauffeur Service Allowed'), findsOneWidget);
       expect(find.text('In-City Rent Rates'), findsOneWidget);
-      expect(find.text('Out-City Rent Rates'), findsOneWidget);
-      expect(find.text('Applies to all packages'), findsOneWidget);
+      // 2026-12-04: out-of-city is only the per-city rates list.
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Out-City Rent Rates'), findsNothing);
+      expect(find.text('Applies to all packages'), findsNothing);
       expect(find.byType(ChoiceChip), findsNWidgets(7));
       // The daily label appears twice: its chip AND its price row.
       expect(find.text('In-City Daily (24h)'), findsWidgets);
-      expect(find.text('Out-of-City Daily (24h)'), findsOneWidget);
+      expect(find.text('Out-of-City Daily (24h)'), findsNothing);
 
       await tester.tap(find.text('Save package'));
       await tester.pumpAndSettle();

@@ -58,6 +58,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
   // (Rs/day) — the only source for the driver surcharge in step 2
   // and in the draft's money math. Loaded once; null charges Rs. 0.
   int? _driverRatePerDayPkr;
+  List<CityRateEntity> _shopDefaults = [];
 
   @override
   void initState() {
@@ -68,7 +69,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       isOutOfCity: widget.prefilledTripType == 'out_of_city',
     )..returnEdited = widget.prefilledReturnTime != null;
     _loadVehicles();
-    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; }); });
+    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; }); });
     WidgetsBinding.instance.addPostFrameCallback((_) async { if (!mounted) return; final ok = await FleetAddGate.ensureApproved(context, currentShopId()); if (!ok && mounted) { if (widget.onBack != null) { widget.onBack!(); } else if (context.canPop()) { context.pop(); } else { context.go(RouteNames.ownerRequests); } } });
   }
 
@@ -151,7 +152,6 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       isOutOfCity: _draft.isOutOfCity,
       pickupTime: _draft.pickupTime,
       returnTime: _draft.returnTime,
-      fixedRoute: _draft.selectedRoute,
       cityRate: _draft.selectedCityRate,
       rentAmount: _draft.rentAmount,
       driverAmount: _draft.driverAmount,
@@ -223,11 +223,11 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
           onPickupChanged: (next) => setState(() => _draft.onPickupChanged(next)),
           onReturnChanged: (next) => setState(() => _draft.onReturnChanged(next)),
           onTripTypeChanged: (v) => setState(() => _draft.isOutOfCity = v),
-          selectedFixedRoute: _draft.selectedRoute, onFixedRouteChanged: (r) => setState(() => _draft.selectedRoute = r),
           selectedCityRate: _draft.selectedCityRate, onCityRateChanged: (c) => setState(() => _draft.selectedCityRate = c),
           onCityRatePicked: (r) => setState(() => _draft.selectCityRate(r)),
           onAvailabilityChanged: (free) => _draft.carFree = free,
           driverRatePerDayPkr: _driverRatePerDayPkr,
+          shopDefaults: _shopDefaults,
         );
       default:
         return ManualBookingPaymentStep(

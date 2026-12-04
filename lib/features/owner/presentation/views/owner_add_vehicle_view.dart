@@ -45,22 +45,21 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
   // Step 3: Rates & Policies — start empty (audit §5/C6): no sample rates, deposit or allowance.
   bool _enable1Hour = true, _enable3Hours = true, _enable6Hours = true, _enable12Hours = true, _enable24Hours = true, _enableWeekly = true, _enableMonthly = true, _enableSecurityDeposit = false;
   final _rate1HourController = TextEditingController(), _rate3HoursController = TextEditingController(), _rate6HoursController = TextEditingController(), _rate12HoursController = TextEditingController(), _rate24HoursController = TextEditingController(), _rateWeeklyController = TextEditingController(), _rateMonthlyController = TextEditingController();
-  // Audit §5 finish (O07): out-city day rate, prefilled from the full-day rate.
-  final _outCityDayRateController = TextEditingController();
   List<CityRateEntity> _cityRates = []; // 2026-12-03: per-city flat out-of-city rates.
+  // 2026-12-04: shop defaults + which this new car offers (null = all selected).
+  List<CityRateEntity> _shopDefaults = [];
+  Set<String>? _selectedShopDefaultIds;
   bool _supportSelfDrive = true, _supportWithDriver = true;
   final _securityDepositController = TextEditingController(), _advancePercentController = TextEditingController(text: '25'), _extraHourChargeController = TextEditingController();
   String _fuelPolicy = 'Same to Same';
   // Worker A (2026-11-21): the shop's booking-settings driver rate (Rs/day) — the review step's with-driver daily rate. The per-car driver allowance field is gone; the rate lives in booking settings and is never stored on the new vehicle.
   int? _driverRatePerDayPkr;
 
-  @override void initState() { super.initState(); BookingSettingsDataSource().getSettings(widget.shopId ?? currentShopId()).then((s) { if (mounted) setState(() => _driverRatePerDayPkr = s.driverRatePerDayPkr); }); }
+  @override void initState() { super.initState(); BookingSettingsDataSource().getSettings(widget.shopId ?? currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; }); }); }
 
   @override
   void dispose() {
-    for (final c in [_plateController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _outCityDayRateController, _securityDepositController, _advancePercentController, _extraHourChargeController]) {
-      c.dispose();
-    }
+    for (final c in [_plateController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _securityDepositController, _advancePercentController, _extraHourChargeController]) { c.dispose(); }
     super.dispose();
   }
 
@@ -91,7 +90,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       (_enable1Hour, _rate1HourController, l10n.addVehicleRate1Hour, false), (_enable3Hours, _rate3HoursController, l10n.addVehicleRate3Hours, false),
       (_enable6Hours, _rate6HoursController, l10n.addVehicleRate6Hours, false), (_enable12Hours, _rate12HoursController, l10n.pricingPackage12h, false), (_enable24Hours, _rate24HoursController, l10n.addVehicleRateFullDay, false),
       (_enableWeekly, _rateWeeklyController, l10n.addVehicleRateWeekly, false), (_enableMonthly, _rateMonthlyController, l10n.addVehicleRateMonthly, false),
-      (true, _outCityDayRateController, l10n.addVehicleOutCityDayRate, false), (_enableSecurityDeposit, _securityDepositController, l10n.addVehicleSecurityDepositSelfDrive, true), (true, _advancePercentController, l10n.addVehicleAdvanceFee, true),
+      (_enableSecurityDeposit, _securityDepositController, l10n.addVehicleSecurityDepositSelfDrive, true), (true, _advancePercentController, l10n.addVehicleAdvanceFee, true),
       (true, _extraHourChargeController, l10n.addVehicleExtraHourCharge, false),];
     for (final (enabled, ctrl, label, allowZero) in fields) {
       if (!enabled) continue;
@@ -130,7 +129,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
         hourly3: _enable3Hours ? _getInt(_rate3HoursController, 0) : null,
         hourly6: _enable6Hours ? _getInt(_rate6HoursController, 0) : null,
         hourly12: _enable12Hours ? _getInt(_rate12HoursController, 0) : null,
-        daily24: _getInt(_rate24HoursController, 0), outOfCityDaily: _getInt(_outCityDayRateController, 0)),
+        daily24: _getInt(_rate24HoursController, 0)),
       imageUrl: imageUrl, color: _color, features: _selectedFeatures.toList(),
       // Audit §5 (integration): link the other six uploads — without these fields their URLs were uploaded but lost.
       photoBackUrl: uploads['photoBackUrl'], photoSideUrl: uploads['photoSideUrl'], photoInteriorUrl: uploads['photoInteriorUrl'],
@@ -139,6 +138,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       monthlyRate: _enableMonthly ? _getInt(_rateMonthlyController, 0) : null,
       securityDepositPkr: _enableSecurityDeposit ? _getInt(_securityDepositController, 0) : null, advancePercent: _getInt(_advancePercentController, 25),
       extraHourPkr: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy, cityRates: _cityRates,
+      selectedShopDefaultIds: _selectedShopDefaultIds?.toList() ?? _shopDefaults.map((r) => r.id).toList(), // New cars default to ALL shop defaults selected.
     );
     try { await sl<AddVehicleUseCase>()(shopId: shopId, vehicle: vehicle); } catch (e) {
       // Freemium 3-car limit and other save failures surface here.
@@ -224,8 +224,8 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           enable12Hours: _enable12Hours, onToggle12Hours: (v) => setState(() => _enable12Hours = v), rate12HoursController: _rate12HoursController,
           enable24Hours: _enable24Hours, onToggle24Hours: (v) => setState(() => _enable24Hours = v), rate24HoursController: _rate24HoursController,
           enableWeekly: _enableWeekly, onToggleWeekly: (v) => setState(() => _enableWeekly = v), rateWeeklyController: _rateWeeklyController, enableMonthly: _enableMonthly, onToggleMonthly: (v) => setState(() => _enableMonthly = v), rateMonthlyController: _rateMonthlyController,
-          outCityDayRateController: _outCityDayRateController,
           cityRates: _cityRates, onCityRatesChanged: (v) => setState(() => _cityRates = v),
+          shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds ?? _shopDefaults.map((r) => r.id).toSet(), onSelectionChanged: (s) => setState(() => _selectedShopDefaultIds = s),
           supportSelfDrive: _supportSelfDrive, onToggleSelfDrive: (v) => setState(() => _supportSelfDrive = v),
           supportWithDriver: _supportWithDriver, onToggleWithDriver: (v) => setState(() => _supportWithDriver = v),
           securityDepositController: _securityDepositController, enableSecurityDeposit: _enableSecurityDeposit, onToggleSecurityDeposit: (v) => setState(() => _enableSecurityDeposit = v),

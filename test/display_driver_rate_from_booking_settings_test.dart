@@ -38,7 +38,6 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 6000,
-      outOfCityDaily: 7500,
     ),
     weeklyRate: 36000,
     securityDepositPkr: 20000,

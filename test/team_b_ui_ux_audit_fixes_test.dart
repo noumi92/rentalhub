@@ -79,9 +79,7 @@ VehicleEntity _vehicle({
   String make = 'Toyota',
   String model = 'Corolla Grande',
   String status = 'available',
-  String? outCityMode,
-  int? outCityPerKmPkr,
-  String? outCityFixedRouteId,
+  List<CityRateEntity> cityRates = const [],
 }) {
   return VehicleEntity(
     vehicleId: 'veh-${make}_$model',
@@ -92,9 +90,7 @@ VehicleEntity _vehicle({
     plateNumber: 'LEA-23-4567',
     status: status,
     rates: const VehicleRatesEntity(daily24: 8500),
-    outCityMode: outCityMode,
-    outCityPerKmPkr: outCityPerKmPkr,
-    outCityFixedRouteId: outCityFixedRouteId,
+    cityRates: cityRates,
   );
 }
 
@@ -360,30 +356,30 @@ void main() {
     });
   });
 
-  group('PW-20 fleet card out-city chip', () {
-    testWidgets('per-km and fixed-route chips show, unset shows none',
+  group('PW-20 fleet card out-city signal', () {
+    testWidgets('no mode chip: card shows the Out of city action, never a mode chip',
         (tester) async {
-      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      // 2026-12-04: the per-km / fixed-route mode chips are gone
+      // with the modes — the card only offers the Out of city
+      // rules action, whether or not the car has city rates.
       await tester.pumpWidget(_wrap(FleetVehicleCard(
-        vehicle: _vehicle(outCityMode: 'perKm', outCityPerKmPkr: 30),
+        vehicle: _vehicle(cityRates: [
+          CityRateEntity(
+              city: 'Islamabad', durationHours: 24, pricePkr: 18000),
+        ]),
         onEditRates: () {},
         onOutCityRules: () {},
       )));
       await tester.pumpAndSettle();
-      expect(find.text(en.fleetOutCityPerKm), findsOneWidget);
-      await tester.pumpWidget(_wrap(FleetVehicleCard(
-        vehicle: _vehicle(outCityMode: 'fixedRoute', outCityFixedRouteId: 'r1'),
-        onEditRates: () {},
-        onOutCityRules: () {},
-      )));
-      await tester.pumpAndSettle();
-      expect(find.text(en.fleetOutCityFixedRoute), findsOneWidget);
+      expect(find.text('Out of city'), findsOneWidget);
+      expect(find.textContaining('Out-city:'), findsNothing);
       await tester.pumpWidget(_wrap(FleetVehicleCard(
         vehicle: _vehicle(),
         onEditRates: () {},
         onOutCityRules: () {},
       )));
       await tester.pumpAndSettle();
+      expect(find.text('Out of city'), findsOneWidget);
       expect(find.textContaining('Out-city:'), findsNothing);
       expect(tester.takeException(), isNull);
     });

@@ -5,7 +5,7 @@ import 'package:rentalhub/features/bookings/data/models/booking_model.dart';
 import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart';
 import 'package:rentalhub/features/customer/presentation/widgets/booking_detail_summary.dart';
 import 'package:rentalhub/features/finance/utils/settlement_calculator.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
+
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/handover/data/datasources/pdf_contract_generator.dart';
 import 'package:rentalhub/features/owner/presentation/services/contract_trip_charges.dart';
@@ -31,8 +31,7 @@ Widget _wrap(Widget child) {
 BookingEntity _booking({
   String tripType = 'out_of_city',
   int totalAmount = 35500,
-  String? fixedRouteId,
-  String? fixedRouteSummary,
+  String? destinationSummary,
   String? outCityMode,
   int? outCityPerKmPkr,
   bool isWithDriver = true,
@@ -49,8 +48,7 @@ BookingEntity _booking({
     totalAmount: totalAmount,
     remainingBalance: totalAmount,
     tripType: tripType,
-    fixedRouteId: fixedRouteId,
-    fixedRouteSummary: fixedRouteSummary,
+    destinationSummary: destinationSummary,
     outCityMode: outCityMode,
     outCityPerKmPkr: outCityPerKmPkr,
   );
@@ -59,8 +57,6 @@ BookingEntity _booking({
 VehicleEntity _vehicle({
   int? driverNightStayPkr,
   String? tollsPaidBy,
-  String? outCityMode,
-  int? outCityPerKmPkr,
 }) {
   return VehicleEntity(
     vehicleId: 'veh-1',
@@ -73,8 +69,6 @@ VehicleEntity _vehicle({
     withDriverSurchargePkr: 1500,
     driverNightStayPkr: driverNightStayPkr,
     tollsPaidBy: tollsPaidBy,
-    outCityMode: outCityMode,
-    outCityPerKmPkr: outCityPerKmPkr,
   );
 }
 
@@ -180,42 +174,32 @@ void main() {
     });
   });
 
-  group('gap (b) — fixed route on the booking', () {
-    const route = FixedRouteEntity(
-      routeId: 'route-lhr-isb',
-      shopId: 'shop-1',
-      originCity: 'Lahore',
-      destinationCity: 'Islamabad',
-      distanceKm: 300,
-      fixedPricePkr: 18000,
-    );
-
-    test('model round-trips route id, summary and pricing snapshot', () {
+  group('gap (b) — destination summary on the booking', () {
+    // 2026-12-04: fixed routes are deleted; the booking keeps only
+    // the destination summary string (renamed from fixedRouteSummary)
+    // plus the historical outCityMode snapshot.
+    test('model round-trips the destination summary and pricing snapshot', () {
       final model = BookingModel.fromEntity(_booking(
-        fixedRouteId: route.routeId,
-        fixedRouteSummary: route.displayName,
+        destinationSummary: 'Lahore → Islamabad',
         outCityMode: 'fixedRoute',
       ));
       final restored = BookingModel.fromMap(model.toMap(), model.bookingId);
-      expect(restored.fixedRouteId, 'route-lhr-isb');
-      expect(restored.fixedRouteSummary, 'Lahore → Islamabad');
+      expect(restored.destinationSummary, 'Lahore → Islamabad');
       expect(restored.outCityMode, 'fixedRoute');
     });
 
     test('older bookings without the new fields read back as nulls', () {
       final map = BookingModel.fromEntity(_booking()).toMap()
-        ..remove('fixedRouteId')
-        ..remove('fixedRouteSummary')
+        ..remove('destinationSummary')
         ..remove('outCityMode')
         ..remove('outCityPerKmPkr');
       final restored = BookingModel.fromMap(map, 'RH-OLD-1');
-      expect(restored.fixedRouteId, isNull);
-      expect(restored.fixedRouteSummary, isNull);
+      expect(restored.destinationSummary, isNull);
       expect(restored.outCityMode, isNull);
       expect(restored.outCityPerKmPkr, isNull);
     });
 
-    test('createBookingRequest stores route + snapshot on the booking',
+    test('createBookingRequest stores the destination summary on the booking',
         () async {
       final ds = BookingRemoteDataSource();
       final booking = await ds.createBookingRequest(
@@ -229,24 +213,18 @@ void main() {
         totalAmount: 18000,
         advanceRequired: 5000,
         tripType: 'out_of_city',
-        fixedRouteId: route.routeId,
-        fixedRouteSummary: route.displayName,
-        outCityMode: 'fixedRoute',
+        destinationSummary: 'Lahore → Islamabad',
       );
-      expect(booking.fixedRouteId, 'route-lhr-isb');
-      expect(booking.fixedRouteSummary, 'Lahore → Islamabad');
-      expect(booking.outCityMode, 'fixedRoute');
+      expect(booking.destinationSummary, 'Lahore → Islamabad');
       final reloaded = await ds.getBookingById(booking.bookingId);
-      expect(reloaded?.fixedRouteId, 'route-lhr-isb');
-      expect(reloaded?.fixedRouteSummary, 'Lahore → Islamabad');
+      expect(reloaded?.destinationSummary, 'Lahore → Islamabad');
     });
 
-    testWidgets('customer detail shows the route when stored',
+    testWidgets('customer detail shows the destination when stored',
         (tester) async {
       await tester.pumpWidget(_wrap(BookingDetailSummary(
         booking: _booking(
-          fixedRouteId: route.routeId,
-          fixedRouteSummary: route.displayName,
+          destinationSummary: 'Lahore → Islamabad',
         ),
       )));
       await tester.pump();
@@ -254,7 +232,7 @@ void main() {
       expect(find.text('Fixed route'), findsOneWidget);
     });
 
-    testWidgets('customer detail shows no route row when absent',
+    testWidgets('customer detail shows no destination row when absent',
         (tester) async {
       await tester.pumpWidget(_wrap(BookingDetailSummary(
         booking: _booking(),
@@ -264,12 +242,11 @@ void main() {
       expect(find.text('Lahore → Islamabad'), findsNothing);
     });
 
-    testWidgets('agreement paper shows the route when stored',
+    testWidgets('agreement paper shows the destination when stored',
         (tester) async {
       await tester.pumpWidget(_wrap(ContractPaperSheet(
         booking: _booking(
-          fixedRouteId: route.routeId,
-          fixedRouteSummary: route.displayName,
+          destinationSummary: 'Lahore → Islamabad',
         ),
         odometer: 45200,
         fuelLevel: '4/4 (Full)',
@@ -362,7 +339,6 @@ void main() {
         booking: _booking(outCityMode: 'perKm', outCityPerKmPkr: 30),
         totalKmDriven: 1000,
         pricing: const PerKmPricing(
-          outCityMode: 'perDay',
           driverAllowancePerDay: 1500,
         ),
       );
@@ -371,27 +347,23 @@ void main() {
       expect(s.extraDue, 3000);
     });
 
-    test('older booking without a snapshot falls back to vehicle rates',
+    test('older booking without a snapshot settles as standard (no per-km reconciliation)',
         () {
+      // 2026-12-04: only the booking's own snapshot counts — the
+      // vehicle no longer carries a per-km rate, so a booking
+      // without a snapshot has no per-km reconciliation at all.
       final s = ReturnSettlementService.perKmSettlementFor(
         booking: _booking(),
         totalKmDriven: 1000,
         pricing: const PerKmPricing(
-          outCityMode: 'perKm',
-          outCityPerKmPkr: 40,
           driverAllowancePerDay: 1500,
         ),
       );
-      expect(s, isNotNull);
-      // 1,000 × 40 + 4,500 driver + 4,000 stay = 48,500 vs 35,500.
-      expect(s!.actualFare, 48500);
-      expect(s.extraDue, 13000);
+      expect(s, isNull);
     });
 
     test('non-per-km bookings return null (settle exactly as today)', () {
       const pricing = PerKmPricing(
-        outCityMode: 'perKm',
-        outCityPerKmPkr: 30,
         driverAllowancePerDay: 1500,
       );
       expect(
@@ -414,8 +386,7 @@ void main() {
         ReturnSettlementService.perKmSettlementFor(
           booking: _booking(
             outCityMode: 'fixedRoute',
-            fixedRouteId: 'route-lhr-isb',
-            fixedRouteSummary: 'Lahore → Islamabad',
+            destinationSummary: 'Lahore → Islamabad',
           ),
           totalKmDriven: 1000,
           pricing: pricing,
@@ -427,7 +398,7 @@ void main() {
         ReturnSettlementService.perKmSettlementFor(
           booking: _booking(outCityMode: 'perKm'),
           totalKmDriven: 1000,
-          pricing: const PerKmPricing(outCityMode: 'perKm'),
+          pricing: const PerKmPricing(),
         ),
         isNull,
       );

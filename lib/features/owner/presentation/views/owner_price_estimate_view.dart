@@ -7,12 +7,12 @@ import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
+import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 
 /// Audit §5 (P4-O08): the "Estimated Rates" card for one vehicle —
-/// In-City/day, Out-City/day, Weekly and Monthly, all read from the
-/// vehicle's real packages and rates (the out-of-city day rate falls
-/// back to the same daily × 1.3 derivation the rate matrix shows).
+/// In-City/day, Weekly and Monthly, all read from the vehicle's real
+/// packages and rates, plus the per-city out-of-city flat rates.
 /// "Go to My Cars" returns to the fleet list.
 class OwnerPriceEstimateView extends StatefulWidget {
   final VehicleEntity vehicle;
@@ -42,12 +42,16 @@ class _OwnerPriceEstimateViewState extends State<OwnerPriceEstimateView> {
   /// hidden (no surcharge), never crashes, never blocks the view.
   int? _driverRatePerDayPkr;
 
+  /// The shop's default out-of-city packages (loaded with the
+  /// settings above); only the ones this car offers are shown.
+  List<CityRateEntity> _shopDefaults = [];
+
   @override
   void initState() {
     super.initState();
     (widget.settingsDataSource ?? BookingSettingsDataSource())
         .getSettings(widget.vehicle.shopId)
-        .then((s) { if (mounted) setState(() => _driverRatePerDayPkr = s.driverRatePerDayPkr); });
+        .then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; }); });
   }
 
   /// OW-m17: null when the package is missing — the UI renders "—"
@@ -63,15 +67,13 @@ class _OwnerPriceEstimateViewState extends State<OwnerPriceEstimateView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final v = widget.vehicle;
-    final outCity = v.rates.outOfCityDaily ?? (v.rates.daily24 * 1.3).round();
     final rows = <(String, int?)>[
       (l10n.estimateInCityDay, v.rates.daily24),
-      (l10n.estimateOutCityDay, outCity),
       (l10n.estimateWeekly, _priceOf('Weekly')),
       (l10n.estimateMonthly, _priceOf('Monthly')),
-      // Out-of-city flat rates by city (2026-12-03): a city with a
-      // set rate costs that flat price for the trip.
-      for (final r in v.cityRates)
+      // Out-of-city flat rates by city: the MERGED effective list
+      // — the car's own rates plus its selected shop defaults.
+      for (final r in OutCityPricing.effectiveRates(carRates: v.cityRates, shopDefaults: _shopDefaults, selectedShopDefaultIds: v.selectedShopDefaultIds.toSet()))
         (r.durationHours == null ? '${r.city} (out of city)' : '${r.city} — ${r.durationLabel} (out of city)', r.pricePkr),
     ];
     return Scaffold(

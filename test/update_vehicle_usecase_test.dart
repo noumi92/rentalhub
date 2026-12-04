@@ -51,7 +51,7 @@ const _vehicle = VehicleEntity(
   model: 'Corolla Grande',
   year: 2022,
   plateNumber: 'LEA-23-4567',
-  rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+  rates: VehicleRatesEntity(daily24: 8500),
 );
 
 void main() {

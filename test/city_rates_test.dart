@@ -7,7 +7,6 @@ import 'package:rentalhub/features/bookings/presentation/widgets/package_tier_li
 import 'package:rentalhub/features/bookings/utils/out_city_pricing.dart';
 import 'package:rentalhub/features/fleet/data/datasources/fleet_remote_data_source.dart';
 import 'package:rentalhub/features/fleet/data/models/vehicle_model.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_fare_table_view.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/city_rates_editor.dart';
@@ -36,20 +35,17 @@ void main() {
     VehiclePackageEntity(label: 'Monthly', hours: 720, pricePkr: 168000, kmIncluded: 7500),
   ];
 
-  const islamabad = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
-  const lahore = CityRateEntity(city: 'Lahore', pricePkr: 15000);
-  const hyderabadDay =
+  final islamabad = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
+  final lahore = CityRateEntity(city: 'Lahore', pricePkr: 15000);
+  final hyderabadDay =
       CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000);
-  const hyderabadWeek = CityRateEntity(
+  final hyderabadWeek = CityRateEntity(
       city: 'Hyderabad', durationHours: 168, pricePkr: 30000);
-  const hyderabadHour =
+  final hyderabadHour =
       CityRateEntity(city: 'Hyderabad', durationHours: 1, pricePkr: 800);
 
   VehicleEntity vehicleFor({
     List<CityRateEntity> cityRates = const [],
-    String? outCityMode,
-    int? outCityPerKmPkr,
-    int? outOfCityKmPerDay,
   }) {
     return VehicleEntity(
       vehicleId: 'veh-city',
@@ -58,38 +54,24 @@ void main() {
       model: 'Corolla GLi',
       year: 2022,
       plateNumber: 'LEA-22-7000',
-      rates: const VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+      rates: const VehicleRatesEntity(daily24: 7000),
       withDriverSurchargePkr: 1500,
-      extraKmPkr: 25,
-      outOfCityKmPerDay: outOfCityKmPerDay,
       packages: packages,
       cityRates: cityRates,
-      outCityMode: outCityMode,
-      outCityPerKmPkr: outCityPerKmPkr,
     );
   }
-
-  const routeToIslamabad = FixedRouteEntity(
-    routeId: 'route-isb',
-    shopId: 'shop-1',
-    originCity: 'Rawalpindi',
-    destinationCity: 'Islamabad',
-    distanceKm: 300,
-    fixedPricePkr: 22000,
-    enabled: true,
-  );
 
   group('CityRateEntity labels', () {
     test('durationLabel covers hours, days and legacy rates', () {
       expect(hyderabadHour.durationLabel, '1 hour');
       expect(
-          const CityRateEntity(city: 'X', durationHours: 3, pricePkr: 1)
+          CityRateEntity(city: 'X', durationHours: 3, pricePkr: 1)
               .durationLabel,
           '3 hours');
       expect(hyderabadDay.durationLabel, '1 day');
       expect(hyderabadWeek.durationLabel, '7 days');
       expect(
-          const CityRateEntity(city: 'X', durationHours: 30, pricePkr: 1)
+          CityRateEntity(city: 'X', durationHours: 30, pricePkr: 1)
               .durationLabel,
           '30 hours');
       expect(islamabad.durationLabel, 'Any duration');
@@ -113,14 +95,14 @@ void main() {
 
   group('CityRateEntity matching — cityRateFor', () {
     test('matches case-insensitively and trims whitespace', () {
-      final v = vehicleFor(cityRates: const [islamabad]);
+      final v = vehicleFor(cityRates: [islamabad]);
       expect(v.cityRateFor('islamabad'), 18000);
       expect(v.cityRateFor('  Islamabad  '), 18000);
       expect(v.cityRateFor('ISLAMABAD'), 18000);
     });
 
     test('returns null for an unmatched city, a null city, or a zero price', () {
-      final v = vehicleFor(cityRates: const [
+      final v = vehicleFor(cityRates: [
         islamabad,
         CityRateEntity(city: 'Murree', pricePkr: 0),
       ]);
@@ -131,7 +113,7 @@ void main() {
     });
 
     test('an exact duration wins over a covering one', () {
-      final v = vehicleFor(cityRates: const [hyderabadWeek, hyderabadDay]);
+      final v = vehicleFor(cityRates: [hyderabadWeek, hyderabadDay]);
       expect(v.cityRateFor('Hyderabad', tripHours: 24), 5000);
       expect(v.cityRateFor('Hyderabad', tripHours: 168), 30000);
       // A 1-hour trip has no exact rate, so the smallest covering
@@ -140,26 +122,26 @@ void main() {
     });
 
     test('the smallest covering duration wins when nothing matches exactly', () {
-      final v = vehicleFor(cityRates: const [hyderabadWeek, hyderabadDay]);
+      final v = vehicleFor(cityRates: [hyderabadWeek, hyderabadDay]);
       expect(v.cityRateFor('Hyderabad', tripHours: 48), 30000);
       expect(v.cityRateFor('Hyderabad', tripHours: 100), 30000);
     });
 
     test('a shorter option never prices a longer trip', () {
-      final v = vehicleFor(cityRates: const [hyderabadDay]);
+      final v = vehicleFor(cityRates: [hyderabadDay]);
       expect(v.cityRateFor('Hyderabad', tripHours: 48), isNull);
       expect(v.cityRateFor('Hyderabad', tripHours: 25), isNull);
     });
 
     test('a legacy duration-less rate still applies to any trip length', () {
-      final v = vehicleFor(cityRates: const [islamabad]);
+      final v = vehicleFor(cityRates: [islamabad]);
       expect(v.cityRateFor('Islamabad', tripHours: 24), 18000);
       expect(v.cityRateFor('Islamabad', tripHours: 168), 18000);
       // … and it loses to an exact or covering duration rate, but
       // wins back when the trip outlasts every duration option.
-      const islamabadDay = CityRateEntity(
+      final islamabadDay = CityRateEntity(
           city: 'Islamabad', durationHours: 24, pricePkr: 12000);
-      final v2 = vehicleFor(cityRates: const [islamabad, islamabadDay]);
+      final v2 = vehicleFor(cityRates: [islamabad, islamabadDay]);
       expect(v2.cityRateFor('Islamabad', tripHours: 24), 12000);
       expect(v2.cityRateFor('Islamabad', tripHours: 48), 18000);
     });
@@ -168,12 +150,14 @@ void main() {
   group('model round-trip — city_rates', () {
     test('toMap writes city_rates with duration_hours and fromMap restores them', () {
       final model = VehicleModel.fromEntity(vehicleFor(
-          cityRates: const [hyderabadDay, hyderabadWeek, islamabad]));
+          cityRates: [hyderabadDay, hyderabadWeek, islamabad]));
       final map = model.toMap();
+      // toMap writes the stable id (derived 'city|duration' for
+      // these legacy rows) alongside the rate.
       expect(map['city_rates'], [
-        {'city': 'Hyderabad', 'duration_hours': 24, 'price_pkr': 5000},
-        {'city': 'Hyderabad', 'duration_hours': 168, 'price_pkr': 30000},
-        {'city': 'Islamabad', 'duration_hours': null, 'price_pkr': 18000},
+        {'id': 'hyderabad|24', 'city': 'Hyderabad', 'duration_hours': 24, 'price_pkr': 5000},
+        {'id': 'hyderabad|168', 'city': 'Hyderabad', 'duration_hours': 168, 'price_pkr': 30000},
+        {'id': 'islamabad|any', 'city': 'Islamabad', 'duration_hours': null, 'price_pkr': 18000},
       ]);
       final restored = VehicleModel.fromMap(map, 'veh-city');
       expect(restored.cityRates, [hyderabadDay, hyderabadWeek, islamabad]);
@@ -188,7 +172,7 @@ void main() {
         ],
       }, 'veh-city');
       expect(restored.cityRates,
-          [const CityRateEntity(city: 'Murree', pricePkr: 9000)]);
+          [CityRateEntity(city: 'Murree', pricePkr: 9000)]);
     });
 
     test('missing city_rates reads back as empty and is not written', () {
@@ -220,44 +204,41 @@ void main() {
   });
 
   group('OutCityPricing.flatPriceFor — resolution order', () {
-    test('a picked city rate beats the fixed route', () {
+    test('a picked city rate wins outright', () {
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [islamabad]),
+          vehicle: vehicleFor(cityRates: [islamabad]),
           destinationCity: 'Islamabad',
-          fixedRoute: routeToIslamabad,
           selectedCityRate: islamabad,
         ),
         18000,
       );
     });
 
-    test('the vehicle rate for the route city beats the route price', () {
+    test('the vehicle rate for the destination city prices the trip', () {
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [islamabad]),
+          vehicle: vehicleFor(cityRates: [islamabad]),
           destinationCity: 'Islamabad',
-          fixedRoute: routeToIslamabad,
         ),
         18000,
       );
     });
 
-    test('the fixed route wins when no city rate matches', () {
+    test('null when no city rate matches the destination', () {
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [lahore]),
+          vehicle: vehicleFor(cityRates: [lahore]),
           destinationCity: 'Islamabad',
-          fixedRoute: routeToIslamabad,
         ),
-        22000,
+        isNull,
       );
     });
 
-    test('null when neither a city rate nor a route applies', () {
+    test('null when no city rate applies at all', () {
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [lahore]),
+          vehicle: vehicleFor(cityRates: [lahore]),
           destinationCity: 'Islamabad',
         ),
         isNull,
@@ -271,12 +252,12 @@ void main() {
       );
     });
 
-    test('a shorter option does not price the trip — the fallback applies', () {
+    test('a shorter option does not price the trip — no price at all', () {
       // A 2-day trip with only a 1-day Hyderabad rate: no flat
-      // price, so the caller falls back to the day rate / per-km.
+      // price, and no day-rate / per-km fallback exists anymore.
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [hyderabadDay]),
+          vehicle: vehicleFor(cityRates: [hyderabadDay]),
           destinationCity: 'Hyderabad',
           tripHours: 48,
         ),
@@ -284,7 +265,7 @@ void main() {
       );
       expect(
         OutCityPricing.flatPriceFor(
-          vehicle: vehicleFor(cityRates: const [hyderabadDay]),
+          vehicle: vehicleFor(cityRates: [hyderabadDay]),
           destinationCity: 'Hyderabad',
           tripHours: 24,
         ),
@@ -296,7 +277,6 @@ void main() {
   group('PackageTierList.optionsFor — city rate in the booking path', () {
     List<PackageTierOption> options(
       VehicleEntity v, {
-      FixedRouteEntity? fixedRoute,
       CityRateEntity? selectedCityRate,
     }) =>
         PackageTierList.optionsFor(
@@ -306,50 +286,36 @@ void main() {
           dailyWithDriverRate: 8500,
           hourlyRate: 1000,
           isOutOfCity: true,
-          fixedRoute: fixedRoute,
           selectedCityRate: selectedCityRate,
         );
 
     test('a picked city rate makes every tier the flat price', () {
       final opts = options(
-        vehicleFor(cityRates: const [islamabad]),
+        vehicleFor(cityRates: [islamabad]),
         selectedCityRate: islamabad,
       );
       expect(opts.map((o) => o.price).toSet(), {18000});
     });
 
-    test('an unmatched city falls back to the fixed route, then the day rate', () {
-      final withRoute = options(
-        vehicleFor(cityRates: const [lahore]),
-        fixedRoute: routeToIslamabad,
-      );
-      expect(withRoute.map((o) => o.price).toSet(), {22000});
-      // No route and no matching city: per-day ratio scaling.
-      final ratio = options(vehicleFor(cityRates: const [lahore]));
-      expect(ratio.firstWhere((o) => o.label == '24h').price, 9500);
+    test('an unmatched city leaves the tiers at their in-city prices', () {
+      // No rate is picked and no destination is in force, so no
+      // city rate can match: the tiers keep their package prices
+      // and the picker blocks Continue with the no-rate note.
+      final opts = options(vehicleFor(cityRates: [lahore]));
+      expect(opts.firstWhere((o) => o.label == '24h').price, 7000);
+      expect(opts.firstWhere((o) => o.label == 'Weekly').price, 42000);
     });
 
-    test('without a selected city or route, tiers price at the day rate', () {
+    test('without a selected city, tiers price at the package prices', () {
       // Only a 1-day Hyderabad rate exists and nothing is picked,
       // so there is no destination to match against: every tier
-      // prices at the out-of-city day-rate ratio (9,500/day).
-      // A shorter option never prices a longer trip through the
-      // tier list — the trip-level total (see the picker test)
-      // resolves by trip length instead.
-      final opts = options(vehicleFor(cityRates: const [hyderabadDay]));
-      expect(opts.firstWhere((o) => o.label == '24h').price, 9500);
-      expect(opts.firstWhere((o) => o.label == 'Weekly').price, 57000);
-    });
-
-    test('without a city rate the per-km estimate is unchanged', () {
-      final opts = options(vehicleFor(
-        outCityMode: 'perKm',
-        outCityPerKmPkr: 30,
-      ));
-      final daily = opts.firstWhere((o) => o.label == '24h');
-      // 30 Rs/km × 300 km/day × 24h/24.
-      expect(daily.price, 9000);
-      expect(daily.perKmRatePkr, 30);
+      // keeps its in-city package price. A shorter option never
+      // prices a longer trip through the tier list — the
+      // trip-level total (see the picker test) resolves by trip
+      // length instead.
+      final opts = options(vehicleFor(cityRates: [hyderabadDay]));
+      expect(opts.firstWhere((o) => o.label == '24h').price, 7000);
+      expect(opts.firstWhere((o) => o.label == 'Weekly').price, 42000);
     });
   });
 
@@ -361,7 +327,7 @@ void main() {
         label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250);
 
     test('unitFor with a city rate is the flat price plus driver', () {
-      final v = vehicleFor(cityRates: const [islamabad]);
+      final v = vehicleFor(cityRates: [islamabad]);
       expect(
         ManualBookingPackageSelector.unitFor(
           vehicle: v,
@@ -386,7 +352,7 @@ void main() {
     });
 
     test('totalFor with a city rate is flat — never multiplied by days', () {
-      final v = vehicleFor(cityRates: const [islamabad]);
+      final v = vehicleFor(cityRates: [islamabad]);
       expect(
         ManualBookingPackageSelector.totalFor(
           vehicle: v,
@@ -416,12 +382,12 @@ void main() {
       );
     });
 
-    test('totalFor without a covering option uses the existing day rate', () {
+    test('totalFor without a picked rate is 0 — no price, no fallback', () {
       // A 2-day trip with only a 1-day Hyderabad rate and no rate
-      // picked: no flat price, so the 24h package costs the
-      // out-of-city day rate per day (9,500 × 2) — the existing
-      // day-rate fallback, no new per-day field.
-      final v = vehicleFor(cityRates: const [hyderabadDay]);
+      // picked: no flat price, and no day-rate fallback exists
+      // anymore, so the walk-in total is 0 and the wizard blocks
+      // the booking.
+      final v = vehicleFor(cityRates: [hyderabadDay]);
       expect(
         ManualBookingPackageSelector.totalFor(
           vehicle: v,
@@ -431,15 +397,12 @@ void main() {
           pickup: pickup,
           returnTime: ret2,
         ),
-        19000,
+        0,
       );
     });
 
-    test('the route-city rate beats the route price in totalFor', () {
-      final v = vehicleFor(
-        cityRates: const [islamabad],
-        outCityMode: 'fixedRoute',
-      );
+    test('totalFor with a picked rate is flat, without one it is 0', () {
+      final v = vehicleFor(cityRates: [islamabad]);
       expect(
         ManualBookingPackageSelector.totalFor(
           vehicle: v,
@@ -448,22 +411,21 @@ void main() {
           isOutOfCity: true,
           pickup: pickup,
           returnTime: ret,
-          fixedRoute: routeToIslamabad,
+          cityRate: islamabad,
         ),
         18000,
       );
-      // Without any city rate the route price still applies.
+      // A car with no city rate at all has no out-of-city price.
       expect(
         ManualBookingPackageSelector.totalFor(
-          vehicle: vehicleFor(outCityMode: 'fixedRoute'),
+          vehicle: vehicleFor(),
           package: day,
           isWithDriver: false,
           isOutOfCity: true,
           pickup: pickup,
           returnTime: ret,
-          fixedRoute: routeToIslamabad,
         ),
-        22000,
+        0,
       );
     });
   });
@@ -499,7 +461,7 @@ void main() {
   });
 
   group('CityRateOptions — pre-select, covering note, picks set the trip', () {
-    const rates = [hyderabadDay, hyderabadWeek];
+    final rates = [hyderabadDay, hyderabadWeek];
 
     Future<void> pumpOptions(
       WidgetTester tester, {
@@ -606,10 +568,10 @@ void main() {
 
     testWidgets('a legacy pick sticks until the dates change',
         (tester) async {
-      const legacy = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
-      const islamabadDay = CityRateEntity(
+      final legacy = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
+      final islamabadDay = CityRateEntity(
           city: 'Islamabad', durationHours: 24, pricePkr: 12000);
-      const islamabadWeek = CityRateEntity(
+      final islamabadWeek = CityRateEntity(
           city: 'Islamabad', durationHours: 168, pricePkr: 60000);
       final reported = <CityRateEntity?>[];
       final picked = <CityRateEntity?>[];
@@ -622,7 +584,7 @@ void main() {
           MaterialApp(
             home: Scaffold(
               body: CityRateOptions(
-                cityRates: const [legacy, islamabadDay, islamabadWeek],
+                cityRates: [legacy, islamabadDay, islamabadWeek],
                 selectedCityRate: selected,
                 onCityRateSelected: (r) => reported.add(r),
                 onCityRatePicked: (r) => picked.add(r),
@@ -673,7 +635,7 @@ void main() {
             dailyWithDriverRate: 8500,
             hourlyRate: 1000,
             vehicle:
-                vehicleFor(cityRates: const [hyderabadDay, hyderabadWeek]),
+                vehicleFor(cityRates: [hyderabadDay, hyderabadWeek]),
             driverRatePerDayPkr: 1500,
             onProceedToReview: (draft) => submittedDraft = draft,
           ),
@@ -701,11 +663,11 @@ void main() {
               .difference(submittedDraft!['pickupTime'] as DateTime),
           const Duration(days: 7));
       expect(submittedDraft!['totalAmount'], 30000);
-      expect(submittedDraft!['fixedRouteSummary'],
+      expect(submittedDraft!['destinationSummary'],
           'Hyderabad — 7 days — 30,000');
     });
 
-    testWidgets('an unmatched trip falls back to the existing day rate',
+    testWidgets('an unmatched trip has no price and Continue is blocked',
         (tester) async {
       Map<String, dynamic>? submittedDraft;
       await tester.pumpWidget(
@@ -721,7 +683,7 @@ void main() {
             dailySelfDriveRate: 7000,
             dailyWithDriverRate: 8500,
             hourlyRate: 1000,
-            vehicle: vehicleFor(cityRates: const [hyderabadDay]),
+            vehicle: vehicleFor(cityRates: [hyderabadDay]),
             driverRatePerDayPkr: 1500,
             onProceedToReview: (draft) => submittedDraft = draft,
           ),
@@ -732,23 +694,22 @@ void main() {
       await tester.pumpAndSettle();
       // The 1-day trip matches the 1-day rate; stretch it to 2
       // days with the stepper and the 1-day rate stops covering
-      // it, so the total becomes the out-of-city day rate.
+      // it, so the trip has no price at all.
       await tester.ensureVisible(
           find.byIcon(Icons.add_circle_outline_rounded));
       await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
       await tester.pumpAndSettle();
       expect(find.text('2 Days'), findsOneWidget);
-      // No city rate covers a 2-day trip, so the total is the
-      // existing out-of-city day rate × 2 days.
-      expect(find.text('Total: Rs. 19,000'), findsOneWidget);
+      // No city rate covers a 2-day trip, so the total is Rs. 0
+      // and the no-rate note shows instead of a price.
+      expect(find.text('Total: Rs. 0'), findsOneWidget);
+      expect(
+          find.text('Pick a city rate above — an out-of-city trip needs one.'),
+          findsOneWidget);
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(submittedDraft, isNotNull);
-      expect(submittedDraft!['totalAmount'], 19000);
-      expect(
-          (submittedDraft!['returnTime'] as DateTime)
-              .difference(submittedDraft!['pickupTime'] as DateTime),
-          const Duration(days: 2));
+      // Continue is blocked: nothing is submitted.
+      expect(submittedDraft, isNull);
     });
   });
 
@@ -771,7 +732,7 @@ void main() {
           home: Scaffold(
             body: ManualBookingPackageSelector(
               vehicle: vehicleFor(
-                  cityRates: const [hyderabadDay, hyderabadWeek]),
+                  cityRates: [hyderabadDay, hyderabadWeek]),
               selectedPackage: day,
               onPackageChanged: (_) {},
               isWithDriver: false,
@@ -834,7 +795,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: OwnerFareTableView(
             vehicle: vehicleFor(
-                cityRates: const [islamabad, hyderabadDay, hyderabadWeek]),
+                cityRates: [islamabad, hyderabadDay, hyderabadWeek]),
           ),
         ),
       );
@@ -854,7 +815,6 @@ void main() {
       expect(find.textContaining('18,000'), findsOneWidget);
       expect(find.textContaining('5,000'), findsOneWidget);
       expect(find.textContaining('30,000'), findsOneWidget);
-      expect(find.text('Other cities (per day)'), findsOneWidget);
       expect(find.text('Unlimited km'), findsNothing);
       expect(find.textContaining('km included'), findsNothing);
     });
@@ -867,7 +827,7 @@ void main() {
       final ds = FleetRemoteDataSource(firestore: fake);
       await fake.collection('vehicles').doc('veh-city').set(
           VehicleModel.fromEntity(
-                  vehicleFor(cityRates: const [hyderabadDay]))
+                  vehicleFor(cityRates: [hyderabadDay]))
               .toMap());
       // Editing the rates (as the out-of-city rules screen and the
       // rate matrix do) must land on the vehicle doc — the pricing
@@ -875,7 +835,7 @@ void main() {
       await ds.updateVehiclePricing(
           vehicleId: 'veh-city',
           vehicle: vehicleFor(
-              cityRates: const [hyderabadDay, hyderabadWeek]));
+              cityRates: [hyderabadDay, hyderabadWeek]));
       var doc = await fake.collection('vehicles').doc('veh-city').get();
       expect((doc.data()?['city_rates'] as List).length, 2);
       // Removing all rows clears the field instead of leaving stale
@@ -895,14 +855,14 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CityRatesEditor(
-              rates: const [],
+              rates: [],
               onChanged: (v) => latest = v,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add city'));
+      await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
       final fields = find.byType(TextField);
       expect(fields, findsNWidgets(2));
@@ -912,35 +872,28 @@ void main() {
       expect(latest, isEmpty);
       await tester.enterText(fields.at(1), '18000');
       await tester.pump();
-      // New rows default to a 1-day rate.
-      expect(
-          latest,
-          [
-            const CityRateEntity(
-                city: 'Islamabad', durationHours: 24, pricePkr: 18000)
-          ]);
+      // New rows default to a 1-day rate. (New rows get a fresh
+      // random id, so compare fields, not whole entities.)
+      expect(latest.length, 1);
+      expect(latest.single.city, 'Islamabad');
+      expect(latest.single.durationHours, 24);
+      expect(latest.single.pricePkr, 18000);
       // A duplicate city + duration (different case) is dropped,
       // first row wins.
-      await tester.tap(find.text('Add city'));
+      await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(2), 'ISLAMABAD');
       await tester.enterText(find.byType(TextField).at(3), '99999');
       await tester.pump();
-      expect(
-          latest,
-          [
-            const CityRateEntity(
-                city: 'Islamabad', durationHours: 24, pricePkr: 18000)
-          ]);
+      expect(latest.length, 1);
+      expect(latest.single.city, 'Islamabad');
+      expect(latest.single.pricePkr, 18000);
       // Removing the duplicate row leaves the first row untouched.
       await tester.tap(find.byTooltip('Remove city rate').at(1));
       await tester.pump();
-      expect(
-          latest,
-          [
-            const CityRateEntity(
-                city: 'Islamabad', durationHours: 24, pricePkr: 18000)
-          ]);
+      expect(latest.length, 1);
+      expect(latest.single.city, 'Islamabad');
+      expect(latest.single.pricePkr, 18000);
       await tester.tap(find.byTooltip('Remove city rate').first);
       await tester.pump();
       expect(latest, isEmpty);
@@ -953,14 +906,14 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CityRatesEditor(
-              rates: const [],
+              rates: [],
               onChanged: (v) => latest = v,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add city'));
+      await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '30000');
@@ -968,14 +921,24 @@ void main() {
       expect(latest.single.durationHours, 24);
       await tester.tap(find.text('7 days'));
       await tester.pump();
-      expect(latest, [hyderabadWeek]);
+      expect(latest.length, 1);
+      expect(latest.single.city, 'Hyderabad');
+      expect(latest.single.durationHours, 168);
+      expect(latest.single.pricePkr, 30000);
       // Same city, different duration: a separate rate.
-      await tester.tap(find.text('Add city'));
+      await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(2), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(3), '5000');
       await tester.pump();
-      expect(latest, [hyderabadWeek, hyderabadDay]);
+      expect(
+          latest
+              .map((r) => (r.city, r.durationHours, r.pricePkr))
+              .toList(),
+          [
+            ('Hyderabad', 168, 30000),
+            ('Hyderabad', 24, 5000),
+          ]);
     });
 
     testWidgets('a custom duration in days is stored in hours',
@@ -985,14 +948,14 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: CityRatesEditor(
-              rates: const [],
+              rates: [],
               onChanged: (v) => latest = v,
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Add city'));
+      await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '9000');
@@ -1006,12 +969,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Days'));
       await tester.pump();
-      expect(
-          latest,
-          [
-            const CityRateEntity(
-                city: 'Hyderabad', durationHours: 48, pricePkr: 9000)
-          ]);
+      expect(latest.length, 1);
+      expect(latest.single.city, 'Hyderabad');
+      expect(latest.single.durationHours, 48);
+      expect(latest.single.pricePkr, 9000);
     });
   });
 }

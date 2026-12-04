@@ -8,6 +8,7 @@ import 'package:rentalhub/features/bookings/presentation/views/review_booking_re
 import 'package:rentalhub/features/bookings/presentation/widgets/advance_deposit_notice_card.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/booking_summary_card.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/trip_type_section.dart';
+import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/customer/presentation/widgets/my_disputes_list.dart';
 import 'package:rentalhub/features/finance/utils/settlement_calculator.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_handover_signature_view.dart';
@@ -99,48 +100,65 @@ void main() {
   });
 
   group('Team C — PW-13 trip estimate', () {
-    testWidgets('per-km estimate renders live at 360px once dates are picked',
+    testWidgets('picked city rate renders its flat price at 360px',
         (tester) async {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
+      // 2026-12-04: the per-km estimate is gone — out-of-city
+      // pricing is a picked city rate stating its own flat price.
+      final islamabad =
+          CityRateEntity(city: 'Islamabad', durationHours: 72, pricePkr: 18000);
       await _pump(
         tester,
         TripTypeSection(
           isOutOfCity: true,
           onChanged: (_) {},
-          fixedRoutes: const [],
-          selectedRoute: null,
-          onRouteSelected: (_) {},
-          outCityMode: 'perKm',
-          outCityPerKmPkr: 30,
+          cityRates: [islamabad],
+          selectedCityRate: islamabad,
           pickup: DateTime(2026, 11, 20, 10),
           returnTime: DateTime(2026, 11, 23, 10),
-          kmPerDay: 250,
         ),
       );
       expect(
-          find.text('≈ Rs. 22,500 for 3 days × 250 km/day'), findsOneWidget);
+          find.text('Flat rate to Islamabad (3 days): Rs. 18,000'),
+          findsOneWidget);
       expect(find.textContaining('If clearance is refused, the shop contacts you before pickup'),
           findsOneWidget);
     });
 
-    testWidgets('no estimate without dates', (tester) async {
+    testWidgets('no rate picked: the plain no-rate note, no price', (tester) async {
       await _pump(
         tester,
         TripTypeSection(
           isOutOfCity: true,
           onChanged: (_) {},
-          fixedRoutes: const [],
-          selectedRoute: null,
-          onRouteSelected: (_) {},
-          outCityMode: 'perKm',
-          outCityPerKmPkr: 30,
+          cityRates: [
+            CityRateEntity(city: 'Islamabad', durationHours: 72, pricePkr: 18000)
+          ],
+          pickup: DateTime(2026, 11, 20, 10),
+          returnTime: DateTime(2026, 11, 23, 10),
         ),
       );
-      expect(find.textContaining('for 3 days'), findsNothing);
-      expect(find.text('Out-of-city: Rs. 30 / km'), findsOneWidget);
+      expect(find.textContaining('Flat rate to'), findsNothing);
+      expect(
+          find.text('Pick a city rate above — an out-of-city trip needs one.'),
+          findsOneWidget);
+    });
+
+    testWidgets('no city rates at all: the no-rates note, no price',
+        (tester) async {
+      await _pump(
+        tester,
+        TripTypeSection(
+          isOutOfCity: true,
+          onChanged: (_) {},
+        ),
+      );
+      expect(find.textContaining('Flat rate to'), findsNothing);
+      expect(find.text('No out-of-city rates set for this car.'),
+          findsOneWidget);
     });
   });
 

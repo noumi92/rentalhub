@@ -36,7 +36,7 @@ const _vehicle1 = VehicleEntity(
   model: 'Corolla',
   year: 2022,
   plateNumber: 'ICT-9912',
-  rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+  rates: VehicleRatesEntity(daily24: 8500),
 );
 
 const _vehicle2 = VehicleEntity(
@@ -46,7 +46,7 @@ const _vehicle2 = VehicleEntity(
   model: 'Civic',
   year: 2021,
   plateNumber: 'LEA-4820',
-  rates: VehicleRatesEntity(daily24: 9000, outOfCityDaily: 11500),
+  rates: VehicleRatesEntity(daily24: 9000),
 );
 
 BookingEntity _booking({

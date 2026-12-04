@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../utils/out_city_pricing.dart';
 import 'package_tier_card.dart';
-import '../../../../core/utils/money_format.dart';
 import '../../../../l10n/app_localizations.dart';
 
 /// One selectable duration tier in the booking picker.
@@ -16,8 +14,6 @@ class PackageTierOption {
     required this.subtitle,
     required this.price,
     required this.kmIncluded,
-    this.perKmRatePkr,
-    this.perKmKmPerDay,
   });
 
   final String label;
@@ -27,15 +23,7 @@ class PackageTierOption {
   final int price;
   final String kmIncluded;
 
-  /// 09b §2: set when the tier price is a per-km ESTIMATE, not a flat
-  /// package price — the Rs/km rate and the km/day it was estimated
-  /// on (stored allowance, default [kDefaultOutCityKmPerDay]). The card shows the rate
-  /// ([PackageTierList] renders it via `farePerKmUnit`) and the
-  /// estimate note; the final total settles on actual km at return.
-  final int? perKmRatePkr;
-  final int? perKmKmPerDay;
-
-  PackageTierOption copyWith({int? price, String? kmIncluded, int? perKmRatePkr, int? perKmKmPerDay}) {
+  PackageTierOption copyWith({int? price, String? kmIncluded}) {
     return PackageTierOption(
       label: label,
       hours: hours,
@@ -43,8 +31,6 @@ class PackageTierOption {
       subtitle: subtitle,
       price: price ?? this.price,
       kmIncluded: kmIncluded ?? this.kmIncluded,
-      perKmRatePkr: perKmRatePkr ?? this.perKmRatePkr,
-      perKmKmPerDay: perKmKmPerDay ?? this.perKmKmPerDay,
     );
   }
 }
@@ -123,8 +109,9 @@ class PackageTierList extends StatelessWidget {
     required int dailyWithDriverRate,
     required int? hourlyRate,
     bool isOutOfCity = false,
-    FixedRouteEntity? fixedRoute,
     CityRateEntity? selectedCityRate,
+    List<CityRateEntity> shopDefaults = const [],
+    Set<String> selectedShopDefaultIds = const {},
   }) {
     if (vehicle != null) {
       var options = vehicle.enabledPackages.map((p) {
@@ -138,49 +125,23 @@ class PackageTierList extends StatelessWidget {
           kmIncluded: copy.km,
         );
       }).toList();
-      // Out-of-city modes (09b §2). A flat price wins first — the
-      // picked city rate, else the vehicle's rate for the fixed
-      // route's destination city, else the route's own flat price
-      // ([OutCityPricing]). Per-km tiers show the ESTIMATE for their
-      // duration (rate × km/day × hours/24) with the rate on the
-      // card, never a flat package price. Per-day keeps the ratio
-      // scaling below.
+      // Out-of-city (2026-12-04): city rates only. A picked city
+      // rate sets every tier to its flat price. With no rate the
+      // tiers keep their in-city package prices — the picker blocks
+      // Continue and shows the no-rate note, so no trip is ever
+      // priced from them. The flat price resolves car rates first,
+      // then the shop defaults this car offers (tier-major).
       if (isOutOfCity) {
         final flat = OutCityPricing.flatPriceFor(
           vehicle: vehicle,
-          destinationCity:
-              selectedCityRate?.city ?? fixedRoute?.destinationCity,
-          fixedRoute: fixedRoute,
+          destinationCity: selectedCityRate?.city,
           selectedCityRate: selectedCityRate,
+          shopDefaults: shopDefaults,
+          selectedShopDefaultIds: selectedShopDefaultIds,
         );
         if (flat != null) {
           options =
               options.map((o) => o.copyWith(price: flat)).toList();
-        } else if (vehicle.outCityMode == 'perKm' &&
-            (vehicle.outCityPerKmPkr ?? 0) > 0) {
-          final rate = vehicle.outCityPerKmPkr!;
-          final kmPerDay = vehicle.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay;
-          options = options.map((o) {
-            final estKm = (kmPerDay * o.hours / 24).round();
-            return o.copyWith(
-                price: (rate * kmPerDay * o.hours / 24).round(),
-                kmIncluded: '$estKm km',
-                perKmRatePkr: rate,
-                perKmKmPerDay: kmPerDay);
-          }).toList();
-        } else if (vehicle.rates.daily24 > 0) {
-          // Out-of-city: the daily rate is the out-of-city rate, so every
-          // tier scales by the same ratio; the km allowance becomes the
-          // out-of-city allowance ([kDefaultOutCityKmPerDay] km/day by default).
-          final outDaily =
-              vehicle.rates.outOfCityDaily ?? vehicle.rates.daily24;
-          final ratio = outDaily / vehicle.rates.daily24;
-          final outKm = vehicle.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay;
-          options = options.map((o) {
-            final km = o.hours >= 24 ? '$outKm km/day' : o.kmIncluded;
-            return o.copyWith(
-                price: (o.price * ratio).round(), kmIncluded: km);
-          }).toList();
         }
       }
       return options;
@@ -293,12 +254,6 @@ class PackageTierList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // 09b §2: per-km tiers carry the rate — the card's km pill shows
-    // "Rs. 30 / km" (farePerKmUnit) instead of a km allowance, and
-    // the estimate note says the total is estimated on the allowance.
-    final perKmRate = options.isNotEmpty ? options.first.perKmRatePkr : null;
-    final perKmKmPerDay =
-        options.isNotEmpty ? options.first.perKmKmPerDay : null;
     return Column(
       children: [
         for (int i = 0; i < options.length; i++) ...[
@@ -308,21 +263,12 @@ class PackageTierList extends StatelessWidget {
             price: options[i].price + surchargeFor(options[i]),
             // Unlimited-km labels removed (2026-12-03): bookings no
             // longer carry a km limit, and no km label is shown at
-            // all. Per-km out-of-city tiers still show the Rs/km rate
-            // as the pill, as before — that is a price, not a km
-            // allowance.
-            kmIncluded: perKmRate != null
-                ? l10n.farePerKmUnit(l10n.amountRs(formatRs(perKmRate)))
-                : null,
+            // all.
+            kmIncluded: null,
             isSelected: selectedLabel == options[i].label,
             onTap: () => onSelect(options[i].label),
           ),
           if (i < options.length - 1) const SizedBox(height: 10),
-        ],
-        if (perKmRate != null && perKmKmPerDay != null) ...[
-          const SizedBox(height: 10),
-          Text(l10n.farePerKmEstimate(perKmKmPerDay),
-              style: Theme.of(context).textTheme.labelSmall),
         ],
       ],
     );

@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/di/injection_container.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../bookings/utils/out_city_pricing.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
-import '../../../fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
 import 'operations/booking_fare_breakdown.dart';
 import '../../../../core/theme/card_decoration.dart';
 
@@ -59,11 +56,9 @@ class ManualBookingVehicleDropdown extends StatelessWidget {
 /// enabled package of the chosen vehicle, with the computed total
 /// (package price + with-driver surcharge) shown below. Extracted from
 /// [OwnerManualBookingView] so the view stays under the 250-line cap.
-/// Phase B (B2): the counter total comes from the vehicle's package,
-/// not from a typed number. Stateful only so it can load the shop's
-/// fixed routes for a fixed-route vehicle (09b §2): when the trip is
-/// out-of-city and the vehicle prices by fixed route, a route picker
-/// appears and the chosen route drives the total.
+/// Out-of-city trips price from the picked city rate only
+/// (2026-12-04); with no rate the total is 0 and the wizard blocks
+/// the booking (see [ManualBookingDraft.validateStep2]).
 class ManualBookingPackageSelector extends StatefulWidget {
   const ManualBookingPackageSelector({
     super.key,
@@ -75,11 +70,10 @@ class ManualBookingPackageSelector extends StatefulWidget {
     this.isOutOfCity = false,
     this.pickup,
     this.returnTime,
-    this.selectedFixedRoute,
-    this.onFixedRouteChanged,
     this.selectedCityRate,
     this.onCityRateChanged,
     this.onCityRatePicked,
+    this.shopDefaults = const [],
     this.driverRatePerDayPkr,
   });
 
@@ -95,14 +89,8 @@ class ManualBookingPackageSelector extends StatefulWidget {
   final DateTime? pickup;
   final DateTime? returnTime;
 
-  /// 09b §2: the fixed route chosen for this out-of-city trip, and
-  /// the callback that reports a (de)selection to the wizard, which
-  /// owns it and threads it into the confirm step's total.
-  final FixedRouteEntity? selectedFixedRoute;
-  final ValueChanged<FixedRouteEntity?>? onFixedRouteChanged;
-
-  /// 2026-12-03: the per-city flat rate chosen for this trip
-  /// (beats the fixed route); the wizard owns it like the route.
+  /// 2026-12-03: the per-city flat rate chosen for this trip; the
+  /// wizard owns it.
   final CityRateEntity? selectedCityRate;
   final ValueChanged<CityRateEntity?>? onCityRateChanged;
 
@@ -111,6 +99,10 @@ class ManualBookingPackageSelector extends StatefulWidget {
   /// + duration). Auto-matches are reported through
   /// [onCityRateChanged] and never move the dates.
   final ValueChanged<CityRateEntity?>? onCityRatePicked;
+
+  /// The shop's default rates (only the ones this car offers take
+  /// part — see [OutCityPricing.effectiveRates]).
+  final List<CityRateEntity> shopDefaults;
 
   /// Worker A (2026-11-21): the shop's booking-settings driver
   /// rate (Rs/day). The ONLY source for the driver surcharge —
@@ -122,51 +114,28 @@ class ManualBookingPackageSelector extends StatefulWidget {
   State<ManualBookingPackageSelector> createState() =>
       _ManualBookingPackageSelectorState();
 
-  /// The single-unit price of a package: the package price (scaled
-  /// by the out-of-city ratio when the trip leaves the city — the
-  /// same ratio the customer picker applies in
-  /// `PackageTierList.optionsFor`) plus the with-driver surcharge.
+  /// The single-unit price of a package: the package price (plus
+  /// the with-driver surcharge). Out-of-city only: a picked city
+  /// rate is one flat price for the trip ([cityRate]).
   /// [totalFor] multiplies this by days/weeks; [unitFor] is the
   /// per-day (or per-week) rate the fare summary shows.
-  /// 09b §2 modes, out-of-city only: Per-km prices by the kilometre
-  /// — the unit is the ESTIMATE for this package's duration, rate ×
-  /// km/day (stored, default 300) × hours/24, so a 24h package
-  /// estimates one full allowance; the final total settles on the
-  /// actual km at return. Fixed-route prices at the chosen route's
-  /// flat price (see [fixedRoute]); without a chosen route the
-  /// per-day ratio is the fallback, never zero. 2026-12-03: a
-  /// picked city rate ([cityRate]) is one flat price for the trip
-  /// and beats the fixed route; the vehicle's rate for the route's
-  /// destination beats the route's own price ([OutCityPricing]).
   static int unitFor({
     required VehicleEntity? vehicle,
     required VehiclePackageEntity? package,
     required bool isWithDriver,
     bool isOutOfCity = false,
-    FixedRouteEntity? fixedRoute,
     CityRateEntity? cityRate,
     int? driverRatePerDayPkr,
   }) {
     if (vehicle == null || package == null) return 0;
     var unit = package.pricePkr;
     if (isOutOfCity) {
-      final cityPrice = cityRate?.pricePkr ??
-          (vehicle.outCityMode == 'fixedRoute' && fixedRoute != null
-              ? vehicle.cityRateFor(fixedRoute.destinationCity)
-              : null);
+      // A picked city rate is the unit; with no pick there is no
+      // single out-of-city unit — the package price stands and
+      // [totalFor] reports 0 until a rate is picked.
+      final cityPrice = cityRate?.pricePkr;
       if (cityPrice != null && cityPrice > 0) {
         unit = cityPrice;
-      } else if (vehicle.outCityMode == 'fixedRoute' && fixedRoute != null) {
-        unit = fixedRoute.fixedPricePkr;
-      } else if (vehicle.outCityMode == 'perKm' &&
-          (vehicle.outCityPerKmPkr ?? 0) > 0) {
-        final kmPerDay = vehicle.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay;
-        unit = (vehicle.outCityPerKmPkr! * kmPerDay * package.hours / 24)
-            .round();
-      } else if (vehicle.rates.daily24 > 0) {
-        final outDaily =
-            vehicle.rates.outOfCityDaily ?? vehicle.rates.daily24;
-        unit = (unit * outDaily / vehicle.rates.daily24).round();
       }
     }
     if (!isWithDriver) return unit;
@@ -183,10 +152,10 @@ class ManualBookingPackageSelector extends StatefulWidget {
   /// — a 24h package costs the unit price per day, a Weekly package
   /// per week; hourly packages stay a single unit. Without dates the
   /// old single-unit total is returned, so existing callers are
-  /// unaffected. 09b §2: a fixed route is one flat trip price plus the
-  /// driver surcharge per day — the route price is NEVER multiplied
-  /// by days. A per-km total is the estimate days × km/day × rate
-  /// (plus driver per day); the final total settles on actual km.
+  /// unaffected. A city rate is one flat trip price plus the driver
+  /// surcharge per day — the rate price is NEVER multiplied by days.
+  /// No city rate, no price (2026-12-04): an out-of-city trip with
+  /// no picked rate totals 0, and the wizard blocks the booking.
   static int totalFor({
     required VehicleEntity? vehicle,
     required VehiclePackageEntity? package,
@@ -194,21 +163,29 @@ class ManualBookingPackageSelector extends StatefulWidget {
     bool isOutOfCity = false,
     DateTime? pickup,
     DateTime? returnTime,
-    FixedRouteEntity? fixedRoute,
     CityRateEntity? cityRate,
+    List<CityRateEntity> shopDefaults = const [],
     int? driverRatePerDayPkr,
   }) {
     final v = vehicle;
-    // 2026-12-03: a flat out-of-city price (city rate, else the
-    // vehicle's rate for the route's destination, else the route's
-    // own price) is charged once for the trip, never per day.
-    final flatPrice = isOutOfCity && v != null
+    final selectedIds = v?.selectedShopDefaultIds.toSet() ?? const <String>{};
+    // No rate anywhere (car or selected shop default) → no price.
+    final effectivePrice = isOutOfCity && v != null
         ? (cityRate?.pricePkr ??
-            (v.outCityMode == 'fixedRoute' && fixedRoute != null
-                ? (v.cityRateFor(fixedRoute.destinationCity) ??
-                    fixedRoute.fixedPricePkr)
-                : null))
+            OutCityPricing.flatPriceFor(
+              vehicle: v,
+              destinationCity: cityRate?.city,
+              shopDefaults: shopDefaults,
+              selectedShopDefaultIds: selectedIds,
+              tripHours: pickup != null && returnTime != null
+                  ? OutCityPricing.tripHoursBetween(pickup, returnTime)
+                  : null,
+            ))
         : null;
+    if (isOutOfCity && v != null && (effectivePrice == null || effectivePrice <= 0)) {
+      return 0;
+    }
+    final flatPrice = isOutOfCity && v != null ? effectivePrice : null;
     if (flatPrice != null && flatPrice > 0) {
       if (pickup == null || returnTime == null) {
         return unitFor(
@@ -216,7 +193,6 @@ class ManualBookingPackageSelector extends StatefulWidget {
           package: package,
           isWithDriver: isWithDriver,
           isOutOfCity: isOutOfCity,
-          fixedRoute: fixedRoute,
           cityRate: cityRate,
           driverRatePerDayPkr: driverRatePerDayPkr,
         );
@@ -241,7 +217,6 @@ class ManualBookingPackageSelector extends StatefulWidget {
       package: package,
       isWithDriver: isWithDriver,
       isOutOfCity: isOutOfCity,
-      fixedRoute: fixedRoute,
       cityRate: cityRate,
       driverRatePerDayPkr: driverRatePerDayPkr,
     );
@@ -284,9 +259,6 @@ class ManualBookingPackageSelector extends StatefulWidget {
 
 class _ManualBookingPackageSelectorState
     extends State<ManualBookingPackageSelector> {
-  List<FixedRouteEntity> _routes = [];
-  bool _loadingRoutes = false, _routesFailed = false;
-  String _routesKey = '';
   String? _selectedCity;
   bool _userCleared = false;
 
@@ -295,10 +267,20 @@ class _ManualBookingPackageSelectorState
   /// overwrite it until the city or trip length changes.
   bool _explicitLegacy = false;
 
+  /// The rates on offer: the car's own plus its selected shop
+  /// defaults (see [OutCityPricing.effectiveRates]).
+  List<CityRateEntity> get _displayRates =>
+      OutCityPricing.effectiveRates(
+        carRates: widget.vehicle?.cityRates ?? const [],
+        shopDefaults: widget.shopDefaults,
+        selectedShopDefaultIds:
+            widget.vehicle?.selectedShopDefaultIds.toSet() ?? const {},
+      );
+
   List<String> get _cities {
     final seen = <String>{};
     final cities = <String>[];
-    for (final r in widget.vehicle?.cityRates ?? const <CityRateEntity>[]) {
+    for (final r in _displayRates) {
       final city = r.city.trim();
       if (city.isEmpty || !seen.add(city.toLowerCase())) continue;
       cities.add(city);
@@ -319,16 +301,18 @@ class _ManualBookingPackageSelectorState
   CityRateEntity? get _effectiveCityRate {
     if (widget.selectedCityRate != null) return widget.selectedCityRate;
     if (_userCleared || _selectedCity == null) return null;
-    return CityRateEntity.matchFor(
-        widget.vehicle?.cityRates ?? const [], _selectedCity,
-        tripHours: _tripHours);
+    return _matchedCityRate;
   }
 
   /// The auto-match for the chosen city and trip length, or null.
   CityRateEntity? get _matchedCityRate => _selectedCity == null
       ? null
-      : CityRateEntity.matchFor(
-          widget.vehicle?.cityRates ?? const [], _selectedCity,
+      : OutCityPricing.effectiveMatchFor(
+          carRates: widget.vehicle?.cityRates ?? const [],
+          shopDefaults: widget.shopDefaults,
+          selectedShopDefaultIds:
+              widget.vehicle?.selectedShopDefaultIds.toSet() ?? const {},
+          destinationCity: _selectedCity,
           tripHours: _tripHours);
 
   /// One key per package chip, so a tap can scroll the selected chip
@@ -341,20 +325,9 @@ class _ManualBookingPackageSelectorState
     WidgetsBinding.instance.addPostFrameCallback((_) { final c = _chipKeys[package.label]?.currentContext; if (c != null) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 250)); });
   }
 
-  /// The load key: routes are (re)loaded only for a fixed-route
-  /// vehicle on an out-of-city trip, and once per vehicle.
-  String get _loadKey {
-    final v = widget.vehicle;
-    if (v == null || !widget.isOutOfCity || v.outCityMode != 'fixedRoute') {
-      return '';
-    }
-    return '${v.vehicleId}|${v.shopId}';
-  }
-
   @override
   void initState() {
     super.initState();
-    _maybeLoadRoutes();
     final cities = _cities;
     _selectedCity = widget.selectedCityRate?.city ??
         (cities.length == 1 ? cities.first : null);
@@ -364,7 +337,6 @@ class _ManualBookingPackageSelectorState
   @override
   void didUpdateWidget(covariant ManualBookingPackageSelector oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _maybeLoadRoutes();
     var changed = false;
     final pickedCity = widget.selectedCityRate?.city;
     if (pickedCity != null &&
@@ -428,7 +400,6 @@ class _ManualBookingPackageSelectorState
     // city's matching option — or null when it has none, so the
     // previous city's pick does not linger.
     widget.onCityRateChanged?.call(_matchedCityRate);
-    widget.onFixedRouteChanged?.call(null);
   }
 
   void _onCityRateChipTap(CityRateEntity rate, bool selected) {
@@ -448,7 +419,6 @@ class _ManualBookingPackageSelectorState
     } else {
       widget.onCityRateChanged?.call(rate);
     }
-    widget.onFixedRouteChanged?.call(null);
   }
 
   /// The covering note: the pre-selected option covers the trip
@@ -466,47 +436,6 @@ class _ManualBookingPackageSelectorState
     return 'No ${CityRateEntity.durationAdjective(hours)} rate set — your trip is covered by the ${CityRateEntity.durationAdjective(duration)} option (Rs. ${formatRs(effective.pricePkr)})';
   }
 
-  /// Retry after a failed routes load: clear the load key so
-  /// [_maybeLoadRoutes] runs again for the same vehicle (DS-11:
-  /// the error branch below now has a retry).
-  void _retryRoutes() {
-    setState(() {
-      _routesKey = '';
-      _routesFailed = false;
-    });
-    _maybeLoadRoutes();
-  }
-
-  void _maybeLoadRoutes() {
-    final key = _loadKey;
-    if (key.isEmpty || key == _routesKey) return;
-    _routesKey = key;
-    if (!sl.isRegistered<GetShopFixedRoutesUseCase>()) {
-      setState(() => _routesFailed = true);
-      return;
-    }
-    setState(() => _loadingRoutes = true);
-    sl<GetShopFixedRoutesUseCase>()(widget.vehicle!.shopId).then((routes) {
-      if (!mounted) return;
-      setState(() {
-        _routes = routes.where((r) => r.enabled).toList();
-        _loadingRoutes = false;
-      });
-      // Default to the route the owner set on the vehicle (09b §2),
-      // when the wizard has not chosen one yet for this trip.
-      if (widget.selectedFixedRoute == null) {
-        FixedRouteEntity? stored;
-        for (final r in _routes) {
-          if (r.routeId == widget.vehicle?.outCityFixedRouteId) stored = r;
-        }
-        if (stored != null) widget.onFixedRouteChanged?.call(stored);
-      }
-    }).catchError((_) {
-      if (!mounted) return;
-      setState(() { _routesFailed = true; _loadingRoutes = false; });
-    });
-  }
-
   int get _total => ManualBookingPackageSelector.totalFor(
         vehicle: widget.vehicle,
         package: widget.selectedPackage,
@@ -514,24 +443,23 @@ class _ManualBookingPackageSelectorState
         isOutOfCity: widget.isOutOfCity,
         pickup: widget.pickup,
         returnTime: widget.returnTime,
-        fixedRoute: widget.selectedFixedRoute,
         cityRate: widget.selectedCityRate,
+        shopDefaults: widget.shopDefaults,
         driverRatePerDayPkr: widget.driverRatePerDayPkr,
       );
 
-  /// The per-km estimate note: estimated km for this trip (days ×
-  /// km/day, one allowance when no dates are picked yet).
-  String? get _perKmEstimateNote {
-    final v = widget.vehicle;
-    if (!widget.isOutOfCity || v?.outCityMode != 'perKm') return null;
-    final rate = v?.outCityPerKmPkr ?? 0;
-    if (rate <= 0) return null;
-    final kmPerDay = v?.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay;
-    final days = widget.pickup != null && widget.returnTime != null
-        ? dayCountBetween(widget.pickup!, widget.returnTime!)
-        : 1;
-    return AppLocalizations.of(context)!
-        .farePerKmEstimate(days * kmPerDay);
+  /// The no-rate note: an out-of-city trip with no city rate in
+  /// force has no price. Shown in place of the old estimate line.
+  String? get _noRateNote {
+    if (!widget.isOutOfCity) return null;
+    final vehicle = widget.vehicle;
+    if (vehicle == null || vehicle.cityRates.isEmpty) {
+      return 'No out-of-city rates set for this car.';
+    }
+    if (widget.selectedCityRate == null) {
+      return 'Pick a city rate above — an out-of-city trip needs one.';
+    }
+    return null;
   }
 
   @override
@@ -547,11 +475,9 @@ class _ManualBookingPackageSelectorState
       return Text(l10n.manualBookingNoPackages,
           style: Theme.of(context).textTheme.bodySmall);
     }
-    final showRoutePicker =
-        widget.isOutOfCity && vehicle.outCityMode == 'fixedRoute';
     final showCityPicker =
-        widget.isOutOfCity && vehicle.cityRates.isNotEmpty;
-    final estimateNote = _perKmEstimateNote;
+        widget.isOutOfCity && _displayRates.isNotEmpty;
+    final noRateNote = _noRateNote;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -627,7 +553,7 @@ class _ManualBookingPackageSelectorState
               spacing: 8,
               runSpacing: 8,
               children: CityRateEntity.ratesForCity(
-                      vehicle.cityRates, _selectedCity)
+                      _displayRates, _selectedCity)
                   .map((r) {
                 final selected = _effectiveCityRate == r;
                 return ChoiceChip(
@@ -653,81 +579,6 @@ class _ManualBookingPackageSelectorState
               Text(_coveringNote!,
                   style: Theme.of(context).textTheme.bodySmall),
             ],
-          ],
-        ],
-        if (showRoutePicker) ...[
-          const SizedBox(height: 12),
-          Text(l10n.outCityFixedRouteLabel,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ),
-          const SizedBox(height: 6),
-          if (_loadingRoutes)
-            // DS-11: labelled inline spinner (text + spinner), not
-            // a bare spinner.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(width: 8),
-                Text(l10n.manualBookingLoadingRoutes),
-              ],
-            )
-          else if (_routesFailed)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.fixedRoutesLoadError,
-                    style: Theme.of(context).textTheme.bodyMedium),
-                TextButton.icon(
-                  onPressed: _retryRoutes,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l10n.commonRetry),
-                ),
-              ],
-            )
-          else if (_routes.isEmpty)
-            Text(l10n.outCityFixedRouteNone,
-                style: Theme.of(context).textTheme.bodyMedium)
-          else
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Theme.of(context).dividerColor),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<FixedRouteEntity>(
-                  dropdownColor: Theme.of(context).colorScheme.surface,
-                  isExpanded: true,
-                  value: _routes.contains(widget.selectedFixedRoute)
-                      ? widget.selectedFixedRoute
-                      : null,
-                  hint: Text(l10n.outCityFixedRouteChoose),
-                  items: _routes
-                      .map((r) => DropdownMenuItem(
-                          value: r, child: Text(r.displayName)))
-                      .toList(),
-                  onChanged: (r) {
-                    widget.onFixedRouteChanged?.call(r);
-                    widget.onCityRateChanged?.call(null);
-                  },
-                ),
-              ),
-            ),
-          if (widget.selectedFixedRoute != null) ...[
-            const SizedBox(height: 6),
-            Text(l10n.fareFixedRoute(widget.selectedFixedRoute!.displayName),
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ),
-            Text(
-                l10n.fixedRouteSummary(widget.selectedFixedRoute!.distanceKm,
-                    formatRs(widget.selectedFixedRoute!.fixedPricePkr)),
-                style: Theme.of(context).textTheme.labelSmall),
           ],
         ],
         const SizedBox(height: 10),
@@ -782,9 +633,9 @@ class _ManualBookingPackageSelectorState
                 ),
           ),
         ],
-        if (estimateNote != null) ...[
+        if (noRateNote != null) ...[
           const SizedBox(height: 4),
-          Text(estimateNote, style: Theme.of(context).textTheme.labelSmall),
+          Text(noRateNote, style: Theme.of(context).textTheme.labelSmall),
         ],
       ],
     );

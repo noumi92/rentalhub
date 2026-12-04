@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,17 +16,18 @@ import 'package:rentalhub/features/owner/presentation/services/return_settlement
 import 'package:rentalhub/features/owner/presentation/views/add_customer/kyc_draft.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/step2_photo.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_search_field.dart';
-import 'package:rentalhub/features/owner/presentation/widgets/fleet/pricing_out_city_modes.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/pricing_policy_fields.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/operations/requests_filter_bar.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/operations/settlement_summary_receipt_widget.dart';
 import 'package:rentalhub/l10n/app_localizations.dart';
 
-/// Team I — audit 2026-11-15 fixes: AC-12 (09b SegmentedButton),
-/// DS-10 (localized rate hints), DS-12 (search-field radius),
-/// DS-1 (theme-owned selected chips), PW-13 (per-km estimate wiring),
-/// step2 face-photo Wrap, PW-16 (first-class handover balance),
-/// PW-21 (persisted owed collection + receipt line).
+/// Team I — audit 2026-11-15 fixes: DS-10 (localized rate hints),
+/// DS-12 (search-field radius), DS-1 (theme-owned selected chips),
+/// PW-13 (per-km estimate wiring), step2 face-photo Wrap, PW-16
+/// (first-class handover balance), PW-21 (persisted owed collection
+/// + receipt line). AC-12 (09b SegmentedButton) and the DS-10
+/// per-km hint test were removed 2026-12-04 with the out-of-city
+/// mode tabs — the rate matrix no longer renders PricingOutCityModes.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -76,66 +76,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  PricingOutCityModes modesWidget({required String mode}) {
-    final outOfCity = TextEditingController(text: '9500');
-    final perKm = TextEditingController(text: '30');
-    final extraKm = TextEditingController(text: '100');
-    final outOfCityKm = TextEditingController(text: '300');
-    addTearDown(() {
-      outOfCity.dispose();
-      perKm.dispose();
-      extraKm.dispose();
-      outOfCityKm.dispose();
-    });
-    return PricingOutCityModes(
-      mode: mode,
-      onModeChanged: (_) {},
-      outOfCityController: outOfCity,
-      perKmController: perKm,
-      extraKmController: extraKm,
-      outOfCityKmController: outOfCityKm,
-      perKmEnabled: true,
-      onPerKmChanged: (_) {},
-      shopId: 'shop-1',
-      selectedRouteId: null,
-      onRouteChanged: (_) {},
-    );
-  }
-
-  group('AC-12 — 09b SegmentedButton at 360 px in Urdu', () {
-    testWidgets('all three mode labels render without clipping',
-        (tester) async {
-      await pumpUrdu360(tester, modesWidget(mode: 'perDay'));
-
-      // No RenderFlex overflow: the segmented row fits 360 px.
-      expect(tester.takeException(), isNull);
-      expect(find.text('فی دن'), findsOneWidget);
-      expect(find.text('فی کلومیٹر'), findsOneWidget);
-      expect(find.text('مقررہ راستہ'), findsOneWidget);
-      for (final label in ['فی دن', 'فی کلومیٹر', 'مقررہ راستہ']) {
-        // No ellipsis: the label text is fully laid out.
-        final paragraph =
-            tester.renderObject<RenderParagraph>(find.text(label));
-        expect(paragraph.didExceedMaxLines, isFalse);
-        // Fully inside the 360 px screen.
-        final rect = tester.getRect(find.text(label));
-        expect(rect.left, greaterThanOrEqualTo(0));
-        expect(rect.right, lessThanOrEqualTo(360));
-      }
-    });
-  });
-
   group('DS-10 — rate-editor hints are localized', () {
-    testWidgets('per-km hint renders in Urdu, no hardcoded Rs.',
-        (tester) async {
-      await pumpUrdu360(tester, modesWidget(mode: 'perKm'));
-      expect(tester.takeException(), isNull);
-      // Twice by design: the field hint AND the live km-cap line
-      // under it both render the localized per-km rate.
-      expect(find.text('30 روپے / کلومیٹر'), findsNWidgets(2));
-      expect(find.text('Rs. 30 / km'), findsNothing);
-    });
-
     testWidgets('policy-field hints render in Urdu', (tester) async {
       final deposit = TextEditingController();
       final advance = TextEditingController();
@@ -205,9 +146,6 @@ void main() {
         TripTypeSection(
           isOutOfCity: false,
           onChanged: (_) {},
-          fixedRoutes: const [],
-          selectedRoute: null,
-          onRouteSelected: (_) {},
         ),
       );
       expect(tester.takeException(), isNull);
@@ -221,26 +159,27 @@ void main() {
     });
   });
 
-  group('PW-13 — per-km estimate renders from the picker', () {
-    testWidgets('out-of-city per-km shows the live estimate',
-        (tester) async {
-      const vehicle = VehicleEntity(
+  group('PW-13 — city-rate flat price renders from the picker', () {
+    testWidgets('out-of-city city rate shows its flat price', (tester) async {
+      // 2026-12-04: the per-km estimate is gone — the picker shows
+      // the picked city rate's flat price, resolved live.
+      final vehicle = VehicleEntity(
         vehicleId: 'veh-pw13',
         shopId: 'shop-1',
         make: 'Toyota',
         model: 'Corolla GLi',
         year: 2022,
         plateNumber: 'LEA-22-7000',
-        rates: VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+        rates: const VehicleRatesEntity(daily24: 7000),
         withDriverSurchargePkr: 1500,
-        extraKmPkr: 25,
-        outOfCityKmPerDay: 300,
         packages: [
           VehiclePackageEntity(
               label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250),
         ],
-        outCityMode: 'perKm',
-        outCityPerKmPkr: 30,
+        cityRates: [
+          CityRateEntity(
+              city: 'Islamabad', durationHours: 24, pricePkr: 18000),
+        ],
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -259,14 +198,57 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // The estimate only renders out-of-city: switch the toggle.
+      // The flat price only renders out-of-city: switch the toggle.
       await tester.ensureVisible(find.text('Out-of-City'));
       await tester.tap(find.text('Out-of-City'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      // Default: 1 day × 300 km/day × Rs. 30/km = Rs. 9,000.
-      expect(find.text('≈ Rs. 9,000 for 1 days × 300 km/day'),
+      // Single city, 1-day trip: the 1-day option auto-matches.
+      expect(find.text('Flat rate to Islamabad (1 day): Rs. 18,000'),
           findsOneWidget);
+      expect(find.text('Total: Rs. 18,000'), findsOneWidget);
+    });
+
+    testWidgets('out-of-city with no city rates shows the no-rate note',
+        (tester) async {
+      const vehicle = VehicleEntity(
+        vehicleId: 'veh-pw13',
+        shopId: 'shop-1',
+        make: 'Toyota',
+        model: 'Corolla GLi',
+        year: 2022,
+        plateNumber: 'LEA-22-7000',
+        rates: VehicleRatesEntity(daily24: 7000),
+        withDriverSurchargePkr: 1500,
+        packages: [
+          VehiclePackageEntity(
+              label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: RentPackagePickerView(
+            carId: 'veh-pw13',
+            carName: 'Toyota Corolla GLi',
+            plateNumber: 'LEA-22-7000',
+            shopId: 'shop-1',
+            shopName: 'Test Shop',
+            dailySelfDriveRate: 7000,
+            dailyWithDriverRate: 8500,
+            vehicle: vehicle,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Out-of-City'));
+      await tester.tap(find.text('Out-of-City'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('No out-of-city rates set for this car.'),
+          findsOneWidget);
+      expect(find.text('Total: Rs. 0'), findsOneWidget);
     });
   });
 

@@ -6,7 +6,6 @@ import '../../../../core/utils/current_shop.dart';
 import '../../../customer/utils/save_walk_in_customer.dart';
 import '../../../finance/data/datasources/security_deposit_data_source.dart';
 import '../../../finance/data/services/booking_ledger_service.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/fleet/fleet_helpers.dart';
 import '../widgets/guarantor_picker.dart';
@@ -47,10 +46,9 @@ class WalkInBookingService {
     DateTime? pickupTime,
     DateTime? returnTime,
     String tripType = 'in_city',
-    FixedRouteEntity? fixedRoute,
     // 2026-12-03: a picked per-city flat rate's display line
-    // ("City — Rs. X"), stored as the booking's route summary
-    // when no fixed route was chosen, so the destination survives.
+    // ("City — Rs. X"), stored as the booking's destination summary
+    // so the destination survives.
     String? cityRateSummary,
     int advanceReceived = 0,
     // Walk-in rework (O21–O24): a REGISTERED customer's real id.
@@ -117,10 +115,7 @@ class WalkInBookingService {
       advanceRequired: advanceRequired,
       tripType: tripType,
       kmLimit: kmLimit,
-      fixedRouteId: fixedRoute?.routeId,
-      fixedRouteSummary: cityRateSummary ?? fixedRoute?.displayName,
-      outCityMode: vehicle.outCityMode,
-      outCityPerKmPkr: vehicle.outCityPerKmPkr,
+      destinationSummary: cityRateSummary,
       depositAmountPkr: depositAmountPkr,
       discountAmountPkr: discountAmountPkr,
       advancePaymentMethod: paymentMethod,

@@ -80,7 +80,7 @@ const _vehicle = VehicleEntity(
   model: 'Corolla Grande',
   year: 2022,
   plateNumber: 'LEA-23-4567',
-  rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+  rates: VehicleRatesEntity(daily24: 8500),
 );
 
 // The plate field is a plain TextField, but TextFormField (model,
@@ -193,7 +193,7 @@ void main() {
         year: 2021,
         plateNumber: 'ICT-9912',
         status: 'rented',
-        rates: VehicleRatesEntity(daily24: 9000, outOfCityDaily: 11500),
+        rates: VehicleRatesEntity(daily24: 9000),
       );
       await pumpEdit(tester, vehicle: rented);
       final status = tester.widget<DropdownButton<String>>(find.byKey(const Key('edit-vehicle-status')));

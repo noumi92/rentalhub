@@ -9,7 +9,6 @@ import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/utils/package_pricing.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../services/walk_in_booking_service.dart';
 import '../widgets/guarantor_picker.dart';
@@ -40,7 +39,6 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required this.isOutOfCity,
     required this.pickupTime,
     required this.returnTime,
-    this.fixedRoute,
     this.cityRate,
     required this.rentAmount,
     required this.driverAmount,
@@ -67,7 +65,6 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
   final bool isOutOfCity;
   final DateTime pickupTime;
   final DateTime returnTime;
-  final FixedRouteEntity? fixedRoute;
   final CityRateEntity? cityRate; // 2026-12-03: per-city flat rate for this trip.
 
   /// Step 3 money, computed by the wizard.
@@ -102,7 +99,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required bool isOutOfCity,
     required DateTime pickupTime,
     required DateTime returnTime,
-    FixedRouteEntity? fixedRoute, CityRateEntity? cityRate,
+    CityRateEntity? cityRate,
     required int rentAmount,
     required int driverAmount,
     double? discountAmountPkr,
@@ -116,7 +113,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     context.push(RouteNames.ownerManualBookingConfirm, extra: <String, dynamic>{
       'customerId': customerId, 'customerName': customerName, 'customerPhone': customerPhone, 'customerCnic': customerCnic, 'guarantor': guarantor,
       'vehicle': vehicle, 'package': package, 'isWithDriver': isWithDriver, 'isOutOfCity': isOutOfCity,
-      'pickupTime': pickupTime, 'returnTime': returnTime, 'fixedRoute': fixedRoute, 'cityRate': cityRate,
+      'pickupTime': pickupTime, 'returnTime': returnTime, 'cityRate': cityRate,
       'rentAmount': rentAmount, 'driverAmount': driverAmount, 'discountAmountPkr': discountAmountPkr,
       'advanceReceived': advanceReceived, 'advancePercent': advancePercent, 'paymentMethod': paymentMethod,
       'depositAmountPkr': depositAmountPkr, 'depositMethod': depositMethod, 'addRemainingToDues': addRemainingToDues,
@@ -158,7 +155,7 @@ class _OwnerManualBookingConfirmViewState
         name: widget.customerName, phone: widget.customerPhone, cnic: widget.customerCnic, guarantor: widget.guarantor,
         vehicle: widget.vehicle, package: widget.package, isWithDriver: widget.isWithDriver, rentAmount: _total,
         advanceRequired: _advanceRequired, pickupTime: widget.pickupTime, returnTime: widget.returnTime,
-        tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', fixedRoute: widget.fixedRoute, cityRateSummary: widget.cityRate?.summary(formatRs(widget.cityRate!.pricePkr)), advanceReceived: widget.advanceReceived,
+        tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', cityRateSummary: widget.cityRate?.summary(formatRs(widget.cityRate!.pricePkr)), advanceReceived: widget.advanceReceived,
         customerId: widget.customerId, depositAmountPkr: widget.depositAmountPkr, discountAmountPkr: widget.discountAmountPkr,
         paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod,
       );
@@ -200,8 +197,8 @@ class _OwnerManualBookingConfirmViewState
                             _row(context, l10n.requestsCustomerFallback, widget.customerName),
                             _row(context, l10n.summaryVehicle, '${widget.vehicle.make} ${widget.vehicle.model}'),
                             _row(context, l10n.packageLabel, widget.isOutOfCity ? '${widget.package.label} • ${l10n.outOfCityHyphen}' : '${widget.package.label} • ${l10n.inCityHyphen}'),
-                            if (widget.isOutOfCity && (widget.cityRate != null || widget.fixedRoute != null))
-                              _row(context, l10n.outCityFixedRouteLabel, widget.cityRate != null ? '${widget.cityRate!.city} — ${l10n.amountRs(formatRs(widget.cityRate!.pricePkr))}' : widget.fixedRoute!.displayName),
+                            if (widget.isOutOfCity && widget.cityRate != null)
+                              _row(context, l10n.outCityFixedRouteLabel, '${widget.cityRate!.city} — ${l10n.amountRs(formatRs(widget.cityRate!.pricePkr))}'),
                             _row(context, l10n.bookingFarePickup, dateFormat.format(widget.pickupTime)),
                             _row(context, l10n.bookingFareReturn, dateFormat.format(widget.returnTime)),
                             const Divider(height: 20),

@@ -51,7 +51,6 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 9000,
-      outOfCityDaily: 11500,
     ),
     weeklyRate: 52000,
     securityDepositPkr: 20000,
@@ -124,7 +123,9 @@ void main() {
   });
 
   group('manual totals: trip type + dates', () {
-    test('out-of-city scales the package by the out-city ratio', () {
+    test('out-of-city without a city rate has no price', () {
+      // 2026-12-04: the out-of-city day-rate ratio is gone — with
+      // no picked city rate the walk-in total is 0.
       final pkg24 =
           testVehicle.packages.firstWhere((p) => p.label == '24h');
       expect(
@@ -136,14 +137,46 @@ void main() {
           pickup: DateTime(2026, 10, 26, 10),
           returnTime: DateTime(2026, 10, 27, 10),
         ),
-        11500,
+        0,
       );
+      // The unit keeps the package price (there is no single
+      // out-of-city unit without a picked rate).
       expect(
         ManualBookingPackageSelector.unitFor(
           vehicle: testVehicle,
           package: pkg24,
           isWithDriver: false,
           isOutOfCity: true,
+        ),
+        9000,
+      );
+    });
+
+    test('out-of-city with a picked city rate is the flat price', () {
+      final rate = CityRateEntity(
+          city: 'Islamabad', durationHours: 24, pricePkr: 11500);
+      final vehicle = testVehicle.copyWith(cityRates: [rate]);
+      final pkg24 =
+          vehicle.packages.firstWhere((p) => p.label == '24h');
+      expect(
+        ManualBookingPackageSelector.totalFor(
+          vehicle: vehicle,
+          package: pkg24,
+          isWithDriver: false,
+          isOutOfCity: true,
+          pickup: DateTime(2026, 10, 26, 10),
+          returnTime: DateTime(2026, 10, 27, 10),
+          cityRate: rate,
+        ),
+        11500,
+      );
+      expect(
+        ManualBookingPackageSelector.unitFor(
+          vehicle: vehicle,
+          package: pkg24,
+          isWithDriver: false,
+          isOutOfCity: true,
+          cityRate: rate,
         ),
         11500,
       );

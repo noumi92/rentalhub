@@ -70,15 +70,12 @@ const _vehicle = VehicleEntity(
     hourly3: 3500,
     hourly6: 6000,
     daily24: 9000,
-    outOfCityDaily: 11500,
   ),
   weeklyRate: 52000,
   monthlyRate: 216000,
   securityDepositPkr: 20000,
   advanceRequiredPkr: 3000,
   extraHourPkr: 600,
-  extraKmPkr: 100,
-  outOfCityKmPerDay: 350,
   withDriverSurchargePkr: 1500,
   fuelPolicy: 'Same to Same',
   packages: [
@@ -151,7 +148,7 @@ void main() {
     });
   });
 
-  group('Custom rates + Per KM toggle', () {
+  group('Custom rates', () {
     test('custom rates and the toggle round-trip through the model', () {
       final model = VehicleModel.fromEntity(_vehicle);
       final restored = VehicleModel.fromMap(model.toMap(), 'veh-d-1');
@@ -159,10 +156,9 @@ void main() {
       expect(restored.customRates.length, 1);
       expect(restored.customRates.first.name, 'Airport transfer');
       expect(restored.customRates.first.period, 'daily');
-      expect(restored.perKmPricingEnabled, isTrue);
     });
 
-    test('a vehicle without custom rates defaults to empty + per-KM on', () {
+    test('a vehicle without custom rates defaults to empty', () {
       const plain = VehicleModel(
         vehicleId: 'veh-plain',
         shopId: 'shop-1',
@@ -174,12 +170,11 @@ void main() {
       );
       final restored = VehicleModel.fromMap(plain.toMap(), 'veh-plain');
       expect(restored.customRates, isEmpty);
-      expect(restored.perKmPricingEnabled, isTrue);
     });
   });
 
   group('Rate matrix', () {
-    testWidgets('09b editor: seven chips, Per KM toggle, no custom-rates UI', (tester) async {
+    testWidgets('09b editor: seven chips, city-rates list, no custom-rates UI', (tester) async {
       bool saved = false;
       await tester.pumpWidget(_wrap(OwnerRateMatrixView(
         vehicle: _vehicle,
@@ -190,9 +185,12 @@ void main() {
       expect(find.text('Package rates'), findsOneWidget);
       expect(find.byType(ChoiceChip), findsNWidgets(7));
       expect(find.text('Monthly Package (30 Days)'), findsOneWidget);
-      expect(find.text('Per KM Pricing?'), findsOneWidget);
-      expect(find.text('Applies to all packages'), findsOneWidget);
-      expect(find.text('Out-of-City Daily (24h)'), findsOneWidget);
+      // 2026-12-04: the Per KM toggle and the out-of-city day rate
+      // are gone — out-of-city is only the per-city rates list.
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Per KM Pricing?'), findsNothing);
+      expect(find.text('Applies to all packages'), findsNothing);
+      expect(find.text('Out-of-City Daily (24h)'), findsNothing);
       // 09b has no custom-rates editor and no estimate link — the
       // stored custom rates pass through the save untouched (covered
       // by update_vehicle_usecase_test.dart).
@@ -227,18 +225,33 @@ void main() {
   });
 
   group('Price estimate', () {
-    testWidgets('shows the In-City / Out-City / Weekly / Monthly breakdown', (tester) async {
+    testWidgets('shows the In-City / Weekly / Monthly breakdown, no day-rate row',
+        (tester) async {
       await tester.pumpWidget(_wrap(OwnerPriceEstimateView(vehicle: _vehicle)));
       await tester.pumpAndSettle();
 
       expect(find.text('Estimated Rates'), findsWidgets);
       expect(find.text('In-City / Day'), findsOneWidget);
-      expect(find.text('Out-City / Day'), findsOneWidget);
+      // 2026-12-04: the Out-City / Day row is gone with the day
+      // rate — out-of-city prices are per-city flat rates, listed
+      // below (this car has none set, so no such row appears).
+      expect(find.text('Out-City / Day'), findsNothing);
       expect(find.text('Weekly'), findsOneWidget);
       expect(find.text('Monthly'), findsOneWidget);
       expect(find.text('Rs. 9,000'), findsWidgets);
       expect(find.text('Rs. 216,000'), findsOneWidget);
       expect(find.text('Go to My Cars'), findsOneWidget);
+    });
+
+    testWidgets('lists the car’s per-city out-of-city rates', (tester) async {
+      final vehicle = _vehicle.copyWith(cityRates: [
+        CityRateEntity(city: 'Islamabad', durationHours: 24, pricePkr: 18000),
+      ]);
+      await tester.pumpWidget(_wrap(OwnerPriceEstimateView(vehicle: vehicle)));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Islamabad — 1 day (out of city)'), findsOneWidget);
+      expect(find.text('Rs. 18,000'), findsOneWidget);
     });
   });
 

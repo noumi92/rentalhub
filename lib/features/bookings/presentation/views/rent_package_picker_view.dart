@@ -5,7 +5,6 @@ import '../../../bookings/data/datasources/booking_settings_data_source.dart';
 import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../bookings/utils/picker_availability.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/booking_draft.dart';
 import '../widgets/driver_mode_toggle.dart';
@@ -57,7 +56,8 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   TimeOfDay _pickupTime = TimeOfDay.fromDateTime(DateTime.now().add(const Duration(hours: 2)));
   int _durationDays = 1;
   bool _isOutOfCity = false;
-  FixedRouteEntity? _selectedRoute; CityRateEntity? _selectedCityRate;
+  CityRateEntity? _selectedCityRate;
+  List<CityRateEntity> _shopDefaults = [];
   PickerAvailabilityFeed? _availability;
   int? _driverRatePerDayPkr;
   int? get _driverRate => widget.driverRatePerDayPkr ?? _driverRatePerDayPkr ?? (widget.dailyWithDriverRate > widget.dailySelfDriveRate ? widget.dailyWithDriverRate - widget.dailySelfDriveRate : null);
@@ -66,13 +66,13 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   void initState() {
     super.initState();
     _isWithDriver = widget.initialWithDriver;
-    if (widget.driverRatePerDayPkr == null) BookingSettingsDataSource().getSettings(widget.shopId).then((s) { if (mounted) setState(() => _driverRatePerDayPkr = s.driverRatePerDayPkr); });
+    // Shop settings (driver rate + default out-of-city packages) load lazily; pricing resolves the defaults at booking time, so a price edit flows live.
+    BookingSettingsDataSource().getSettings(widget.shopId).then((s) { if (mounted) setState(() { _shopDefaults = s.defaultCityRates; _driverRatePerDayPkr ??= s.driverRatePerDayPkr; }); });
     final vehicle = widget.vehicle;
     if (vehicle != null) {
       _selectedPackage = PackageTierList.defaultSelection(vehicle);
       _availability = PickerAvailabilityFeed(
         vehicleId: vehicle.vehicleId,
-        shopId: widget.shopId,
         onChanged: () { if (mounted) setState(() {}); },
       )..load();
     }
@@ -84,20 +84,22 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
     super.dispose();
   }
 
+  Set<String> get _selectedShopDefaultIds => widget.vehicle?.selectedShopDefaultIds.toSet() ?? const {};
   List<PackageTierOption> get _tiers => PackageTierList.optionsFor(
         vehicle: widget.vehicle, isWithDriver: _isWithDriver,
         dailySelfDriveRate: widget.dailySelfDriveRate, dailyWithDriverRate: widget.dailyWithDriverRate,
         hourlyRate: widget.hourlyRate, isOutOfCity: _isOutOfCity,
-        fixedRoute: _selectedRoute, selectedCityRate: _selectedCityRate);
+        selectedCityRate: _selectedCityRate, shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds);
 
   PackageTierOption get _selectedTier => _tiers.firstWhere((t) => t.label == _selectedPackage, orElse: () => _tiers.first);
 
+  /// No city rate, no out-of-city price (2026-12-04): the picked
+  /// rate's flat price wins, plus the driver per-day add-on. With
+  /// no rate the total is 0 and [_continue] blocks the booking.
   int get _calculatedRate {
-    // A flat out-of-city price wins (city rate, else the vehicle's
-    // rate for the route's destination, else the route's own price).
-    // The trip length resolves it: a duration rate only prices a trip it matches or covers.
-    final flat = OutCityPricing.flatPriceFor(vehicle: widget.vehicle, destinationCity: _selectedCityRate?.city ?? _selectedRoute?.destinationCity, fixedRoute: _selectedRoute, selectedCityRate: _selectedCityRate, tripHours: _tripHours);
+    final flat = OutCityPricing.flatPriceFor(vehicle: widget.vehicle, destinationCity: _selectedCityRate?.city, selectedCityRate: _selectedCityRate, shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds, tripHours: _tripHours);
     if (flat != null) return flat + (_isWithDriver ? (_driverRate ?? 0) * _durationDays : 0);
+    if (_isOutOfCity) return 0;
     return PackagePricing.rateFor(vehicle: widget.vehicle, tier: _selectedTier, durationDays: _durationDays, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate);
   }
 
@@ -126,23 +128,19 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   }
 
   /// A city-rate option is the product: picking it sets the trip
-  /// to its duration (return = pickup + duration). The picker only
-  /// does 1/3/6/12-hour tiers and whole days, so an in-between
-  /// duration rounds UP to the next representable trip (5h → the
-  /// 6-hour tier, 30h → 2 days) and the match then re-runs for the
-  /// new trip length. The tier + duration stepper update with the
-  /// pick, so the consequence is visible. A legacy rate has no
-  /// duration and leaves the dates alone.
+  /// to its duration (return = pickup + duration). In-between
+  /// durations round UP to the next representable trip (5h → 6h
+  /// tier, 30h → 2 days) and the match re-runs for the new length.
+  /// A legacy rate has no duration and leaves the dates alone.
   void _onCityRatePicked(CityRateEntity? rate) {
     if (rate == null) {
-      setState(() { _selectedCityRate = null; _selectedRoute = null; });
+      setState(() { _selectedCityRate = null; });
       return;
     }
     final trip = rate.durationHours == null ? null : OutCityPricing.tripForDuration(rate.durationHours!);
     final labels = widget.vehicle?.enabledPackages.map((p) => p.label).toSet() ?? {};
     setState(() {
       _selectedCityRate = rate;
-      _selectedRoute = null;
       if (trip != null) {
         _durationDays = trip.days;
         if (labels.contains(trip.tier)) _selectedPackage = trip.tier;
@@ -160,6 +158,14 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
       AppFeedback.showError(context, l10n.manualBookingCarBusy);
       return;
     }
+    // No city rate, no out-of-city trip (2026-12-04): only cities
+    // the owner priced are bookable out-of-city.
+    if (_isOutOfCity && _selectedCityRate == null) {
+      AppFeedback.showError(context,
+          'Pick a city rate above — an out-of-city trip needs one.');
+      return;
+    }
+    final cityRate = _selectedCityRate;
     widget.onProceedToReview?.call(buildBookingDraft(
       carId: widget.carId, carName: widget.carName, plateNumber: widget.plateNumber,
       shopId: widget.shopId, shopName: widget.shopName, shopPhone: widget.shopPhone,
@@ -167,10 +173,8 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
       securityDepositPkr: widget.vehicle?.securityDepositPkr,
       driverNightStayPkr: widget.vehicle?.driverNightStayPkr,
       tripType: _isOutOfCity ? 'out_of_city' : 'in_city',
-      fixedRouteId: _selectedRoute?.routeId,
-      fixedRouteSummary: _selectedCityRate != null ? _selectedCityRate!.summary(formatRs(_selectedCityRate!.pricePkr)) : _selectedRoute?.displayName,
-      destinationCity: _selectedCityRate?.city ?? _selectedRoute?.destinationCity,
-      outCityMode: widget.vehicle?.outCityMode, outCityPerKmPkr: widget.vehicle?.outCityPerKmPkr,
+      destinationSummary: cityRate?.summary(formatRs(cityRate.pricePkr)),
+      destinationCity: _selectedCityRate?.city,
       pickupDate: _pickupDate, pickupTime: _pickupTime, durationDays: _durationDays,
       totalAmount: _calculatedRate, advanceRequired: _advanceRequired, shopIsVerified: widget.shopIsVerified,
     ));
@@ -204,22 +208,19 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
                     ),
                     if (vehicle != null)
                       PickerOutCitySection(
-                        vehicle: vehicle, isOutOfCity: _isOutOfCity,
-                        onChanged: (v) => setState(() { _isOutOfCity = v; _selectedRoute = null; _selectedCityRate = null; }),
-                        routes: _availability?.routes ?? const [], selectedRoute: _selectedRoute,
-                        onRouteSelected: (r) => setState(() { _selectedRoute = r; _selectedCityRate = null; }),
-                        cityRates: vehicle.cityRates, selectedCityRate: _selectedCityRate,
-                        onCityRateSelected: (c) => setState(() { _selectedCityRate = c; _selectedRoute = null; }),
+                        isOutOfCity: _isOutOfCity,
+                        onChanged: (v) => setState(() { _isOutOfCity = v; _selectedCityRate = null; }),
+                        cityRates: vehicle.cityRates, shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds, selectedCityRate: _selectedCityRate,
+                        onCityRateSelected: (c) => setState(() { _selectedCityRate = c; }),
                         onCityRatePicked: _onCityRatePicked,
                         pickup: _pickupDateTime, returnTime: _returnDateTime,
-                        kmPerDay: _selectedTier.perKmKmPerDay ?? vehicle.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay,
                       ),
                     const SizedBox(height: 16),
                     Text(l10n.packageTiersTitle, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 10),
                     PackageTierList(
                       options: tiers, selectedLabel: _selectedPackage,
-                      onSelect: (label) => setState(() { _selectedPackage = label; _selectedRoute = null; _selectedCityRate = null; }),
+                      onSelect: (label) => setState(() { _selectedPackage = label; _selectedCityRate = null; }),
                       surchargeFor: (o) => PackagePricing.driverSurchargeFor(vehicle: widget.vehicle, tier: o, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate),
                     ),
                     const SizedBox(height: 16),

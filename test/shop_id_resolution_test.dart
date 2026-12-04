@@ -42,7 +42,6 @@ Map<String, dynamic> _vehicleDoc({
     'isWithDriverAvailable': true,
     'rates': {'daily_24': daily24},
     'status': 'available',
-    'perKmPricingEnabled': true,
   };
 }
 

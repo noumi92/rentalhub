@@ -7,8 +7,8 @@ import '../../../../l10n/app_localizations.dart';
 /// Audit §5 item 1 (O16 p.7): the pickup + return date/time pickers
 /// and the In-City / Out-City toggle the manual booking flow was
 /// missing. The toggle mirrors the customer-side trip type
-/// (`TripTypeSection`): out-of-city scales the package price by the
-/// vehicle's out-of-city ratio and notes the tracker clearance.
+/// (`TripTypeSection`): out-of-city prices from the picked city
+/// rate and notes the tracker clearance.
 class ManualBookingScheduleSection extends StatelessWidget {
   const ManualBookingScheduleSection({
     super.key,

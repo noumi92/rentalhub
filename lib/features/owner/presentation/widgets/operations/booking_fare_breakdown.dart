@@ -149,13 +149,14 @@ class BookingFareBreakdown extends StatelessWidget {
                 dateFormat.format(booking.pickupTime)),
             _row(context, l10n.bookingFareReturn,
                 dateFormat.format(booking.returnTime)),
-            // Gap (b): the stored fixed route, shown when the trip
-            // was priced by fixed route — absent on older bookings
-            // and on non-route trips, so no row renders then.
-            if (booking.fixedRouteSummary != null &&
-                booking.fixedRouteSummary!.isNotEmpty)
+            // The stored out-of-city destination summary, shown
+            // when the trip was priced by a city rate — absent on
+            // older bookings and on non-city-rate trips, so no row
+            // renders then.
+            if (booking.destinationSummary != null &&
+                booking.destinationSummary!.isNotEmpty)
               _row(context, l10n.outCityFixedRouteLabel,
-                  booking.fixedRouteSummary!),
+                  booking.destinationSummary!),
             if (const {'1h', '3h', '6h', '12h'}
                 .contains(booking.packageType.toLowerCase()))
               _row(

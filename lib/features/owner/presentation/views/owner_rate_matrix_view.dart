@@ -8,15 +8,15 @@ import '../../../fleet/domain/usecases/update_vehicle_pricing_usecase.dart';
 import '../widgets/city_rates_editor.dart';
 import '../widgets/fleet/pricing_chrome.dart';
 import '../widgets/fleet/pricing_drive_mode_card.dart';
-import '../widgets/fleet/pricing_out_city_modes.dart';
 import '../widgets/fleet/rate_matrix_field_widget.dart';
 
 /// 09b "Package Rates" (deck p.4): the SIMPLE per-package price editor.
 /// One package at a time — seven package chips, the selected package's
-/// price row, then the shared out-of-city values (labelled as applying
-/// to all packages: the model stores ONE out-of-city daily rate, ONE
-/// extra-km charge and ONE km allowance per vehicle, never per-package
-/// prices). No per-package enable toggles, no custom-rates editor, no
+/// price row, then the out-of-city rates by city (one flat rate per
+/// city + trip length) plus the shop-default packages this car
+/// offers (checkboxes below the car's own rates). The old per-day /
+/// per-km / fixed-route fallback models are deleted (2026-12-04).
+/// No per-package enable toggles, no custom-rates editor, no
 /// "View estimate" link — those lived in the old complex matrix.
 /// Everything saves in one write via [UpdateVehiclePricingUseCase];
 /// the legacy `rates` fields are kept in sync so existing readers
@@ -39,9 +39,10 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
   late List<VehiclePackageEntity> _packages;
   final Map<String, TextEditingController> _priceControllers = {};
   String _selectedLabel = '24h';
-  late TextEditingController _outOfCityController, _perKmController, _extraHourController, _extraKmController, _outOfCityKmController;
-  late bool _isSelfDrive, _isWithDriver, _perKmEnabled;
-  late String _outCityMode; late String? _selectedRouteId; final Map<String, GlobalKey> _chipKeys = {}; late List<CityRateEntity> _cityRates;
+  late TextEditingController _extraHourController;
+  late bool _isSelfDrive, _isWithDriver;
+  final Map<String, GlobalKey> _chipKeys = {}; late List<CityRateEntity> _cityRates;
+  late Set<String> _selectedShopDefaultIds;
   bool _isSaving = false;
   late String _initialSnapshot;
   bool _discardConfirmed = false;
@@ -57,15 +58,11 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     final v = widget.vehicle;
     _packages = List.of(v.effectivePackages);
     for (final p in _packages) { _priceControllers[p.label] = TextEditingController(text: p.pricePkr.toString()); _chipKeys[p.label] = GlobalKey(); }
-    _outOfCityController = TextEditingController(text: (v.rates.outOfCityDaily ?? (v.rates.daily24 * 1.3).round()).toString());
-    _perKmController = TextEditingController(text: (v.outCityPerKmPkr ?? 30).toString());
-    _outCityMode = v.outCityMode ?? 'perDay'; _selectedRouteId = v.outCityFixedRouteId; _cityRates = List.of(v.cityRates);
+    _cityRates = List.of(v.cityRates);
+    _selectedShopDefaultIds = v.selectedShopDefaultIds.toSet();
     _extraHourController = TextEditingController(text: (v.extraHourPkr ?? 600).toString());
-    _extraKmController = TextEditingController(text: (v.extraKmPkr ?? 100).toString());
-    _outOfCityKmController = TextEditingController(text: (v.outOfCityKmPerDay ?? kDefaultOutCityKmPerDay).toString());
     _isSelfDrive = v.isSelfDriveAvailable;
     _isWithDriver = v.isWithDriverAvailable;
-    _perKmEnabled = v.perKmPricingEnabled;
     _initialSnapshot = _snapshot();
   }
 
@@ -74,17 +71,14 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     for (final c in _priceControllers.values) {
       c.dispose();
     }
-    _outOfCityController.dispose(); _perKmController.dispose();
     _extraHourController.dispose();
-    _extraKmController.dispose();
-    _outOfCityKmController.dispose();
     super.dispose();
   }
 
   /// One string capturing every editable value, for the dirty check.
   /// The selected chip is UI state, not data — switching packages
   /// never marks the form dirty.
-  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _outOfCityController.text, _extraHourController.text, _extraKmController.text, _outOfCityKmController.text, '$_isSelfDrive', '$_isWithDriver', '$_perKmEnabled', _outCityMode, _perKmController.text, '$_selectedRouteId', _cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')].join('|');
+  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _extraHourController.text, '$_isSelfDrive', '$_isWithDriver', _cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(','), _selectedShopDefaultIds.join(',')].join('|');
 
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
@@ -135,10 +129,9 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     for (final p in _packages) {
       if (bad(_packageTitle(l10n, p.label), _priceControllers[p.label]?.text, allowZero: true)) return false; // OW-m3: Rs. 0 is a real (free) package price, not an error.
     }
-    // 09b §2 modes: only the active mode's fields are validated — in Per-km mode the daily rate, km allowance and extra-km charge do not apply (the base price IS per km); in Fixed-route mode the flat route price replaces them, so a route must be selected. Audit §5 (P4-O07): no extra-km charge to validate when Per KM pricing is off — the field is disabled and keeps its last value.
-    if (_outCityMode == 'perKm') { if (bad(l10n.outCityPerKmRate, _perKmController.text)) return false; }
-    else if (_outCityMode == 'fixedRoute') { if (_selectedRouteId == null) { AppFeedback.showError(context, l10n.rateMatrixInvalidField(l10n.outCityFixedRouteLabel)); return false; } }
-    else { if (bad(l10n.pricingOutOfCityDaily, _outOfCityController.text)) return false; if (_perKmEnabled && bad(l10n.pricingExtraKmCharge, _extraKmController.text)) return false; if (bad(l10n.pricingOutOfCityKmAllowance, _outOfCityKmController.text)) return false; }
+    // 2026-12-04: the out-of-city mode tabs are gone — the stored
+    // fallback values pass through the save untouched, so there is
+    // nothing out-of-city left to validate here.
     if (bad(l10n.pricingExtraHourCharge, _extraHourController.text)) return false;
     return true;
   }
@@ -153,24 +146,19 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
       final r = widget.vehicle.rates;
       final updated = widget.vehicle.copyWith(
         packages: updatedPackages,
-        rates: VehicleRatesEntity(hourly1: _priceOf('1h') ?? r.hourly1, hourly3: _priceOf('3h') ?? r.hourly3, hourly6: _priceOf('6h') ?? r.hourly6, hourly12: _priceOf('12h') ?? r.hourly12, daily24: _priceOf('24h') ?? r.daily24, outOfCityDaily: int.parse(_outOfCityController.text.trim())),
+        rates: VehicleRatesEntity(hourly1: _priceOf('1h') ?? r.hourly1, hourly3: _priceOf('3h') ?? r.hourly3, hourly6: _priceOf('6h') ?? r.hourly6, hourly12: _priceOf('12h') ?? r.hourly12, daily24: _priceOf('24h') ?? r.daily24),
         weeklyRate: _priceOf('Weekly') ?? widget.vehicle.weeklyRate,
         monthlyRate: _priceOf('Monthly') ?? widget.vehicle.monthlyRate,
         isSelfDriveAvailable: _isSelfDrive, isWithDriverAvailable: _isWithDriver,
         extraHourPkr: int.parse(_extraHourController.text.trim()),
-        extraKmPkr: int.parse(_extraKmController.text.trim()),
-        outOfCityKmPerDay: int.parse(_outOfCityKmController.text.trim()),
-        perKmPricingEnabled: _perKmEnabled,
-        // 09b §2 modes: the mode's own value is saved; the other
-        // modes' values pass through untouched (copyWith cannot clear
-        // a field, and the fare path only reads the active mode's).
-        outCityMode: _outCityMode, outCityPerKmPkr: _outCityMode == 'perKm' ? int.parse(_perKmController.text.trim()) : widget.vehicle.outCityPerKmPkr, outCityFixedRouteId: _outCityMode == 'fixedRoute' ? _selectedRouteId : widget.vehicle.outCityFixedRouteId,
         // Deposit / advance / fuel policy / custom rates are edited
         // elsewhere (010b / legacy data) — pass them through untouched.
         customRates: widget.vehicle.customRates,
         // 2026-12-03: per-city rates are edited here too (same
         // editor as Add Vehicle / out-of-city rules).
         cityRates: _cityRates,
+        // 2026-12-04: which shop defaults this car offers.
+        selectedShopDefaultIds: _selectedShopDefaultIds.toList(),
       );
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
@@ -228,13 +216,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
                       const SizedBox(height: 10),
                       RateMatrixFieldWidget(controller: _extraHourController, label: l10n.pricingExtraHourCharge, hint: l10n.pricingHintPerHour(l10n.amountRs(formatRs(600))), kmCap: l10n.pricingExtraHourCap),
                       const SizedBox(height: 18),
-                      Text(l10n.rateMatrixOutCityTitle, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(l10n.outCityRulesAppliesAll, style: Theme.of(context).textTheme.labelSmall),
-                      const SizedBox(height: 8),
-                      PricingOutCityModes(mode: _outCityMode, onModeChanged: (m) => setState(() => _outCityMode = m), outOfCityController: _outOfCityController, perKmController: _perKmController, extraKmController: _extraKmController, outOfCityKmController: _outOfCityKmController, perKmEnabled: _perKmEnabled, onPerKmChanged: (val) => setState(() => _perKmEnabled = val), shopId: v.shopId, selectedRouteId: _selectedRouteId, onRouteChanged: (id) => setState(() => _selectedRouteId = id)),
-                      const SizedBox(height: 18),
-                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v)),
+                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v), shopId: v.shopId, selectedShopDefaultIds: _selectedShopDefaultIds, onSelectionChanged: (s) => setState(() => _selectedShopDefaultIds = s)),
                     ],
                   ),
                 ),

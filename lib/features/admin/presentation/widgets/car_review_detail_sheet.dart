@@ -126,10 +126,6 @@ class _CarReviewDetailSheetState extends State<CarReviewDetailSheet> {
             const SizedBox(height: 16),
             _row(l10n.admin2_carReviewDaily,
                 l10n.addVehicleReviewDailyRate(formatRs(v.rates.daily24))),
-            _row(l10n.admin2_carReviewOutCityDaily,
-                v.rates.outOfCityDaily == null
-                    ? l10n.admin2_carReviewNotSet
-                    : l10n.amountRs(formatRs(v.rates.outOfCityDaily!))),
             _row(l10n.admin2_carReviewHourly,
                 '${v.rates.hourly1 == null ? '—' : l10n.amountRs(formatRs(v.rates.hourly1!))} / ${v.rates.hourly3 == null ? '—' : l10n.amountRs(formatRs(v.rates.hourly3!))} / ${v.rates.hourly6 == null ? '—' : l10n.amountRs(formatRs(v.rates.hourly6!))}'),
             _row(l10n.admin2_carReviewWeekly,

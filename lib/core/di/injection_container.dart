@@ -51,18 +51,12 @@ import '../../features/discovery/data/repositories/discovery_repository_impl.dar
 import '../../features/discovery/domain/repositories/discovery_repository.dart';
 import '../../features/discovery/domain/usecases/get_nearby_shops_usecase.dart';
 import '../../features/discovery/presentation/cubit/discovery_cubit.dart';
-import '../../features/fleet/data/datasources/fixed_route_remote_data_source.dart';
 import '../../features/fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../features/fleet/data/datasources/maintenance_data_source.dart';
-import '../../features/fleet/data/repositories/fixed_route_repository_impl.dart';
 import '../../features/fleet/data/repositories/fleet_repository_impl.dart';
-import '../../features/fleet/domain/repositories/fixed_route_repository.dart';
 import '../../features/fleet/domain/repositories/fleet_repository.dart';
 import '../../features/fleet/domain/usecases/add_vehicle_usecase.dart';
-import '../../features/fleet/domain/usecases/delete_fixed_route_usecase.dart';
-import '../../features/fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
 import '../../features/fleet/domain/usecases/get_shop_vehicles_usecase.dart';
-import '../../features/fleet/domain/usecases/save_fixed_route_usecase.dart';
 import '../../features/fleet/domain/usecases/update_vehicle_usecase.dart';
 import '../../features/fleet/domain/usecases/update_vehicle_pricing_usecase.dart';
 import '../../features/fleet/domain/usecases/update_vehicle_status_usecase.dart';
@@ -321,19 +315,6 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(
       () => UpdateVehiclePricingUseCase(sl<FleetRepository>()));
   sl.registerLazySingleton(() => UpdateVehicleUseCase(sl<FleetRepository>()));
-  sl.registerLazySingleton<FixedRouteRemoteDataSource>(
-    () => FixedRouteRemoteDataSource(syncQueue: sl<OfflineSyncQueue>()),
-  );
-  sl.registerLazySingleton<FixedRouteRepository>(
-    () => FixedRouteRepositoryImpl(
-        remoteDataSource: sl<FixedRouteRemoteDataSource>()),
-  );
-  sl.registerLazySingleton(
-      () => GetShopFixedRoutesUseCase(sl<FixedRouteRepository>()));
-  sl.registerLazySingleton(
-      () => SaveFixedRouteUseCase(sl<FixedRouteRepository>()));
-  sl.registerLazySingleton(
-      () => DeleteFixedRouteUseCase(sl<FixedRouteRepository>()));
   sl.registerFactory(
     () => FleetCubit(
       addVehicleUseCase: sl<AddVehicleUseCase>(),

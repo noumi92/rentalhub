@@ -8,15 +8,17 @@ import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
 import '../../../bookings/domain/entities/booking_settings_entity.dart';
+import '../../../fleet/domain/entities/vehicle_entity.dart';
+import '../widgets/city_rates_editor.dart';
 
 /// Worker A (2026-11-21): booking general settings — the shop's
-/// driver rate (Rs/day). SHOP-SCOPED: one rate for the whole shop,
-/// charged on top of the package price whenever a trip has a driver.
-/// It replaces the per-vehicle `withDriverSurchargePkr` for pricing.
-/// Empty means unset: trips with a driver add no extra charge. A
-/// change here never rewrites already-booked trips — pricing reads
-/// the setting only at booking time; settlements read the booked
-/// amounts.
+/// driver rate (Rs/day) and the default out-of-city packages.
+/// SHOP-SCOPED: one driver rate and one default rate list for the
+/// whole shop, set once here instead of per car. A car offers a
+/// default only when the owner ticked it for that car; editing a
+/// default's price flows live to every linked car. A change here
+/// never rewrites already-booked trips — pricing reads the setting
+/// only at booking time; settlements read the booked amounts.
 class OwnerBookingSettingsView extends StatefulWidget {
   final String shopId;
 
@@ -31,13 +33,14 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
   final _settingsDs = BookingSettingsDataSource();
   final _rateController = TextEditingController();
   BookingSettingsEntity? _settings;
+  List<CityRateEntity> _defaultCityRates = [];
   bool _isLoading = true;
   bool _isSaving = false;
   bool _hasError = false;
   String _initialSnapshot = '';
   bool _discardConfirmed = false;
 
-  String _snapshot() => _rateController.text;
+  String _snapshot() => '${_rateController.text}|${_defaultCityRates.map((r) => '${r.id}:${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}';
 
   bool get _isDirty => _settings != null && _snapshot() != _initialSnapshot;
 
@@ -59,6 +62,7 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
           _settings = settings;
           _rateController.text =
               settings.driverRatePerDayPkr?.toString() ?? '';
+          _defaultCityRates = List.of(settings.defaultCityRates);
           _initialSnapshot = _snapshot();
         });
       }
@@ -85,6 +89,7 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
       await _settingsDs.saveSettings(current.copyWith(
         driverRatePerDayPkr: rate,
         clearDriverRate: rate == null,
+        defaultCityRates: _defaultCityRates,
       ));
       if (mounted) {
         _initialSnapshot = _snapshot();
@@ -184,6 +189,13 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
                                       style: Theme.of(context)
                                           .textTheme
                                           .labelSmall,
+                                    ),
+                                    const SizedBox(height: 20),
+                                    CityRatesEditor(
+                                      title: 'Default out-of-city packages',
+                                      rates: _defaultCityRates,
+                                      onChanged: (v) => setState(
+                                          () => _defaultCityRates = v),
                                     ),
                                     const SizedBox(height: 20),
                                     DebouncedButton(

@@ -13,21 +13,20 @@ import '../../../handover/data/datasources/handover_local_data_source.dart';
 import '../../../notifications/data/datasources/notification_data_source.dart';
 import 'handover_photo_upload_service.dart' show ReturnRecordsService;
 
-/// Gap (c): the vehicle's out-of-city pricing as it stands at
-/// return time — the fallback when the booking carries no pricing
-/// snapshot of its own (older bookings). `driverNightStayPkr` is
-/// resolved here (Rs 2,000 deck default when unset, the same default
-/// the fare breakdown and the PDF use) so the pure settlement math
-/// downstream only ever sees ints.
+/// Gap (c): the driver amounts for a per-km settlement — the
+/// allowance per day and the night-stay rate. Kept ONLY so old
+/// per-km bookings (whose booking snapshot carries the mode + rate)
+/// still reconcile on their actual km; new bookings never price
+/// per-km, so no vehicle-sourced mode/rate lives here anymore
+/// (2026-12-04). `driverNightStayPkr` is resolved here (Rs 2,000
+/// deck default when unset, the same default the fare breakdown
+/// and the PDF use) so the pure settlement math downstream only
+/// ever sees ints.
 class PerKmPricing {
-  final String? outCityMode;
-  final int? outCityPerKmPkr;
   final int driverAllowancePerDay;
   final int driverNightStayPkr;
 
   const PerKmPricing({
-    this.outCityMode,
-    this.outCityPerKmPkr,
     this.driverAllowancePerDay = 0,
     this.driverNightStayPkr = 2000,
   });
@@ -117,12 +116,10 @@ class ReturnSettlementService {
         }
       }
       if (vehicle.isNotEmpty) {
-        extraKmPkr = vehicle.first.extraKmPkr ?? 100;
+        extraKmPkr = 100;
         extraHourPkr = vehicle.first.extraHourPkr ?? 0;
         deposit = vehicle.first.securityDepositPkr ?? deposit;
         perKmPricing = PerKmPricing(
-          outCityMode: vehicle.first.outCityMode,
-          outCityPerKmPkr: vehicle.first.outCityPerKmPkr,
           driverAllowancePerDay:
               vehicle.first.withDriverSurchargePkr ?? 0,
           driverNightStayPkr: vehicle.first.driverNightStayPkr ?? 2000,
@@ -158,14 +155,14 @@ class ReturnSettlementService {
   }
 
   /// Gap (c): whether this booking settles per-km, and the
-  /// reconciliation on its actual km. The booking's own pricing
-  /// snapshot wins — it is the rate agreed at booking time; the
-  /// vehicle's current rates are only the fallback for older
-  /// bookings that carry no snapshot. Returns null for every
-  /// non-per-km booking (in-city, per-day and fixed-route trips all
-  /// settle exactly as today — an in-city trip on a per-km-mode
-  /// vehicle is priced by its in-city package, never per-km) and
-  /// when no per-km rate is known.
+  /// reconciliation on its actual km. ONLY the booking's own
+  /// pricing snapshot counts (2026-12-04) — it is the rate agreed
+  /// at booking time; the vehicle's current rates are no longer a
+  /// fallback, because vehicles no longer carry a per-km mode or
+  /// rate. Returns null for every non-per-km booking (in-city,
+  /// per-day and city-rate trips all settle exactly as today — an
+  /// in-city trip on a per-km-mode vehicle is priced by its in-city
+  /// package, never per-km) and when no per-km rate is known.
   /// [totalKmDriven] is return odometer − the handover record's
   /// pickup odometer ([HandoverEntity.initialOdometer]) — the
   /// caller computes it, so no value is ever invented here. Days
@@ -176,10 +173,10 @@ class ReturnSettlementService {
     required int totalKmDriven,
     required PerKmPricing pricing,
   }) {
-    final mode = booking.outCityMode ?? pricing.outCityMode;
+    final mode = booking.outCityMode;
     if (booking.tripType != 'out_of_city') return null;
     if (mode != 'perKm') return null;
-    final rate = booking.outCityPerKmPkr ?? pricing.outCityPerKmPkr;
+    final rate = booking.outCityPerKmPkr;
     if (rate == null || rate <= 0) return null;
     final minutes =
         booking.returnTime.difference(booking.pickupTime).inMinutes;

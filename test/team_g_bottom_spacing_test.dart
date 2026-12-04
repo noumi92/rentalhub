@@ -29,7 +29,6 @@ import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/fleet/presentation/cubit/fleet_state.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_customer_added_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_fleet_calendar_view.dart';
-import 'package:rentalhub/features/owner/presentation/views/owner_fixed_routes_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_out_city_rules_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/city_rates_editor.dart';
@@ -168,14 +167,11 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 9000,
-      outOfCityDaily: 11500,
     ),
     weeklyRate: 52000,
     securityDepositPkr: 20000,
     advanceRequiredPkr: 3000,
     extraHourPkr: 600,
-    extraKmPkr: 100,
-    outOfCityKmPerDay: 350,
     withDriverSurchargePkr: 1500,
     fuelPolicy: 'Same to Same',
     packages: [
@@ -321,37 +317,6 @@ void main() {
       expect(
         tester.widget<Card>(find.byType(Card).first).margin,
         const EdgeInsets.only(bottom: 12),
-      );
-      // Scroll to the very bottom deterministically: jump straight to
-      // maxScrollExtent (a tester.drag starting on a TextField stops
-      // short of the max). Jump in a loop: the max is underestimated
-      // until the last child is built, so the first jump lands short
-      // and a later jump — after the pump builds the last child —
-      // lands on the true max.
-      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
-      for (var i = 0; i < 3; i++) {
-        scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
-        await tester.pumpAndSettle();
-        if (scrollable.position.pixels >= scrollable.position.maxScrollExtent) break;
-      }
-      drainKnownErrors(tester);
-      // The last card carries no bottom margin — the 16 dp list
-      // padding is the only bottom gap.
-      expect(tester.widget<Card>(find.byType(Card).last).margin, EdgeInsets.zero);
-      final listBottom = tester.getBottomRight(list).dy;
-      final lastCardBottom = tester.getBottomRight(find.byType(Card).last).dy;
-      expect(listBottom - lastCardBottom, closeTo(16, 1));
-    });
-
-    testWidgets('BP-17 fixed routes: last card 16 dp above the list bottom', (tester) async {
-      await pump(tester, const OwnerFixedRoutesView(shopId: 'shop-1'));
-      final list = find.byType(ListView).first;
-      // Inter-item spacing is preserved: the first card keeps its
-      // 10 dp bottom margin (see BP-16 note: Card's render box
-      // includes its margin, so this is a property assertion).
-      expect(
-        tester.widget<Card>(find.byType(Card).first).margin,
-        const EdgeInsets.only(bottom: 10),
       );
       // Scroll to the very bottom deterministically: jump straight to
       // maxScrollExtent (a tester.drag starting on a TextField stops

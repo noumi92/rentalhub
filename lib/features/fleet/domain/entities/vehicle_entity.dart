@@ -1,11 +1,6 @@
-import 'package:equatable/equatable.dart';
+import 'dart:math';
 
-/// The out-of-city km allowance per day (km/day) used wherever a
-/// vehicle has no stored [VehicleEntity.outOfCityKmPerDay]. Decided
-/// by the user 2026-11-09: 300 km/day, editable per vehicle on the
-/// 09b rates screen. Existing documents keep their stored value —
-/// the 300 applies only where nothing is stored (no migration).
-const kDefaultOutCityKmPerDay = 300;
+import 'package:equatable/equatable.dart';
 
 class VehicleRatesEntity extends Equatable {
   final int? hourly1;
@@ -16,7 +11,6 @@ class VehicleRatesEntity extends Equatable {
   /// 60% of the daily rate. Null keeps that derivation.
   final int? hourly12;
   final int daily24;
-  final int? outOfCityDaily;
 
   const VehicleRatesEntity({
     this.hourly1,
@@ -24,7 +18,6 @@ class VehicleRatesEntity extends Equatable {
     this.hourly6,
     this.hourly12,
     required this.daily24,
-    this.outOfCityDaily,
   });
 
   @override
@@ -34,7 +27,6 @@ class VehicleRatesEntity extends Equatable {
         hourly6,
         hourly12,
         daily24,
-        outOfCityDaily,
       ];
 }
 
@@ -140,8 +132,8 @@ class CustomRateEntity extends Equatable {
 /// destination city — city-based, NOT derived from the hourly/daily
 /// rates. A vehicle with a rate for the destination city charges
 /// that flat price for the trip (see [OutCityPricing]); a city with
-/// no rate falls back to the shop fixed route, then the day/per-km
-/// rate. Stored under `city_rates` on the vehicle doc as
+/// no rate has no price and cannot be booked out-of-city. Stored
+/// under `city_rates` on the vehicle doc as
 /// `{city, duration_hours, price_pkr}` maps; missing means no city
 /// rates.
 ///
@@ -160,11 +152,40 @@ class CityRateEntity extends Equatable {
   final int? durationHours;
   final int pricePkr;
 
-  const CityRateEntity({
+  /// Stable package id (2026-12-04): what links a shop default
+  /// to the cars that offer it. A car stores the ids it offers
+  /// ([VehicleEntity.selectedShopDefaultIds]); editing the
+  /// default's city, duration or price keeps the id, so the link
+  /// survives all three edits — only deleting the default breaks
+  /// it (a dangling id simply matches nothing).
+  ///
+  /// New rows get a fresh id at creation ([newId], called by the
+  /// editor when the row is born). Rows stored before ids existed
+  /// read back with `id` missing: they derive a STABLE id from
+  /// their own data ('city|duration', 'any' for legacy rows), so
+  /// old rows stay linkable and the derived id never changes
+  /// across reads — never a fresh random id on read.
+  final String id;
+
+  CityRateEntity({
     required this.city,
     this.durationHours,
     required this.pricePkr,
-  });
+    String? id,
+  }) : id = id ?? _derivedId(city, durationHours);
+
+  /// The derived id for a row without a stored id — the (city,
+  /// duration) key, city trimmed and lower-cased so ' Hyderabad '
+  /// and 'hyderabad' are the same row.
+  static String _derivedId(String city, int? durationHours) =>
+      '${city.trim().toLowerCase()}|${durationHours ?? 'any'}';
+
+  /// A fresh unique id for a newly created row: microseconds since
+  /// epoch plus a random suffix (two rows born in the same
+  /// microsecond still differ). `uuid` is only a transitive
+  /// dependency, so no new package is pulled in for this.
+  static String newId() =>
+      '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 32)}';
 
   /// Human duration label — '1 hour', '3 hours', '1 day',
   /// '2 days', '7 days', '30 days' — or 'Any duration' for a
@@ -250,15 +271,17 @@ class CityRateEntity extends Equatable {
     return null;
   }
 
-  CityRateEntity copyWith({String? city, int? durationHours, int? pricePkr}) {
+  CityRateEntity copyWith({String? city, int? durationHours, int? pricePkr, String? id}) {
     return CityRateEntity(
       city: city ?? this.city,
       durationHours: durationHours ?? this.durationHours,
       pricePkr: pricePkr ?? this.pricePkr,
+      id: id ?? this.id,
     );
   }
 
   Map<String, dynamic> toMap() => {
+        'id': id,
         'city': city,
         'duration_hours': durationHours,
         'price_pkr': pricePkr,
@@ -266,13 +289,14 @@ class CityRateEntity extends Equatable {
 
   factory CityRateEntity.fromMap(Map<String, dynamic> map) =>
       CityRateEntity(
+        id: map['id'] as String?,
         city: (map['city'] as String?) ?? '',
         durationHours: (map['duration_hours'] as num?)?.toInt(),
         pricePkr: (map['price_pkr'] as num?)?.toInt() ?? 0,
       );
 
   @override
-  List<Object?> get props => [city, durationHours, pricePkr];
+  List<Object?> get props => [id, city, durationHours, pricePkr];
 }
 
 class VehicleEntity extends Equatable {
@@ -329,43 +353,30 @@ class VehicleEntity extends Equatable {
   final int? withDriverSurchargePkr;
   final String? fuelPolicy;
 
-  /// Phase B (B3): extra-km charge (Rs per km beyond the package's
-  /// included km) and the out-of-city km allowance per day (default
-  /// [kDefaultOutCityKmPerDay] when unset).
-  final int? extraKmPkr;
-  final int? outOfCityKmPerDay;
-
-  /// Audit §5 (P4-O07): the "Per KM Pricing?" on/off answer for the
-  /// extra-km charge. True by default (the charge always applied
-  /// before this toggle existed); false means no extra-km charge is
-  /// applied even when [extraKmPkr] is set.
-  final bool perKmPricingEnabled;
-
   /// Audit §5 (P4-O07): the owner's custom rates (see
   /// [CustomRateEntity]). Empty by default — never prefilled.
   final List<CustomRateEntity> customRates;
 
   /// 2026-12-03: per-destination-city flat out-of-city rates (see
-  /// [CityRateEntity]). Empty by default — older documents without
-  /// them price out-of-city as before.
+  /// [CityRateEntity]). Empty by default — a city with no rate has
+  /// no price and cannot be booked out-of-city.
   final List<CityRateEntity> cityRates;
+
+  /// 2026-12-04: which SHOP default city rates this car offers —
+  /// the ids ([CityRateEntity.id]) of the shop's default rates
+  /// ([BookingSettingsEntity.defaultCityRates]) the owner ticked
+  /// for this car. Missing on old documents reads as empty: no
+  /// shop defaults linked. A default added after the car was
+  /// created is NOT auto-linked — its id is not in this list until
+  /// the owner ticks it in a car editor. New cars store ALL
+  /// current default ids at creation.
+  final List<String> selectedShopDefaultIds;
 
   /// 010b out-of-city rules: the shop's home city and the radius (km)
   /// around it that counts as "in city". Nullable — older documents
   /// without them display the Lahore / 40 km defaults.
   final String? homeCity;
   final int? homeCityRadiusKm;
-
-  /// 09b §2 out-of-city modes (deck p.4): how out-of-city trips are
-  /// priced for this vehicle — 'perDay' (daily rate + km allowance),
-  /// 'perKm' (Rs per km, see [outCityPerKmPkr]) or 'fixedRoute'
-  /// (the flat price of [outCityFixedRouteId]). Nullable — older
-  /// documents without it price out-of-city per day.
-  final String? outCityMode;
-  /// Per-km rate (Rs/km) for [outCityMode] == 'perKm'. Nullable.
-  final int? outCityPerKmPkr;
-  /// Fixed-route id for [outCityMode] == 'fixedRoute'. Nullable.
-  final String? outCityFixedRouteId;
 
   /// 010b trip charges: driver night-stay amount (Rs/night, deck
   /// default 2000) and who pays tolls & parking ('customer' |
@@ -421,16 +432,11 @@ class VehicleEntity extends Equatable {
     this.withDriverSurchargePkr,
     this.fuelPolicy,
     this.packages = const [],
-    this.extraKmPkr,
-    this.outOfCityKmPerDay,
-    this.perKmPricingEnabled = true,
     this.customRates = const [],
     this.cityRates = const [],
+    this.selectedShopDefaultIds = const [],
     this.homeCity,
     this.homeCityRadiusKm,
-    this.outCityMode,
-    this.outCityPerKmPkr,
-    this.outCityFixedRouteId,
     this.driverNightStayPkr,
     this.tollsPaidBy,
     this.lastOilChangeKm,
@@ -564,16 +570,11 @@ class VehicleEntity extends Equatable {
     int? withDriverSurchargePkr,
     String? fuelPolicy,
     List<VehiclePackageEntity>? packages,
-    int? extraKmPkr,
-    int? outOfCityKmPerDay,
-    bool? perKmPricingEnabled,
     List<CustomRateEntity>? customRates,
     List<CityRateEntity>? cityRates,
+    List<String>? selectedShopDefaultIds,
     String? homeCity,
     int? homeCityRadiusKm,
-    String? outCityMode,
-    int? outCityPerKmPkr,
-    String? outCityFixedRouteId,
     int? driverNightStayPkr,
     String? tollsPaidBy,
     int? lastOilChangeKm,
@@ -621,16 +622,12 @@ class VehicleEntity extends Equatable {
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
       fuelPolicy: fuelPolicy ?? this.fuelPolicy,
       packages: packages ?? this.packages,
-      extraKmPkr: extraKmPkr ?? this.extraKmPkr,
-      outOfCityKmPerDay: outOfCityKmPerDay ?? this.outOfCityKmPerDay,
-      perKmPricingEnabled: perKmPricingEnabled ?? this.perKmPricingEnabled,
       customRates: customRates ?? this.customRates,
       cityRates: cityRates ?? this.cityRates,
+      selectedShopDefaultIds:
+          selectedShopDefaultIds ?? this.selectedShopDefaultIds,
       homeCity: homeCity ?? this.homeCity,
       homeCityRadiusKm: homeCityRadiusKm ?? this.homeCityRadiusKm,
-      outCityMode: outCityMode ?? this.outCityMode,
-      outCityPerKmPkr: outCityPerKmPkr ?? this.outCityPerKmPkr,
-      outCityFixedRouteId: outCityFixedRouteId ?? this.outCityFixedRouteId,
       driverNightStayPkr: driverNightStayPkr ?? this.driverNightStayPkr,
       tollsPaidBy: tollsPaidBy ?? this.tollsPaidBy,
       lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
@@ -679,16 +676,11 @@ class VehicleEntity extends Equatable {
         withDriverSurchargePkr,
         fuelPolicy,
         packages,
-        extraKmPkr,
-        outOfCityKmPerDay,
-        perKmPricingEnabled,
         customRates,
         cityRates,
+        selectedShopDefaultIds,
         homeCity,
         homeCityRadiusKm,
-        outCityMode,
-        outCityPerKmPkr,
-        outCityFixedRouteId,
         driverNightStayPkr,
         tollsPaidBy,
         lastOilChangeKm,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../l10n/app_localizations.dart';
 
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import 'manual_booking_package_selector.dart';
 
@@ -23,8 +22,6 @@ class ManualBookingVehicleSection extends StatelessWidget {
     this.isOutOfCity = false,
     this.pickup,
     this.returnTime,
-    this.selectedFixedRoute,
-    this.onFixedRouteChanged,
     this.driverRatePerDayPkr,
   });
 
@@ -43,10 +40,6 @@ class ManualBookingVehicleSection extends StatelessWidget {
   final bool isOutOfCity;
   final DateTime? pickup;
   final DateTime? returnTime;
-
-  /// 09b §2: the fixed route chosen for this out-of-city trip.
-  final FixedRouteEntity? selectedFixedRoute;
-  final ValueChanged<FixedRouteEntity?>? onFixedRouteChanged;
 
   /// Worker A (2026-11-21): the shop's booking-settings driver
   /// rate (Rs/day), threaded to the package selector.
@@ -97,8 +90,6 @@ class ManualBookingVehicleSection extends StatelessWidget {
           isOutOfCity: isOutOfCity,
           pickup: pickup,
           returnTime: returnTime,
-          selectedFixedRoute: selectedFixedRoute,
-          onFixedRouteChanged: onFixedRouteChanged,
           driverRatePerDayPkr: driverRatePerDayPkr,
         ),
         const SizedBox(height: 12),

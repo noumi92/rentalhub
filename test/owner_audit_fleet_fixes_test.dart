@@ -8,7 +8,6 @@ import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/add_vehicle/add_vehicle_stepper_bar.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/availability_month_grid.dart';
-import 'package:rentalhub/features/owner/presentation/widgets/fixed_route_form.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_filter_chips.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_vehicle_card.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/rate_matrix_field_widget.dart';
@@ -55,7 +54,7 @@ const _testVehicle = VehicleEntity(
   model: 'Corolla Grande',
   year: 2022,
   plateNumber: 'LEA-23-4567',
-  rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+  rates: VehicleRatesEntity(daily24: 8500),
 );
 
 void main() {
@@ -240,31 +239,4 @@ void main() {
     });
   });
 
-  group('Audit §8 — fixed-route form', () {
-    testWidgets('destination is free text and the CTA is a DebouncedButton', (tester) async {
-      final origin = TextEditingController();
-      final destination = TextEditingController();
-      final distance = TextEditingController(text: '300');
-      final price = TextEditingController();
-      addTearDown(() {
-        origin.dispose();
-        destination.dispose();
-        distance.dispose();
-        price.dispose();
-      });
-      await tester.pumpWidget(_wrap(FixedRouteForm(
-        originController: origin,
-        destinationController: destination,
-        distanceController: distance,
-        priceController: price,
-        onAdd: () {},
-      )));
-      await tester.pumpAndSettle();
-      expect(find.byType(DebouncedButton), findsOneWidget);
-      expect(find.text('To (city)'), findsOneWidget);
-      expect(find.byType(DropdownButtonFormField<String>), findsNothing);
-      await tester.enterText(find.byType(TextField).at(1), 'Sialkot');
-      expect(destination.text, 'Sialkot');
-    });
-  });
 }

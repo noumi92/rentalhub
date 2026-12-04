@@ -278,9 +278,11 @@ class AddVehicleRatesStep extends StatelessWidget {
     required this.enableMonthly,
     required this.onToggleMonthly,
     required this.rateMonthlyController,
-    required this.outCityDayRateController,
     this.cityRates = const [],
     this.onCityRatesChanged,
+    this.shopDefaults = const [],
+    required this.selectedShopDefaultIds,
+    this.onSelectionChanged,
     required this.supportSelfDrive,
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
@@ -315,9 +317,11 @@ class AddVehicleRatesStep extends StatelessWidget {
   final bool enableMonthly;
   final ValueChanged<bool> onToggleMonthly;
   final TextEditingController rateMonthlyController;
-  final TextEditingController outCityDayRateController;
   final List<CityRateEntity> cityRates;
   final ValueChanged<List<CityRateEntity>>? onCityRatesChanged;
+  final List<CityRateEntity> shopDefaults;
+  final Set<String> selectedShopDefaultIds;
+  final ValueChanged<Set<String>>? onSelectionChanged;
   final bool supportSelfDrive;
   final ValueChanged<bool> onToggleSelfDrive;
   final bool supportWithDriver;
@@ -354,9 +358,11 @@ class AddVehicleRatesStep extends StatelessWidget {
       enableMonthly: enableMonthly,
       onToggleMonthly: onToggleMonthly,
       rateMonthlyController: rateMonthlyController,
-      outCityDayRateController: outCityDayRateController,
       cityRates: cityRates,
       onCityRatesChanged: onCityRatesChanged ?? (_) {},
+      shopDefaults: shopDefaults,
+      selectedShopDefaultIds: selectedShopDefaultIds,
+      onSelectionChanged: onSelectionChanged,
       supportSelfDrive: supportSelfDrive,
       onToggleSelfDrive: onToggleSelfDrive,
       supportWithDriver: supportWithDriver,

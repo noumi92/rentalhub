@@ -10,9 +10,6 @@ import 'package:rentalhub/core/di/injection_container.dart' as di;
 import 'package:rentalhub/features/blacklist/data/datasources/blacklist_remote_data_source.dart';
 import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
-import 'package:rentalhub/features/fleet/domain/repositories/fixed_route_repository.dart';
-import 'package:rentalhub/features/fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/kyc_draft.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/step1_cnic.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/step2_photo.dart';
@@ -35,6 +32,8 @@ import 'test_helper.dart';
 
 /// Audit 2026-11-15, Team D (KYC wizard / forms / input-radius sweep):
 /// FG-14, FG-16, FG-17, FG-19, FG-20, DS-17, DS-2, DS-11 (part), BP-15.
+/// (2026-12-04: the DS-11 fixed-routes loading tests were deleted
+/// with the fixed routes — the selector loads no routes anymore.)
 class _FakeKycRepository implements KycRepository {
   Map<String, dynamic>? lastUpload;
 
@@ -88,50 +87,6 @@ BookingEntity _testBooking() => BookingEntity(
       remainingBalance: 16000,
       status: 'active',
     );
-
-const _fixedRouteVehicle = VehicleEntity(
-  vehicleId: 'veh-teamd-routes',
-  shopId: 'shop-1',
-  make: 'Toyota',
-  model: 'Corolla GLi',
-  year: 2022,
-  plateNumber: 'LEA-22-7000',
-  rates: VehicleRatesEntity(
-    hourly1: 1000,
-    hourly3: 2500,
-    hourly6: 4000,
-    daily24: 7000,
-    outOfCityDaily: 9500,
-  ),
-  weeklyRate: 42000,
-  monthlyRate: 168000,
-  securityDepositPkr: 25000,
-  advanceRequiredPkr: 2000,
-  extraHourPkr: 500,
-  withDriverSurchargePkr: 1500,
-  fuelPolicy: 'Same to Same',
-  extraKmPkr: 25,
-  outOfCityKmPerDay: 300,
-  outCityMode: 'fixedRoute',
-  packages: [
-    VehiclePackageEntity(
-        label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250),
-  ],
-);
-
-/// A routes repository whose load never completes, so the loading
-/// state can be asserted with fixed pumps (DS-11).
-class _NeverRoutesRepository implements FixedRouteRepository {
-  @override
-  Future<List<FixedRouteEntity>> getShopFixedRoutes(String shopId) =>
-      Completer<List<FixedRouteEntity>>().future;
-
-  @override
-  Future<void> saveFixedRoute(FixedRouteEntity route) async {}
-
-  @override
-  Future<void> deleteFixedRoute(String routeId) async {}
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -539,91 +494,6 @@ void main() {
         expect(content.contains('border: OutlineInputBorder()'), isFalse,
             reason: '$path still sets a bare border');
       }
-    });
-  });
-
-  group('DS-11 — labelled loading + retry where a load can fail', () {
-    testWidgets('routes load shows a labelled loading state', (tester) async {
-      // Deterministic loading state: the routes call never completes.
-      di.sl.unregister<GetShopFixedRoutesUseCase>();
-      addTearDown(() {
-        if (di.sl.isRegistered<GetShopFixedRoutesUseCase>()) {
-          di.sl.unregister<GetShopFixedRoutesUseCase>();
-        }
-        di.sl.registerLazySingleton<GetShopFixedRoutesUseCase>(
-            () => GetShopFixedRoutesUseCase(di.sl<FixedRouteRepository>()));
-      });
-      di.sl.registerLazySingleton<GetShopFixedRoutesUseCase>(
-          () => GetShopFixedRoutesUseCase(_NeverRoutesRepository()));
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ManualBookingPackageSelector(
-                vehicle: _fixedRouteVehicle,
-                selectedPackage: _fixedRouteVehicle.packages.first,
-                onPackageChanged: (_) {},
-                isWithDriver: false,
-                onDriverModeChanged: (_) {},
-                isOutOfCity: true,
-              ),
-            ),
-          ),
-        ),
-      );
-      // Fixed pumps only: the routes future never completes, so the
-      // loading state persists (never call pumpAndSettle here).
-      await tester.pump();
-      expect(find.text('Loading fixed routes…'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    });
-
-    testWidgets('failed fixed-routes load shows an error with retry',
-        (tester) async {
-      // Force the failure branch: with the use case unregistered the
-      // selector marks the load failed instead of reading routes.
-      // (The Firestore-backed path succeeds empty in tests via its
-      // in-memory fallback, so the failure must come from here.)
-      di.sl.unregister<GetShopFixedRoutesUseCase>();
-      addTearDown(() {
-        if (di.sl.isRegistered<GetShopFixedRoutesUseCase>()) {
-          di.sl.unregister<GetShopFixedRoutesUseCase>();
-        }
-        di.sl.registerLazySingleton<GetShopFixedRoutesUseCase>(
-            () => GetShopFixedRoutesUseCase(di.sl<FixedRouteRepository>()));
-      });
-      await tester.pumpWidget(
-        MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: ManualBookingPackageSelector(
-                vehicle: _fixedRouteVehicle,
-                selectedPackage: _fixedRouteVehicle.packages.first,
-                onPackageChanged: (_) {},
-                isWithDriver: false,
-                onDriverModeChanged: (_) {},
-                isOutOfCity: true,
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-          find.text(
-              'Could not load your fixed routes. Check your connection and try again.'),
-          findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(
-          find.text(
-              'Could not load your fixed routes. Check your connection and try again.'),
-          findsOneWidget);
     });
   });
 

@@ -10,22 +10,15 @@ import 'package:rentalhub/features/bookings/presentation/views/rent_package_pick
 import 'package:rentalhub/l10n/app_localizations.dart';
 import 'package:rentalhub/features/bookings/utils/booking_availability.dart';
 import 'package:rentalhub/features/bookings/utils/package_pricing.dart';
-import 'package:rentalhub/features/fleet/data/datasources/fixed_route_remote_data_source.dart';
-import 'package:rentalhub/features/fleet/data/models/fixed_route_model.dart';
 import 'package:rentalhub/features/fleet/data/models/vehicle_model.dart';
-import 'package:rentalhub/features/fleet/data/repositories/fixed_route_repository_impl.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
-import 'package:rentalhub/features/fleet/domain/usecases/delete_fixed_route_usecase.dart';
-import 'package:rentalhub/features/fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
-import 'package:rentalhub/features/fleet/domain/usecases/save_fixed_route_usecase.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/package_tier_list.dart';
-import 'package:rentalhub/features/owner/presentation/views/owner_fixed_routes_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_vehicle_calendar_view.dart';
 
-// Owner Module Plan — Phase B (B3): in/out-city rates with km limits
-// and an extra-km charge, fixed out-of-city routes per shop, and the
-// booking calendar (availability per vehicle, shared with the picker).
+// Owner Module Plan — Phase B (B3): in/out-city rates (city rates
+// only since 2026-12-04 — the km limits, extra-km charge and fixed
+// out-of-city routes are deleted) and the booking calendar
+// (availability per vehicle, shared with the picker).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -46,14 +39,11 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 9000,
-      outOfCityDaily: 11500,
     ),
     weeklyRate: 52000,
     securityDepositPkr: 20000,
     advanceRequiredPkr: 3000,
     extraHourPkr: 600,
-    extraKmPkr: 100,
-    outOfCityKmPerDay: 350,
     withDriverSurchargePkr: 1500,
     fuelPolicy: 'Same to Same',
     packages: [
@@ -65,121 +55,6 @@ void main() {
           label: 'Weekly', hours: 168, pricePkr: 52000, kmIncluded: 1750),
     ],
   );
-
-  group('Phase B (B3) — vehicle pricing fields', () {
-    test('extra-km charge and out-of-city km survive a round-trip', () {
-      final model = VehicleModel.fromEntity(testVehicle);
-      final restored = VehicleModel.fromMap(model.toMap(), 'veh-b3-1');
-      expect(restored.extraKmPkr, 100);
-      expect(restored.outOfCityKmPerDay, 350);
-      expect(restored.toMap(), model.toMap());
-    });
-  });
-
-  group('Phase B (B3) — fixed routes', () {
-    test('route model round-trips', () {
-      const route = FixedRouteModel(
-        routeId: 'route-test-1',
-        shopId: 'shop-b3-test',
-        originCity: 'Lahore',
-        destinationCity: 'Islamabad',
-        distanceKm: 300,
-        fixedPricePkr: 18000,
-      );
-      final restored = FixedRouteModel.fromMap(route.toMap(), 'route-test-1');
-      expect(restored, equals(route));
-      expect(restored.displayName, 'Lahore → Islamabad');
-    });
-
-    test('shop seeds, save, toggle and delete', () async {
-      final ds = FixedRouteRemoteDataSource();
-      final repo = FixedRouteRepositoryImpl(remoteDataSource: ds);
-      final get = GetShopFixedRoutesUseCase(repo);
-      final save = SaveFixedRouteUseCase(repo);
-      final remove = DeleteFixedRouteUseCase(repo);
-
-      final seeds = await get('shop-1');
-      expect(seeds.length, 6);
-      expect(seeds.map((r) => r.destinationCity).toList(),
-          containsAll(['Islamabad', 'Murree', 'Karachi']));
-      expect(seeds.every((r) => r.enabled), isTrue);
-
-      const newRoute = FixedRouteEntity(
-        routeId: 'route-b3-new',
-        shopId: 'shop-b3-test',
-        originCity: 'Lahore',
-        destinationCity: 'Multan',
-        distanceKm: 340,
-        fixedPricePkr: 20000,
-      );
-      await save(newRoute);
-      var mine = await get('shop-b3-test');
-      expect(mine.length, 1);
-      expect(mine.first.fixedPricePkr, 20000);
-
-      await save(newRoute.copyWith(enabled: false, fixedPricePkr: 21000));
-      mine = await get('shop-b3-test');
-      expect(mine.first.enabled, isFalse);
-      expect(mine.first.fixedPricePkr, 21000);
-
-      await remove('route-b3-new');
-      mine = await get('shop-b3-test');
-      expect(mine, isEmpty);
-    });
-
-    test('save rejects a route without a destination or a price', () async {
-      final ds = FixedRouteRemoteDataSource();
-      final repo = FixedRouteRepositoryImpl(remoteDataSource: ds);
-      final save = SaveFixedRouteUseCase(repo);
-      expect(
-        () => save(const FixedRouteEntity(
-          routeId: 'x',
-          shopId: 's',
-          originCity: 'Lahore',
-          destinationCity: '',
-          distanceKm: 100,
-          fixedPricePkr: 1000,
-        )),
-        throwsArgumentError,
-      );
-      expect(
-        () => save(const FixedRouteEntity(
-          routeId: 'x',
-          shopId: 's',
-          originCity: 'Lahore',
-          destinationCity: 'Multan',
-          distanceKm: 100,
-          fixedPricePkr: 0,
-        )),
-        throwsArgumentError,
-      );
-    });
-
-    testWidgets('fixed routes view lists the seeded routes', (tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: OwnerFixedRoutesView(shopId: 'shop-1'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Fixed Out-of-City Routes'), findsOneWidget);
-      expect(find.text('Lahore → Islamabad'), findsOneWidget);
-      // Audit §8: the add-route form now sits above the list, so the
-      // 6th seeded route is below the fold in the default viewport
-      // and the lazy ListView only builds it once scrolled to. The
-      // ListView's own Scrollable is the first Scrollable in the tree
-      // (the form's TextFields each contain one too).
-      await tester.scrollUntilVisible(
-        find.text('Lahore → Karachi'),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Lahore → Karachi'), findsOneWidget);
-      expect(find.text('300 km • Rs. 18,000 fixed'), findsOneWidget);
-    });
-  });
 
   group('Phase B (B3) — booking trip fields and availability', () {
     test('booking round-trips tripType, unlimited km and trackerCleared', () {
@@ -292,7 +167,7 @@ void main() {
         model: 'Corolla Grande',
         year: 2022,
         plateNumber: 'ICT-9912',
-        rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+        rates: VehicleRatesEntity(daily24: 8500),
       );
       await tester.pumpWidget(
         const MaterialApp(
@@ -313,7 +188,10 @@ void main() {
   });
 
   group('Phase B (B3) — picker out-of-city pricing', () {
-    test('out-of-city tiers scale by the daily-rate ratio', () {
+    test('out-of-city tiers keep in-city prices without a picked rate', () {
+      // 2026-12-04: no day-rate ratio exists anymore — with no
+      // picked city rate the tiers keep their package prices and
+      // the picker blocks Continue with the no-rate note.
       final options = PackageTierList.optionsFor(
         vehicle: testVehicle,
         isWithDriver: false,
@@ -323,10 +201,10 @@ void main() {
         isOutOfCity: true,
       );
       final daily = options.firstWhere((o) => o.label == '24h');
-      expect(daily.price, 11500);
-      expect(daily.kmIncluded, '350 km/day');
+      expect(daily.price, 9000);
+      expect(daily.kmIncluded, '250 km/day');
       final weekly = options.firstWhere((o) => o.label == 'Weekly');
-      expect(weekly.price, (52000 * 11500 / 9000).round());
+      expect(weekly.price, 52000);
     });
 
     test('pricing helpers: rate and advance', () {
@@ -437,21 +315,26 @@ void main() {
 
       await tester.tap(find.text('Out-of-City'));
       await tester.pumpAndSettle();
-      expect(find.text('Total: Rs. 11,500'), findsOneWidget);
-      expect(find.text('Fixed routes from this shop'), findsOneWidget);
-      expect(find.text('Islamabad • Rs. 18,000'), findsOneWidget);
+      // 2026-12-04: this car has no city rates, so the trip has no
+      // price — no day-rate fallback, no fixed-route list.
+      expect(find.text('Total: Rs. 0'), findsOneWidget);
+      expect(find.text('No out-of-city rates set for this car.'),
+          findsOneWidget);
+      expect(find.text('Fixed routes from this shop'), findsNothing);
 
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(draft!['tripType'], 'out_of_city');
-      // Unlimited km at booking (2026-12-02): no km limit is stored.
-      expect(draft!.containsKey('kmLimit'), isFalse);
-      expect(draft!['totalAmount'], 11500);
-      expect(draft!['trackerCleared'], isFalse);
+      // Continue is blocked: nothing is submitted.
+      expect(draft, isNull);
     });
 
-    testWidgets('a fixed route sets the total to its fixed price',
+    testWidgets('a city rate sets the total to its flat price',
         (tester) async {
+      // 2026-12-04: fixed routes are gone — the car's Islamabad
+      // 1-day rate prices the trip flat.
+      final vehicle = testVehicle.copyWith(cityRates: [
+        CityRateEntity(city: 'Islamabad', durationHours: 24, pricePkr: 18000),
+      ]);
       Map<String, dynamic>? draft;
       await tester.pumpWidget(
         MaterialApp(
@@ -466,7 +349,7 @@ void main() {
             dailySelfDriveRate: 9000,
             dailyWithDriverRate: 10500,
             hourlyRate: 1500,
-            vehicle: testVehicle,
+            vehicle: vehicle,
             onProceedToReview: (d) => draft = d,
           ),
         ),
@@ -475,28 +358,30 @@ void main() {
 
       await tester.tap(find.text('Out-of-City'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Islamabad • Rs. 18,000'));
-      await tester.pumpAndSettle();
+      // Single city, 1-day trip: the 1-day option auto-matches.
       expect(find.text('Total: Rs. 18,000'), findsOneWidget);
 
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
-      expect(draft!['fixedRouteId'], 'route-lhr-isb');
       expect(draft!['destinationCity'], 'Islamabad');
+      expect(draft!['destinationSummary'], 'Islamabad — 1 day — 18,000');
       expect(draft!['totalAmount'], 18000);
+      // Unlimited km at booking (2026-12-02): no km limit is stored.
+      expect(draft!.containsKey('kmLimit'), isFalse);
+      expect(draft!['trackerCleared'], isFalse);
     });
   });
 
   group('Phase B (B3) — routing', () {
-    test('fixed-routes and calendar routes exist', () async {
+    test('calendar routes exist (fixed routes deleted 2026-12-04)', () async {
       final names = await File('lib/core/routing/route_names.dart')
           .readAsString();
       final router =
           await File('lib/core/routing/app_router.dart').readAsString();
-      expect(names, contains("ownerFixedRoutes = '/owner/fixed-routes'"));
       expect(names, contains("ownerCalendar = '/owner/calendar/:vehicleId'"));
-      expect(router, contains('OwnerFixedRoutesView'));
       expect(router, contains('OwnerVehicleCalendarView'));
+      expect(names, isNot(contains('ownerFixedRoutes')));
+      expect(router, isNot(contains('OwnerFixedRoutesView')));
     });
   });
 }

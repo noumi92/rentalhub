@@ -17,10 +17,7 @@ class BookingRepositoryImpl implements BookingRepository {
     required DateTime returnTime,
     required int totalAmount,
     required int advanceRequired,
-    String? fixedRouteId,
-    String? fixedRouteSummary,
-    String? outCityMode,
-    int? outCityPerKmPkr,
+    String? destinationSummary,
     String? advancePaymentMethod,
     String? depositPaymentMethod,
   }) =>
@@ -34,10 +31,7 @@ class BookingRepositoryImpl implements BookingRepository {
         returnTime: returnTime,
         totalAmount: totalAmount,
         advanceRequired: advanceRequired,
-        fixedRouteId: fixedRouteId,
-        fixedRouteSummary: fixedRouteSummary,
-        outCityMode: outCityMode,
-        outCityPerKmPkr: outCityPerKmPkr,
+        destinationSummary: destinationSummary,
         advancePaymentMethod: advancePaymentMethod,
         depositPaymentMethod: depositPaymentMethod,
       );

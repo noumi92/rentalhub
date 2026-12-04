@@ -34,12 +34,12 @@ class VehicleRatesStepWidget extends StatelessWidget {
   final ValueChanged<bool> onToggleMonthly;
   final TextEditingController rateMonthlyController;
 
-  // Audit §5 finish (O07): the Out-City day rate (24h row reused).
-  final TextEditingController outCityDayRateController;
-
-  // 2026-12-03: per-destination-city flat out-of-city rates.
+  // 2026-12-03: per-city rates; 2026-12-04: shop defaults + which this car offers.
   final List<CityRateEntity> cityRates;
   final ValueChanged<List<CityRateEntity>>? onCityRatesChanged;
+  final List<CityRateEntity> shopDefaults;
+  final Set<String> selectedShopDefaultIds;
+  final ValueChanged<Set<String>>? onSelectionChanged;
 
   final bool supportSelfDrive;
   final ValueChanged<bool> onToggleSelfDrive;
@@ -82,9 +82,11 @@ class VehicleRatesStepWidget extends StatelessWidget {
     required this.enableMonthly,
     required this.onToggleMonthly,
     required this.rateMonthlyController,
-    required this.outCityDayRateController,
     this.cityRates = const [],
     this.onCityRatesChanged,
+    this.shopDefaults = const [],
+    required this.selectedShopDefaultIds,
+    this.onSelectionChanged,
     required this.supportSelfDrive,
     required this.onToggleSelfDrive,
     required this.supportWithDriver,
@@ -115,7 +117,7 @@ class VehicleRatesStepWidget extends StatelessWidget {
         _packageRow(context, l10n.addVehicleRate6Hours, rate6HoursController, enable6Hours, onToggle6Hours),
         // No addVehicleRate12Hours l10n key; reuse pricingPackage12h.
         _packageRow(context, l10n.pricingPackage12h, rate12HoursController, enable12Hours, onToggle12Hours),
-        _packageRow(context, l10n.addVehicleRateFullDay, rate24HoursController, enable24Hours, onToggle24Hours, onChanged: (v) { if (outCityDayRateController.text.isEmpty) outCityDayRateController.text = v; }),
+        _packageRow(context, l10n.addVehicleRateFullDay, rate24HoursController, enable24Hours, onToggle24Hours),
         _packageRow(context, l10n.addVehicleRateWeekly, rateWeeklyController, enableWeekly, onToggleWeekly),
         _packageRow(context, l10n.addVehicleRateMonthly, rateMonthlyController, enableMonthly, onToggleMonthly),
         const SizedBox(height: 16),
@@ -130,16 +132,14 @@ class VehicleRatesStepWidget extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
-                _policyInput(context, l10n.addVehicleInCityDayRate, l10n.addVehicleInCityDayRateHint, rate24HoursController, onChanged: (v) { if (outCityDayRateController.text.isEmpty) outCityDayRateController.text = v; }),
-                const Divider(height: 20),
-                _policyInput(context, l10n.addVehicleOutCityDayRate, l10n.addVehicleOutCityDayRateHint, outCityDayRateController),
+                _policyInput(context, l10n.addVehicleInCityDayRate, l10n.addVehicleInCityDayRateHint, rate24HoursController),
               ],
             ),
           ),
         ),
         const SizedBox(height: 16),
 
-        CityRatesEditor(rates: cityRates, onChanged: onCityRatesChanged ?? (_) {}),
+        CityRatesEditor(rates: cityRates, onChanged: onCityRatesChanged ?? (_) {}, shopDefaults: shopDefaults, selectedShopDefaultIds: selectedShopDefaultIds, onSelectionChanged: onSelectionChanged),
         const SizedBox(height: 16),
 
         Text(l10n.addVehicleServiceType, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),

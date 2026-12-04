@@ -131,15 +131,12 @@ const _vehicle = VehicleEntity(
     hourly3: 3500,
     hourly6: 6000,
     daily24: 9000,
-    outOfCityDaily: 11500,
   ),
   weeklyRate: 52000,
   monthlyRate: 216000,
   securityDepositPkr: 20000,
   advanceRequiredPkr: 3000,
   extraHourPkr: 600,
-  extraKmPkr: 100,
-  outOfCityKmPerDay: 350,
   withDriverSurchargePkr: 1500,
   fuelPolicy: 'Same to Same',
   packages: [
@@ -306,13 +303,11 @@ void main() {
     });
   });
 
-  group('O07 in/out-city day rates', () {
-    testWidgets('shows both fields and typing the day rate prefills out-city', (tester) async {
+  group('O07 in-city day rate (out-city day rate deleted 2026-12-04)', () {
+    testWidgets('shows the in-city field and typing the day rate fills it', (tester) async {
       final rate24 = TextEditingController();
-      final outCity = TextEditingController();
       addTearDown(() {
         rate24.dispose();
-        outCity.dispose();
       });
       // The rates step is tall (and lives inside the wizard's
       // scrollable step content in production); the standalone pump
@@ -340,7 +335,7 @@ void main() {
         enableMonthly: true,
         onToggleMonthly: (_) {},
         rateMonthlyController: TextEditingController(text: '216000'),
-        outCityDayRateController: outCity,
+        selectedShopDefaultIds: const {},
         supportSelfDrive: true,
         onToggleSelfDrive: (_) {},
         supportWithDriver: false,
@@ -357,15 +352,17 @@ void main() {
       await tester.pump();
 
       expect(find.text('In-City Day Rate'), findsOneWidget);
-      expect(find.text('Out-City Day Rate'), findsOneWidget);
+      // The out-of-city day-rate field is gone with the modes —
+      // out-of-city is only the per-city rates list below it.
+      expect(find.text('Out-City Day Rate'), findsNothing);
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
 
-      // TextFields in order: 1h, 3h, 6h, 12h, 24h, in-city, out-city, ...
+      // TextFields in order: 1h, 3h, 6h, 12h, 24h, in-city, ...
       await tester.enterText(find.byType(TextField).at(4), '9000');
       await tester.pump();
 
-      expect(outCity.text, '9000');
-      // Shared controller: the 24h row and the in-city row show it too.
-      expect(find.text('9000'), findsNWidgets(3));
+      // Shared controller: the 24h row and the in-city row show it.
+      expect(find.text('9000'), findsNWidgets(2));
     });
   });
 
@@ -410,15 +407,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('In-City Rent Rates'), findsOneWidget);
-      expect(find.text('Out-City Rent Rates'), findsOneWidget);
-      // In-city: the package chips; out-city: day rate + extra-KM,
-      // shared across all packages.
+      // 2026-12-04: out-of-city is only the per-city rates list —
+      // the mode tabs (per day / per km / fixed route) are gone.
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Out-City Rent Rates'), findsNothing);
+      expect(find.text('Out-of-City Daily (24h)'), findsNothing);
+      expect(find.text('Extra KM Charge'), findsNothing);
+      expect(find.text('Per KM Pricing?'), findsNothing);
+      expect(find.text('Applies to all packages'), findsNothing);
+      // In-city: the package chips.
       expect(find.byType(ChoiceChip), findsNWidgets(7));
       expect(find.text('Monthly Package (30 Days)'), findsOneWidget);
-      expect(find.text('Out-of-City Daily (24h)'), findsOneWidget);
-      expect(find.text('Extra KM Charge'), findsOneWidget);
-      expect(find.text('Per KM Pricing?'), findsOneWidget);
-      expect(find.text('Applies to all packages'), findsOneWidget);
       expect(find.text('Save package'), findsOneWidget);
       // 09b no longer edits custom rates here — they pass through
       // unchanged on save; deposit / advance / fuel policy live on

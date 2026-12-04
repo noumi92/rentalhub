@@ -46,19 +46,23 @@ class BookingEntity extends Equatable {
   final int? kmLimit;
   final bool trackerCleared;
 
-  /// Gap (b): the fixed route chosen for an out-of-city trip, and
-  /// its denormalised display name (e.g. "Lahore → Islamabad") so
-  /// detail / return / agreement screens can show the route without
-  /// a lookup. Null on older bookings and on trips that were not
-  /// priced by fixed route — never invented.
-  final String? fixedRouteId;
-  final String? fixedRouteSummary;
+  /// The out-of-city trip summary line (e.g. "Hyderabad — 1 day —
+  /// Rs. 5,000") so detail / return / agreement screens can show
+  /// the destination without a lookup. Set from the picked city
+  /// rate only; null on in-city trips and on older bookings.
+  /// (2026-12-04: renamed from fixedRouteSummary when fixed
+  /// routes were deleted — it always carried the city-rate
+  /// summary for city-rate bookings.)
+  final String? destinationSummary;
 
-  /// Gap (b/c): the out-of-city pricing snapshot agreed at booking
-  /// time — the vehicle's mode ('perDay' | 'perKm' | 'fixedRoute')
-  /// and per-km rate (Rs/km) as they were when the trip was booked.
-  /// The return settlement reads these first, so an owner editing
-  /// the vehicle's rates mid-trip can never re-price a signed trip.
+  /// Legacy snapshot (2026-12-04): the out-of-city pricing agreed
+  /// at booking time — the vehicle's mode ('perDay' | 'perKm' |
+  /// 'fixedRoute') and per-km rate (Rs/km) as they were when the
+  /// trip was booked. Kept ONLY so the return settlement can
+  /// reconcile old per-km bookings; new bookings never set these
+  /// (the creation path no longer carries them). The return
+  /// settlement reads these first, so an owner editing the
+  /// vehicle's rates mid-trip can never re-price a signed trip.
   /// Null on older bookings (the return flow then falls back to the
   /// vehicle's current rates).
   final String? outCityMode;
@@ -149,8 +153,7 @@ class BookingEntity extends Equatable {
     this.tripType = 'in_city',
     this.kmLimit,
     this.trackerCleared = false,
-    this.fixedRouteId,
-    this.fixedRouteSummary,
+    this.destinationSummary,
     this.outCityMode,
     this.outCityPerKmPkr,
     this.origin,
@@ -189,8 +192,7 @@ class BookingEntity extends Equatable {
     String? tripType,
     int? kmLimit,
     bool? trackerCleared,
-    String? fixedRouteId,
-    String? fixedRouteSummary,
+    String? destinationSummary,
     String? outCityMode,
     int? outCityPerKmPkr,
     String? origin,
@@ -239,8 +241,7 @@ class BookingEntity extends Equatable {
       tripType: tripType ?? this.tripType,
       kmLimit: kmLimit ?? this.kmLimit,
       trackerCleared: trackerCleared ?? this.trackerCleared,
-      fixedRouteId: fixedRouteId ?? this.fixedRouteId,
-      fixedRouteSummary: fixedRouteSummary ?? this.fixedRouteSummary,
+      destinationSummary: destinationSummary ?? this.destinationSummary,
       outCityMode: outCityMode ?? this.outCityMode,
       outCityPerKmPkr: outCityPerKmPkr ?? this.outCityPerKmPkr,
       origin: origin ?? this.origin,
@@ -292,8 +293,7 @@ class BookingEntity extends Equatable {
         tripType,
         kmLimit,
         trackerCleared,
-        fixedRouteId,
-        fixedRouteSummary,
+        destinationSummary,
         outCityMode,
         outCityPerKmPkr,
         origin,

@@ -58,13 +58,14 @@ class ReturnLandingSection extends StatelessWidget {
             l10n.amountRs(formatRs(booking.totalAmount))),
         _row(context, l10n.returnFareRemaining,
             l10n.amountRs(formatRs(booking.remainingBalance))),
-        // Gap (b): the stored fixed route, shown when the trip was
-        // priced by fixed route — absent on older bookings and on
-        // non-route trips, so no row renders then.
-        if (booking.fixedRouteSummary != null &&
-            booking.fixedRouteSummary!.isNotEmpty)
+        // The stored out-of-city destination summary, shown when
+        // the trip was priced by a city rate — absent on older
+        // bookings and on non-city-rate trips, so no row renders
+        // then.
+        if (booking.destinationSummary != null &&
+            booking.destinationSummary!.isNotEmpty)
           _row(context, l10n.outCityFixedRouteLabel,
-              booking.fixedRouteSummary!),
+              booking.destinationSummary!),
         const SizedBox(height: 20),
         DebouncedButton(
           text: l10n.returnLandingStart,

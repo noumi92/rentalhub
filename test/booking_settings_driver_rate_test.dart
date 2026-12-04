@@ -5,7 +5,7 @@ import 'package:rentalhub/features/bookings/data/models/booking_settings_model.d
 import 'package:rentalhub/features/bookings/domain/entities/booking_settings_entity.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/package_tier_list.dart';
 import 'package:rentalhub/features/bookings/utils/package_pricing.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
+
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_booking_settings_view.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/manual_booking_car_step.dart';
@@ -33,7 +33,6 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 6000,
-      outOfCityDaily: 7500,
     ),
     weeklyRate: 36000,
     securityDepositPkr: 20000,
@@ -195,16 +194,12 @@ void main() {
       );
     });
 
-    test('fixed-route total adds the setting rate per day, never x price', () {
-      const route = FixedRouteEntity(
-        routeId: 'route-lhr-isb',
-        shopId: 'shop-1',
-        originCity: 'Lahore',
-        destinationCity: 'Islamabad',
-        distanceKm: 300,
-        fixedPricePkr: 18000,
-      );
-      final v = testVehicle.copyWith(outCityMode: 'fixedRoute');
+    test('city-rate total adds the setting rate per day, never x price', () {
+      // 2026-12-04: fixed routes are gone — the picked city rate
+      // is the flat trip price, plus the setting driver rate per day.
+      final rate = CityRateEntity(
+          city: 'Islamabad', durationHours: 24, pricePkr: 18000);
+      final v = testVehicle.copyWith(cityRates: [rate]);
       expect(
         ManualBookingPackageSelector.totalFor(
           vehicle: v,
@@ -213,7 +208,7 @@ void main() {
           isOutOfCity: true,
           pickup: pickup,
           returnTime: twoDays,
-          fixedRoute: route,
+          cityRate: rate,
           driverRatePerDayPkr: 2000,
         ),
         24000, // 18000 + 2000 x 2 days + 1 night x 2000 stay
@@ -226,7 +221,7 @@ void main() {
           isOutOfCity: true,
           pickup: pickup,
           returnTime: twoDays,
-          fixedRoute: route,
+          cityRate: rate,
         ),
         20000, // unset rate adds nothing; the night stay still applies
       );

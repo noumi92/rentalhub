@@ -22,8 +22,6 @@ import 'package:rentalhub/features/finance/data/datasources/security_deposit_dat
 import 'package:rentalhub/features/finance/data/datasources/shop_reset_data_source.dart';
 import 'package:rentalhub/features/finance/data/datasources/staff_data_source.dart';
 import 'package:rentalhub/features/finance/domain/entities/finance_settings_entity.dart';
-import 'package:rentalhub/features/fleet/data/datasources/fixed_route_remote_data_source.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
 import 'package:rentalhub/features/notifications/data/datasources/notification_data_source.dart';
 import 'package:rentalhub/features/owner/presentation/services/subscription_data_source.dart';
 import 'package:rentalhub/features/owner/presentation/services/kyc_media_upload_service.dart';
@@ -426,37 +424,6 @@ void main() {
   // the real shop doc `shop_shop-1` (owner_id 'shop-1'); the owner
   // always queries by the bare UID 'shop-1'.
   group('sweep: remaining data sources resolve both id forms (e)', () {
-    test('fixed routes: save canonicalizes, read finds both forms',
-        () async {
-      final fake = shopFirestore();
-      await seedShop(fake);
-      await fake.collection('fixed_routes').doc('route-legacy').set({
-        'routeId': 'route-legacy',
-        'shopId': 'shop-1',
-        'originCity': 'Lahore',
-        'destinationCity': 'Faisalabad',
-        'distanceKm': 180,
-        'fixedPricePkr': 12000,
-      });
-      final ds = FixedRouteRemoteDataSource(firestore: fake);
-      await ds.saveFixedRoute(const FixedRouteEntity(
-        routeId: 'route-new',
-        shopId: 'shop-1',
-        originCity: 'Lahore',
-        destinationCity: 'Islamabad',
-        distanceKm: 300,
-        fixedPricePkr: 18000,
-      ));
-      final stored = await fake
-          .collection('fixed_routes')
-          .doc('route-new')
-          .get();
-      expect(stored.data()?['shopId'], 'shop_shop-1');
-      final routes = await ds.getShopFixedRoutes('shop-1');
-      expect(routes.map((r) => r.routeId),
-          containsAll(['route-new', 'route-legacy']));
-    });
-
     test('blacklist: report canonicalizes, inbox finds both forms',
         () async {
       final fake = shopFirestore();

@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../../core/di/injection_container.dart';
-import '../../../../core/routing/route_names.dart';
-import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/app_feedback.dart';
-import '../../../../core/widgets/app_state_views.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../fleet/domain/entities/fixed_route_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
-import '../../../fleet/domain/usecases/get_shop_fixed_routes_usecase.dart';
 import '../../../fleet/domain/usecases/update_vehicle_pricing_usecase.dart';
 import '../widgets/city_rates_editor.dart';
 import '../widgets/fleet/boundary_map_card.dart';
@@ -17,11 +11,11 @@ import '../widgets/fleet/pricing_chrome.dart';
 import '../widgets/fleet/pricing_trip_charges.dart';
 
 /// 010b "Out-of-city rules" (deck p.4): the CAR-LEVEL shared rules
-/// applying to ALL packages — editable home-city boundary, the shop's
-/// fixed routes, trip charges (fuel policy, deposit, advance, driver
-/// night stay per night, tolls & parking). NO in-city pricing, NO
-/// per-package fields and NO boundary map: the model has no fields
-/// for them.
+/// applying to ALL packages — editable home-city boundary, the
+/// per-city out-of-city rates, trip charges (fuel policy, deposit,
+/// advance, driver night stay per night, tolls & parking). NO
+/// in-city pricing, NO per-package fields and NO boundary map: the
+/// model has no fields for them.
 class OwnerOutCityRulesView extends StatefulWidget {
   final VehicleEntity vehicle;
   final VoidCallback? onBack;
@@ -42,12 +36,12 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   // disposing them the moment the dialog pops races the pop
   // animation, which rebuilds the dialog's fields after dispose.
   late TextEditingController _boundaryCityController, _boundaryRadiusController;
-  List<FixedRouteEntity> _routes = [];
   List<CityRateEntity> _cityRates = [];
-  bool _loadingRoutes = true, _routesFailed = false, _isSaving = false, _discardConfirmed = false, _enableSecurityDeposit = false;
+  Set<String> _selectedShopDefaultIds = {};
+  bool _isSaving = false, _discardConfirmed = false, _enableSecurityDeposit = false;
   late String _initialSnapshot;
 
-  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}|${_cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}';
+  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}|${_cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}|${_selectedShopDefaultIds.join(',')}';
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   @override
@@ -60,13 +54,13 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     _fuelPolicy = v.fuelPolicy ?? 'Same to Same';
     _tollsPaidBy = v.tollsPaidBy ?? 'customer';
     _cityRates = List.of(v.cityRates);
+    _selectedShopDefaultIds = v.selectedShopDefaultIds.toSet();
     _enableSecurityDeposit = (v.securityDepositPkr ?? 0) > 0; _depositController = TextEditingController(text: (v.securityDepositPkr ?? 0).toString());
     _advancePercentController = TextEditingController(text: (v.advancePercent ?? 25).toString());
     // Unset night stay reads as the deck default (Rs 2,000/night).
     _nightStayController = TextEditingController(text: (v.driverNightStayPkr ?? kDefaultDriverNightStayPkr).toString());
     _boundaryCityController = TextEditingController(); _boundaryRadiusController = TextEditingController();
     _initialSnapshot = _snapshot();
-    _loadRoutes();
   }
 
   @override
@@ -77,24 +71,6 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     _boundaryCityController.dispose();
     _boundaryRadiusController.dispose();
     super.dispose();
-  }
-
-  Future<void> _loadRoutes() async {
-    // OW-m6: retry must clear the failure flag first.
-    if (mounted) {
-      setState(() {
-        _loadingRoutes = true;
-        _routesFailed = false;
-      });
-    }
-    try {
-      final routes = await sl<GetShopFixedRoutesUseCase>()(widget.vehicle.shopId);
-      if (!mounted) return;
-      setState(() { _routes = routes; _loadingRoutes = false; });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() { _routesFailed = true; _loadingRoutes = false; });
-    }
   }
 
   void _pop() {
@@ -168,7 +144,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     }
     setState(() => _isSaving = true);
     try {
-      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy, cityRates: _cityRates);
+      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, tollsPaidBy: _tollsPaidBy, cityRates: _cityRates, selectedShopDefaultIds: _selectedShopDefaultIds.toList());
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
         _initialSnapshot = _snapshot();
@@ -211,19 +187,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
                         onEdit: _editBoundary,
                       ),
                       const SizedBox(height: 18),
-                      Text(l10n.fixedRoutesTitle, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Text(l10n.fixedRoutesSubtitle, style: theme.textTheme.labelSmall),
-                      const SizedBox(height: 8),
-                      if (_loadingRoutes) const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
-                      else if (_routesFailed)
-                        AppErrorState(message: l10n.fixedRoutesLoadError, onRetry: _loadRoutes)
-                      else if (_routes.isEmpty) Text(l10n.fixedRoutesEmpty, style: theme.textTheme.bodyMedium)
-                      else ..._routes.map((r) => Card(margin: const EdgeInsets.only(bottom: 8), child: ListTile(leading: const Icon(Icons.route_rounded), title: Text(r.displayName, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(l10n.fixedRouteSummary(r.distanceKm, formatRs(r.fixedPricePkr)))))),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(icon: const Icon(Icons.add_rounded, size: 18), label: Text(l10n.fixedRouteAddButton), onPressed: () => context.push(RouteNames.ownerFixedRoutes)),
-                      const SizedBox(height: 18),
-                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v)),
+                      CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v), shopId: widget.vehicle.shopId, selectedShopDefaultIds: _selectedShopDefaultIds, onSelectionChanged: (s) => setState(() => _selectedShopDefaultIds = s)),
                       const SizedBox(height: 18),
                       PricingTripCharges(
                         depositController: _depositController,

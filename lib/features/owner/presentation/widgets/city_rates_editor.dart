@@ -1,30 +1,53 @@
 import 'package:flutter/material.dart';
 
 import '../../../fleet/domain/entities/vehicle_entity.dart';
+import 'shop_default_rates_section.dart';
 
-/// The per-city flat-rate editor shared by Add Vehicle and the
-/// out-of-city rules screen: one row per (destination city, trip
-/// length) — city + duration + flat trip price — with add / remove.
-/// The duration is picked from preset chips (1 hour … 30 days) or
-/// typed as a custom number of hours/days; hours is the stored
-/// unit. Rows are draft text until all three fields parse —
-/// [onChanged] only ever receives valid rates (non-empty city,
-/// duration > 0, price > 0), deduplicated by (city, duration)
+/// The per-city flat-rate editor shared by Add Vehicle, Manage
+/// Rates and the out-of-city rules screen: one row per (destination
+/// city, trip length) — city + duration + flat trip price — with
+/// add / remove. The duration is picked from preset chips (1 hour
+/// … 30 days) or typed as a custom number of hours/days; hours is
+/// the stored unit. Rows are draft text until all three fields
+/// parse — [onChanged] only ever receives valid rates (non-empty
+/// city, duration > 0, price > 0), deduplicated by (city, duration)
 /// (case-insensitive, first row wins), so the parent never has to
 /// validate. A city with no rate simply isn't in the list.
 ///
-/// A legacy rate (written before durations existed, `durationHours`
-/// null) shows an 'Any duration' chip and keeps its duration-less
+/// Each row keeps a STABLE package id ([CityRateEntity.id]): born
+/// with the row ([CityRateEntity.newId] in [_addRow]), it survives
+/// city/duration/price edits, so a shop default's link to the cars
+/// that offer it never breaks when the owner renames its city.
+/// Dedupe stays by (city, duration) — it guards against duplicate
+/// rows, it is not identity. A legacy rate (`durationHours` null)
+/// shows an 'Any duration' chip and keeps its duration-less
 /// meaning unless the owner picks a duration for it.
+///
+/// Below the car's own rates, the shop-defaults section
+/// ([ShopDefaultRatesSection]) lists the shop's default packages
+/// with checkboxes — which defaults THIS car offers. It renders
+/// only when the parent passes [shopId] or [shopDefaults]; the
+/// booking-settings screen (which edits the defaults themselves)
+/// passes neither.
 class CityRatesEditor extends StatefulWidget {
   const CityRatesEditor({
     super.key,
     required this.rates,
     required this.onChanged,
+    this.title = 'Out-of-city rates by city',
+    this.shopId,
+    this.shopDefaults,
+    this.selectedShopDefaultIds = const {},
+    this.onSelectionChanged,
   });
 
   final List<CityRateEntity> rates;
   final ValueChanged<List<CityRateEntity>> onChanged;
+  final String title;
+  final String? shopId;
+  final List<CityRateEntity>? shopDefaults;
+  final Set<String> selectedShopDefaultIds;
+  final ValueChanged<Set<String>>? onSelectionChanged;
 
   @override
   State<CityRatesEditor> createState() => _CityRatesEditorState();
@@ -32,14 +55,10 @@ class CityRatesEditor extends StatefulWidget {
 
 /// One preset duration chip: label + length in hours.
 const List<({String label, int hours})> _durationPresets = [
-  (label: '1 hour', hours: 1),
-  (label: '3 hours', hours: 3),
-  (label: '6 hours', hours: 6),
-  (label: '12 hours', hours: 12),
-  (label: '1 day', hours: 24),
-  (label: '2 days', hours: 48),
-  (label: '7 days', hours: 168),
-  (label: '30 days', hours: 720),
+  (label: '1 hour', hours: 1), (label: '3 hours', hours: 3),
+  (label: '6 hours', hours: 6), (label: '12 hours', hours: 12),
+  (label: '1 day', hours: 24), (label: '2 days', hours: 48),
+  (label: '7 days', hours: 168), (label: '30 days', hours: 720),
 ];
 
 class _CityRatesEditorState extends State<CityRatesEditor> {
@@ -53,6 +72,10 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
   late List<bool> _custom;
   late List<TextEditingController> _customValueControllers;
   late List<String> _customUnits;
+  // Per-row stable package id — born with the row, unchanged by
+  // edits (see the class doc). Existing rows keep their stored
+  // (or derived) id; new rows get a fresh one in [_addRow].
+  late List<String> _ids;
 
   @override
   void initState() {
@@ -72,6 +95,7 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
         widget.rates.length, (_) => TextEditingController());
     _customUnits =
         List<String>.generate(widget.rates.length, (_) => 'hours');
+    _ids = widget.rates.map((r) => r.id).toList();
   }
 
   @override
@@ -88,6 +112,20 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
     super.dispose();
   }
 
+  InputDecoration _inputDecoration(BuildContext context,
+      {required String label, String? hint}) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      isDense: true,
+      contentPadding:
+          const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+    );
+  }
+
   void _commit() {
     final seen = <String>{};
     final valid = <CityRateEntity>[];
@@ -100,11 +138,8 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
       }
       int? duration;
       if (_custom[i]) {
-        final value =
-            int.tryParse(_customValueControllers[i].text.trim()) ?? 0;
-        if (value <= 0) {
-          continue;
-        }
+        final value = int.tryParse(_customValueControllers[i].text.trim()) ?? 0;
+        if (value <= 0) continue;
         duration = value * (_customUnits[i] == 'days' ? 24 : 1);
       } else {
         duration = _durations[i];
@@ -119,8 +154,7 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
       if (!seen.add('${city.toLowerCase()}|${duration ?? 'any'}')) {
         continue;
       }
-      valid.add(CityRateEntity(
-          city: city, durationHours: duration, pricePkr: price));
+      valid.add(CityRateEntity(id: _ids[i], city: city, durationHours: duration, pricePkr: price));
     }
     widget.onChanged(valid);
   }
@@ -135,6 +169,7 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
       _custom.add(false);
       _customValueControllers.add(TextEditingController());
       _customUnits.add('hours');
+      _ids.add(CityRateEntity.newId());
     });
   }
 
@@ -147,6 +182,7 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
       _custom.removeAt(index);
       _customValueControllers.removeAt(index).dispose();
       _customUnits.removeAt(index);
+      _ids.removeAt(index);
     });
     _commit();
   }
@@ -177,18 +213,25 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
 
   @override
   Widget build(BuildContext context) {
+    final showShopDefaults =
+        widget.shopId != null || widget.shopDefaults != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Out-of-city rates by city',
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w600)),
+        Row(
+          children: [
+            // 2026-12-04: the title must flex — at 1.35x text scale
+            // it measures ~475 dp and overflows the 360 dp rate
+            // matrix (Audit §6) when it is a bare Text next to the
+            // add button.
+            Expanded(
+              child: Text(widget.title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+            ),
+            IconButton(icon: const Icon(Icons.add_rounded), tooltip: 'Add city rate', onPressed: _addRow),
+          ],
+        ),
         const SizedBox(height: 4),
-        Text(
-            'Set a flat rate for each city and trip length — e.g. Islamabad for 1 day, or for 7 days. A city with no rate uses the fixed route, then the out-of-city day rate.',
-            style: Theme.of(context).textTheme.bodySmall),
+        Text('Set a flat rate for each city and trip length — e.g. Islamabad for 1 day, or for 7 days.', style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 10),
         for (var i = 0; i < _cityControllers.length; i++) ...[
           Row(
@@ -199,19 +242,8 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
                   controller: _cityControllers[i],
                   textCapitalization: TextCapitalization.words,
                   onChanged: (_) => _commit(),
-                  decoration: InputDecoration(
-                    labelText: 'City',
-                    hintText: 'e.g. Islamabad',
-                    filled: true,
-                    fillColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 10),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
+                  decoration: _inputDecoration(context,
+                      label: 'City', hint: 'e.g. Islamabad'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -222,25 +254,11 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
                   keyboardType: TextInputType.number,
                   textAlign: TextAlign.end,
                   onChanged: (_) => _commit(),
-                  decoration: InputDecoration(
-                    labelText: 'Fare (Rs.)',
-                    filled: true,
-                    fillColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 10),
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10)),
-                  ),
+                  decoration:
+                      _inputDecoration(context, label: 'Fare (Rs.)'),
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.delete_outline_rounded, size: 20),
-                tooltip: 'Remove city rate',
-                onPressed: () => _removeRow(i),
-              ),
+              IconButton(icon: const Icon(Icons.delete_outline_rounded, size: 20), tooltip: 'Remove city rate', onPressed: () => _removeRow(i)),
             ],
           ),
           const SizedBox(height: 6),
@@ -249,23 +267,10 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
             runSpacing: 6,
             children: [
               if (_legacy[i])
-                ChoiceChip(
-                  label: const Text('Any duration'),
-                  selected: !_custom[i] && _durations[i] == null,
-                  onSelected: (_) => _pickAnyDuration(i),
-                ),
+                ChoiceChip(label: const Text('Any duration'), selected: !_custom[i] && _durations[i] == null, onSelected: (_) => _pickAnyDuration(i)),
               for (final preset in _durationPresets)
-                ChoiceChip(
-                  label: Text(preset.label),
-                  selected:
-                      !_custom[i] && _durations[i] == preset.hours,
-                  onSelected: (_) => _pickPreset(i, preset.hours),
-                ),
-              ChoiceChip(
-                label: const Text('Custom'),
-                selected: _custom[i],
-                onSelected: (_) => _pickCustom(i),
-              ),
+                ChoiceChip(label: Text(preset.label), selected: !_custom[i] && _durations[i] == preset.hours, onSelected: (_) => _pickPreset(i, preset.hours)),
+              ChoiceChip(label: const Text('Custom'), selected: _custom[i], onSelected: (_) => _pickCustom(i)),
             ],
           ),
           if (_custom[i]) ...[
@@ -278,28 +283,14 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
                     controller: _customValueControllers[i],
                     keyboardType: TextInputType.number,
                     onChanged: (_) => _commit(),
-                    decoration: InputDecoration(
-                      labelText: 'Duration',
-                      hintText: 'e.g. 2',
-                      filled: true,
-                      fillColor: Theme.of(context)
-                          .colorScheme
-                          .surfaceContainerHighest,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 10),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
+                    decoration: _inputDecoration(context,
+                        label: 'Duration', hint: 'e.g. 2'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 DropdownButton<String>(
                   value: _customUnits[i],
-                  items: const [
-                    DropdownMenuItem(value: 'hours', child: Text('Hours')),
-                    DropdownMenuItem(value: 'days', child: Text('Days')),
-                  ],
+                  items: const [DropdownMenuItem(value: 'hours', child: Text('Hours')), DropdownMenuItem(value: 'days', child: Text('Days'))],
                   onChanged: (u) {
                     if (u == null) return;
                     setState(() => _customUnits[i] = u);
@@ -311,11 +302,15 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
           ],
           const SizedBox(height: 10),
         ],
-        OutlinedButton.icon(
-          onPressed: _addRow,
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('Add city'),
-        ),
+        if (showShopDefaults) ...[
+          const SizedBox(height: 8),
+          ShopDefaultRatesSection(
+            shopId: widget.shopId,
+            shopDefaults: widget.shopDefaults,
+            selectedShopDefaultIds: widget.selectedShopDefaultIds,
+            onSelectionChanged: widget.onSelectionChanged ?? (_) {},
+          ),
+        ],
       ],
     );
   }

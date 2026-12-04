@@ -122,7 +122,7 @@ const _detailVehicle = VehicleEntity(
   plateNumber: 'LEA-24-4096',
   color: 'White',
   category: 'Hatchback',
-  rates: VehicleRatesEntity(daily24: 4500, outOfCityDaily: 5500),
+  rates: VehicleRatesEntity(daily24: 4500),
   securityDepositPkr: 50000,
 );
 
@@ -255,7 +255,7 @@ void main() {
       model: 'Corolla Grande',
       year: 2022,
       plateNumber: 'LEA-23-4567',
-      rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+      rates: VehicleRatesEntity(daily24: 8500),
     );
 
     testWidgets('thumbnail 110x95 beside the details, slim footer kept',
@@ -358,7 +358,7 @@ void main() {
       model: 'Corolla Grande',
       year: 2022,
       plateNumber: 'LEA-23-4567',
-      rates: VehicleRatesEntity(daily24: 8500, outOfCityDaily: 10500),
+      rates: VehicleRatesEntity(daily24: 8500),
     );
 
     Widget cardWrap(Widget child, {ThemeData? theme, Locale? locale}) {

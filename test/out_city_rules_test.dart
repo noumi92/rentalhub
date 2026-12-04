@@ -8,10 +8,10 @@ import 'package:rentalhub/features/owner/presentation/views/owner_out_city_rules
 import 'package:rentalhub/l10n/app_localizations.dart';
 
 // 010b "Out-of-city rules" (deck p.4): the car-level shared rules —
-// editable home-city boundary, the shop's fixed routes, trip charges
-// (fuel policy, deposit, advance, driver night stay per night,
-// tolls & parking). No in-city pricing, no per-package fields,
-// no boundary map.
+// editable home-city boundary, the per-city out-of-city rates,
+// trip charges (fuel policy, deposit, advance, driver night stay
+// per night, tolls & parking). No in-city pricing, no per-package
+// fields, no boundary map. Fixed routes were deleted 2026-12-04.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,7 +27,7 @@ void main() {
     model: 'Corolla GLi',
     year: 2022,
     plateNumber: 'LEA-22-7000',
-    rates: VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+    rates: VehicleRatesEntity(daily24: 7000),
     securityDepositPkr: 25000,
     advanceRequiredPkr: 2000,
     fuelPolicy: 'Same to Same',
@@ -56,7 +56,7 @@ void main() {
         model: 'Corolla GLi',
         year: 2022,
         plateNumber: 'LEA-22-7000',
-        rates: VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+        rates: VehicleRatesEntity(daily24: 7000),
         homeCity: 'Islamabad',
         homeCityRadiusKm: 60,
       );
@@ -73,27 +73,33 @@ void main() {
       expect(find.text('Fuel Policy'), findsOneWidget);
     });
 
-    testWidgets('fixed routes list renders with an Add route button', (tester) async {
-      await pumpRules(tester);
-      // Seeded in-memory routes for shop-1.
-      expect(find.text('Lahore → Islamabad'), findsOneWidget);
-      expect(find.text('Lahore → Murree'), findsOneWidget);
-      expect(find.text('Add Fixed Route'), findsOneWidget);
-    });
-
-    testWidgets('empty shop shows the fixed-routes empty state', (tester) async {
-      const emptyShop = VehicleEntity(
-        vehicleId: 'veh-rules-empty',
-        shopId: 'shop-no-routes',
+    testWidgets('city rates editor renders with the stored rates',
+        (tester) async {
+      final stored = VehicleEntity(
+        vehicleId: 'veh-rules-10b',
+        shopId: 'shop-1',
         make: 'Toyota',
         model: 'Corolla GLi',
         year: 2022,
         plateNumber: 'LEA-22-7000',
         rates: VehicleRatesEntity(daily24: 7000),
+        cityRates: [
+          CityRateEntity(city: 'Islamabad', durationHours: 24, pricePkr: 18000),
+        ],
       );
-      await pumpRules(tester, vehicle: emptyShop);
-      expect(find.text('No fixed routes yet — add your first destination below.'), findsOneWidget);
-      expect(find.text('Add Fixed Route'), findsOneWidget);
+      await pumpRules(tester, vehicle: stored);
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Islamabad'), findsOneWidget);
+      expect(find.byWidget(fieldWithText(tester, '18000')), findsOneWidget);
+    });
+
+    testWidgets('no city rates: the editor is empty but addable',
+        (tester) async {
+      await pumpRules(tester);
+      expect(find.text('Out-of-city rates by city'), findsOneWidget);
+      expect(find.text('Lahore → Islamabad'), findsNothing);
+      expect(find.text('Add Fixed Route'), findsNothing);
+      expect(find.byTooltip('Add city rate'), findsOneWidget);
     });
 
     testWidgets('night stay defaults to Rs 2,000 and tolls to Paid by customer', (tester) async {
@@ -117,7 +123,7 @@ void main() {
         model: 'Corolla GLi',
         year: 2022,
         plateNumber: 'LEA-22-7000',
-        rates: VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+        rates: VehicleRatesEntity(daily24: 7000),
         driverNightStayPkr: 2500,
         tollsPaidBy: 'included',
       );
@@ -156,7 +162,6 @@ void main() {
       expect(stored.securityDepositPkr, 30000);
       // Pricing the editor does not own is untouched.
       expect(stored.rates.daily24, 7000);
-      expect(stored.rates.outOfCityDaily, 9500);
     });
 
     testWidgets('edit night stay + tolls and Save rules persists them', (tester) async {
@@ -168,7 +173,7 @@ void main() {
         model: 'Corolla GLi',
         year: 2022,
         plateNumber: 'LEA-22-7001',
-        rates: VehicleRatesEntity(daily24: 7000, outOfCityDaily: 9500),
+        rates: VehicleRatesEntity(daily24: 7000),
         securityDepositPkr: 25000,
         advanceRequiredPkr: 3000,
         fuelPolicy: 'Same to Same',

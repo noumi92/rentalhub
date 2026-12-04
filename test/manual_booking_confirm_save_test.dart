@@ -9,7 +9,6 @@ import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart'
 import 'package:rentalhub/features/customer/data/datasources/customer_remote_data_source.dart';
 import 'package:rentalhub/features/customer/domain/entities/customer_entity.dart';
 import 'package:rentalhub/features/fleet/data/datasources/fleet_remote_data_source.dart';
-import 'package:rentalhub/features/fleet/domain/entities/fixed_route_entity.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/services/walk_in_booking_service.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_manual_booking_confirm_view.dart';
@@ -43,7 +42,6 @@ void main() {
       hourly3: 3500,
       hourly6: 6000,
       daily24: 6000,
-      outOfCityDaily: 7500,
     ),
     weeklyRate: 36000,
     securityDepositPkr: 20000,
@@ -265,7 +263,7 @@ void main() {
                 isOutOfCity: extra?['isOutOfCity'] as bool? ?? false,
                 pickupTime: extra?['pickupTime'] as DateTime,
                 returnTime: extra?['returnTime'] as DateTime,
-                fixedRoute: extra?['fixedRoute'] as FixedRouteEntity?,
+                cityRate: extra?['cityRate'] as CityRateEntity?,
                 rentAmount: extra?['rentAmount'] as int? ?? 0,
                 driverAmount: extra?['driverAmount'] as int? ?? 0,
                 discountAmountPkr:
@@ -437,7 +435,7 @@ void main() {
                 isOutOfCity: extra?['isOutOfCity'] as bool? ?? false,
                 pickupTime: extra?['pickupTime'] as DateTime,
                 returnTime: extra?['returnTime'] as DateTime,
-                fixedRoute: extra?['fixedRoute'] as FixedRouteEntity?,
+                cityRate: extra?['cityRate'] as CityRateEntity?,
                 rentAmount: extra?['rentAmount'] as int? ?? 0,
                 driverAmount: extra?['driverAmount'] as int? ?? 0,
                 discountAmountPkr:
@@ -560,7 +558,7 @@ void main() {
                 isOutOfCity: extra?['isOutOfCity'] as bool? ?? false,
                 pickupTime: extra?['pickupTime'] as DateTime,
                 returnTime: extra?['returnTime'] as DateTime,
-                fixedRoute: extra?['fixedRoute'] as FixedRouteEntity?,
+                cityRate: extra?['cityRate'] as CityRateEntity?,
                 rentAmount: extra?['rentAmount'] as int? ?? 0,
                 driverAmount: extra?['driverAmount'] as int? ?? 0,
                 discountAmountPkr:

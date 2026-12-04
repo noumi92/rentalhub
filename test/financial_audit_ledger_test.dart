@@ -690,12 +690,15 @@ void main() {
         totalAmount: total,
         advanceRequired: 3000,
         tripType: 'out_of_city',
-        outCityMode: 'perKm',
-        outCityPerKmPkr: 100,
       );
       await ds.verifyPayment(
           bookingId: created.bookingId, advanceAmount: advance);
-      return (await ds.getBookingById(created.bookingId))!;
+      // 2026-12-04: createBookingRequest no longer takes the
+      // per-km snapshot (the out-of-city modes are gone) — attach
+      // it directly: this group exercises the return settlement of
+      // an OLD per-km booking, whose snapshot BookingEntity keeps.
+      return (await ds.getBookingById(created.bookingId))!
+          .copyWith(outCityMode: 'perKm', outCityPerKmPkr: 100);
     }
 
     Future<List<FinanceTransferEntity>> bookingEntries(
