@@ -643,6 +643,7 @@ class _OfferFakeBookingDataSource extends BookingRemoteDataSource {
     double? depositAmountPkr,
     int? totalAmount,
     String? offerStatus,
+    String? advancePaymentMethod,
   }) async {
     calls++;
     lastStatus = status;

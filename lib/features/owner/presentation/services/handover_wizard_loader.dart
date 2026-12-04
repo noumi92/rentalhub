@@ -10,6 +10,7 @@ import '../../../../core/utils/shop_id_resolution.dart';
 import '../../../../core/utils/shop_name.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../customer/data/datasources/customer_remote_data_source.dart';
+import '../../../finance/data/datasources/security_deposit_data_source.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../handover/presentation/cubit/handover_wizard_cubit.dart';
 
@@ -96,6 +97,19 @@ class HandoverWizardLoader {
         wizard.setOdometer(mileage);
       }
     }
+    // Pre-fill deposit state when already collected at booking (e.g. walk-in).
+    try {
+      if (sl.isRegistered<SecurityDepositDataSource>()) {
+        final existingDep = await sl<SecurityDepositDataSource>()
+            .getByBookingId(booking.bookingId);
+        if (existingDep != null && existingDep.amount > 0) {
+          securityDeposit = existingDep.amount;
+          wizard.setDepositMethod(
+              booking.depositPaymentMethod ?? 'cash');
+          wizard.setDepositReceived(true);
+        }
+      }
+    } catch (_) {}
     // O26/O30: the customer's KYC photo (face check) + saved
     // signature (checks both `signatureB64` and `signatureUrl`).
     try {

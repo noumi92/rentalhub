@@ -152,6 +152,36 @@ class BookingLedgerService {
     );
   }
 
+  /// Upserts a deterministic event transfer (e.g. `deposit-refund` when
+  /// deductions are edited after recording a refund) so the ledger
+  /// always matches the latest settled figure.
+  Future<FinanceTransferEntity?> upsertEvent({
+    required BookingEntity booking,
+    required String event,
+    required String kind,
+    required String category,
+    required int amount,
+    String? paymentMethod,
+    String? note,
+  }) async {
+    if (amount <= 0) return null;
+    final id = transferIdFor(booking.bookingId, event);
+    final accountId = await _accountIdFor(booking.shopId, paymentMethod);
+    return transfers.addTransfer(
+      transferId: id,
+      shopId: booking.shopId,
+      accountId: accountId,
+      kind: kind,
+      category: category,
+      amountPkr: amount,
+      bookingId: booking.bookingId,
+      vehicleId: booking.vehicleId,
+      customerId: booking.customerId,
+      note: note ?? '$category for ${booking.bookingId}',
+      paymentMethod: normalizeMethod(paymentMethod),
+    );
+  }
+
   /// Dues collected later (Item 6, 2026-11-21): the customer pays
   /// a remaining balance after the trip, from the dues screen.
   /// Upserted — NOT [postOnce] — under `LEDGER-<bookingId>-dues`:

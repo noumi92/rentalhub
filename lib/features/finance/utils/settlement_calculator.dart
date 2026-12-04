@@ -78,10 +78,12 @@ class SettlementCalculator {
   static const int fuelDeficitNearEmpty = 4500; // 1/4 (25%)
 
   static int _fuelQuarters(String fuelLevel) {
-    if (fuelLevel.startsWith('1/4')) return 1;
-    if (fuelLevel.startsWith('2/4')) return 2;
-    if (fuelLevel.startsWith('3/4')) return 3;
-    if (fuelLevel.startsWith('4/4')) return 4;
+    final lower = fuelLevel.toLowerCase();
+    if (lower.startsWith('1/4') || lower.contains('25%') || lower.startsWith('2/8')) return 1;
+    if (lower.startsWith('2/4') || lower.contains('50%') || lower.startsWith('4/8') || lower.contains('half')) return 2;
+    if (lower.startsWith('3/4') || lower.contains('75%') || lower.startsWith('6/8')) return 3;
+    if (lower.startsWith('4/4') || lower.contains('100%') || lower.startsWith('8/8') || lower.contains('full')) return 4;
+    if (lower.startsWith('0') || lower.contains('empty')) return 0;
     return 4;
   }
 

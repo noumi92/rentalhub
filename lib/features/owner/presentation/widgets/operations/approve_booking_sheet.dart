@@ -279,6 +279,8 @@ class _ApproveBookingSheetState extends State<ApproveBookingSheet> {
         bookingId: widget.booking.bookingId,
         status: 'approved',
         selectedPaymentAccount: selected.number,
+        advancePaymentMethod:
+            selected.type == 'bank' ? 'bank_transfer' : selected.type,
         paymentDeadline: _deadline,
         advanceRequired: _editedAdvance,
         depositAmountPkr:

@@ -7,6 +7,7 @@ import '../../../../../core/theme/card_decoration.dart';
 
 class SettlementSummaryReceiptWidget extends StatelessWidget {
   final int totalKm;
+  final int? kmAllowance;
   final int excessKm;
   final int excessKmPenalty;
   final int extraKmRate;
@@ -35,6 +36,7 @@ class SettlementSummaryReceiptWidget extends StatelessWidget {
   const SettlementSummaryReceiptWidget({
     super.key,
     required this.totalKm,
+    this.kmAllowance,
     required this.excessKm,
     required this.excessKmPenalty,
     this.extraKmRate = 25,
@@ -70,7 +72,11 @@ class SettlementSummaryReceiptWidget extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _itemRow(context, l10n.returnReceiptTotalKm, '$totalKm KM'),
-          _itemRow(context, l10n.returnReceiptAllowance, '${totalKm - excessKm} KM'),
+          _itemRow(
+            context,
+            l10n.returnReceiptAllowance,
+            kmAllowance == null ? 'Unlimited' : '$kmAllowance KM',
+          ),
           // Gap (c): the per-km reconciliation, only for per-km-mode
           // bookings — rate, actual fare on the real km, and the
           // extra due / refund against the booked estimate.

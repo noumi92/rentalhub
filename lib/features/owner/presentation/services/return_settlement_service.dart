@@ -44,6 +44,7 @@ class ReturnSettlementService {
     List<String> handoverDamageNotes,
     int extraKmPkr,
     int extraHourPkr,
+    int dailyRatePkr,
     int deposit,
     int deductibleDamage,
     int extraCharges,
@@ -58,7 +59,8 @@ class ReturnSettlementService {
     var handoverNotes = const <String>[];
     var extraKmPkr = 100;
     var extraHourPkr = 0;
-    var deposit = fallbackDeposit;
+    var dailyRatePkr = 0;
+    var deposit = booking.depositAmountPkr?.round() ?? fallbackDeposit;
     var perKmPricing = const PerKmPricing();
     // Audit item 6 (O27/O28): damage reports and extra charges
     // recorded on their own screens fold into the settlement.
@@ -118,7 +120,10 @@ class ReturnSettlementService {
       if (vehicle.isNotEmpty) {
         extraKmPkr = 100;
         extraHourPkr = vehicle.first.extraHourPkr ?? 0;
-        deposit = vehicle.first.securityDepositPkr ?? deposit;
+        dailyRatePkr = vehicle.first.rates.daily24;
+        if (booking.depositAmountPkr == null) {
+          deposit = vehicle.first.securityDepositPkr ?? deposit;
+        }
         perKmPricing = PerKmPricing(
           driverAllowancePerDay:
               vehicle.first.withDriverSurchargePkr ?? 0,
@@ -126,17 +131,10 @@ class ReturnSettlementService {
         );
       }
       if (depositRecord != null) deposit = depositRecord.amount;
-      // Item 2: the same effective-deposit rule [finalizeReturn]
-      // applies (a handover that picked a deposit method but never
-      // received it means nothing was held). Without this the
-      // return screen settled its live receipt — and the refund
-      // step recorded its amount — against the VEHICLE's deposit
-      // while finalize settled against Rs 0, so the receipt, the
-      // recorded refund and the settlement doc disagreed and the
-      // ledger posted a refund for money never taken.
       if (depositRecord == null &&
           handover != null &&
-          handover.depositPaymentMethod != null &&
+          (handover.depositPaymentMethod != null ||
+              handover.wizardCompletedAt != null) &&
           handover.depositReceivedAt == null) {
         deposit = 0;
       }
@@ -147,6 +145,7 @@ class ReturnSettlementService {
       handoverDamageNotes: handoverNotes,
       extraKmPkr: extraKmPkr,
       extraHourPkr: extraHourPkr,
+      dailyRatePkr: dailyRatePkr,
       deposit: deposit,
       deductibleDamage: deductibleDamage,
       extraCharges: extraCharges,
@@ -507,14 +506,15 @@ class ReturnSettlementService {
       if (settlement['refundRecorded'] == true && refunded > 0) {
         final handover = await sl<HandoverLocalDataSource>()
             .getHandover(booking.bookingId);
-        await ledger.postOnce(
+        await ledger.upsertEvent(
           booking: booking,
           event: 'deposit-refund',
           kind: 'expense',
           category: 'deposit_refund',
           amount: refunded,
-          paymentMethod:
-              booking.depositPaymentMethod ?? handover?.depositPaymentMethod,
+          paymentMethod: (settlement['refundPaymentMethod'] as String?) ??
+              booking.depositPaymentMethod ??
+              handover?.depositPaymentMethod,
           note: 'Security refund for ${booking.bookingId}',
         );
       }
@@ -579,6 +579,7 @@ class ReturnSettlementService {
   static Future<void> recordRefund({
     required String bookingId,
     required int amount,
+    String? refundMethod,
     String? shopId,
     String? customerId,
   }) async {
@@ -605,6 +606,8 @@ class ReturnSettlementService {
           'customerId': resolvedCustomerId,
         'refundRecorded': true,
         'depositRefunded': amount,
+        if (refundMethod != null && refundMethod.isNotEmpty)
+          'refundPaymentMethod': refundMethod,
         'depositRefundedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       },
@@ -621,14 +624,15 @@ class ReturnSettlementService {
       if (booking == null) return;
       final handover =
           await sl<HandoverLocalDataSource>().getHandover(bookingId);
-      await sl<BookingLedgerService>().postOnce(
+      await sl<BookingLedgerService>().upsertEvent(
         booking: booking,
         event: 'deposit-refund',
         kind: 'expense',
         category: 'deposit_refund',
         amount: amount,
-        paymentMethod:
-            booking.depositPaymentMethod ?? handover?.depositPaymentMethod,
+        paymentMethod: refundMethod ??
+            booking.depositPaymentMethod ??
+            handover?.depositPaymentMethod,
         note: 'Security refund for $bookingId',
       );
     } catch (_) {}

@@ -577,6 +577,7 @@ class BookingRemoteDataSource {
     // so non-offer bookings behave exactly as before.
     int? totalAmount,
     String? offerStatus,
+    String? advancePaymentMethod,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -600,6 +601,7 @@ class BookingRemoteDataSource {
       depositAmountPkr: depositAmountPkr,
       totalAmount: totalAmount,
       offerStatus: offerStatus,
+      advancePaymentMethod: advancePaymentMethod,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -629,6 +631,9 @@ class BookingRemoteDataSource {
     }
     if (offerStatus != null) {
       fields['offerStatus'] = offerStatus;
+    }
+    if (advancePaymentMethod != null) {
+      fields['advancePaymentMethod'] = advancePaymentMethod;
     }
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {

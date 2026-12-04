@@ -71,7 +71,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
   int? _kmAllowance;
   int _deposit = 0;
   int _extraKmPkr = 100;
-  int _extraHourPkr = 0;
+  int _extraHourPkr = 0, _dailyRatePkr = 0;
   PerKmPricing _perKmPricing = const PerKmPricing();
   String _condition = 'good';
   Map<String, String?> _returnPhotos = const {'front': null, 'back': null, 'left': null, 'right': null};
@@ -125,7 +125,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
           _returnFuel = values.handoverFuelLevel!;
         }
         _handoverDamageNotes = values.handoverDamageNotes;
-        _extraKmPkr = values.extraKmPkr; _extraHourPkr = values.extraHourPkr; _perKmPricing = values.perKmPricing;
+        _extraKmPkr = values.extraKmPkr; _extraHourPkr = values.extraHourPkr; _dailyRatePkr = values.dailyRatePkr; _perKmPricing = values.perKmPricing;
         _deposit = values.deposit; _deductibleDamage = values.deductibleDamage; _extraCharges = values.extraCharges;
         _valuesLoaded = true;
       });
@@ -229,15 +229,15 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
                       const SizedBox(height: 12),
                       TextField(controller: _damageChargeController, keyboardType: TextInputType.number, onChanged: _onDamageChargeChanged, decoration: InputDecoration(labelText: l10n.returnDamageChargeLabel, hintText: l10n.returnDamageChargeHint, border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)), filled: true, fillColor: Theme.of(context).colorScheme.surfaceContainerHighest)),
                       const SizedBox(height: 12),
-                      ReturnLateFeeSection(overtimeHours: _overtimeHours, extraHourPkr: _extraHourPkr, controller: _lateFeeController, onChanged: (_) => setState(() => _lateFeeTouched = true)),
+                      ReturnLateFeeSection(overtimeHours: _overtimeHours, extraHourPkr: _extraHourPkr, dailyRatePkr: _dailyRatePkr, controller: _lateFeeController, onChanged: (_) => setState(() => _lateFeeTouched = true)),
                       if (_perKm == null) ...[const SizedBox(height: 12), ReturnMileageFeeSection(excessKm: breakdown.excessKm, extraKmPkr: _extraKmPkr, controller: _mileageFeeController, onChanged: (_) => setState(() => _mileageFeeTouched = true))],
                       const SizedBox(height: 16),
                       ReturnFarePaymentSection(booking: widget.booking, onCollected: (amount, method) => setState(() => _collected = (amount: amount, method: method)), extraFareDue: _perKm?.extraDue ?? 0, onExtraFareCollected: (amount, method) => setState(() => _extraFareCollected = (amount: amount, method: method)), onReturnedFromExtraCharges: _loadRealValues),
                       const SizedBox(height: 16),
-                      SettlementSummaryReceiptWidget(totalKm: breakdown.totalKmDriven, excessKm: breakdown.excessKm, excessKmPenalty: breakdown.excessKmCharge, extraKmRate: _extraKmPkr, fuelDeficitFee: breakdown.fuelDeficit, overtimeFee: breakdown.overtimeFee, damageCharge: breakdown.damageCharge, extraCharges: breakdown.extraCharges, securityDeposit: _deposit, netRefund: breakdown.netRefund, perKm: _perKm, amountOwed: breakdown.amountOwed),
+                      SettlementSummaryReceiptWidget(totalKm: breakdown.totalKmDriven, kmAllowance: _kmAllowance, excessKm: breakdown.excessKm, excessKmPenalty: breakdown.excessKmCharge, extraKmRate: _extraKmPkr, fuelDeficitFee: breakdown.fuelDeficit, overtimeFee: breakdown.overtimeFee, damageCharge: breakdown.damageCharge, extraCharges: breakdown.extraCharges, securityDeposit: _deposit, netRefund: breakdown.netRefund, perKm: _perKm, amountOwed: breakdown.amountOwed),
                       const SizedBox(height: 24),
                       // Finish build (O26): refund first, then close — the steps widget owns the refund record; close still runs _finalizeReturn below.
-                      ReturnPaymentSteps(bookingId: widget.booking.bookingId, shopId: widget.booking.shopId, customerId: widget.booking.customerId, netRefund: breakdown.netRefund, amountOwed: breakdown.amountOwed, isFinalizing: _isFinalizing, onCompleteClose: _finalizeReturn),
+                      ReturnPaymentSteps(bookingId: widget.booking.bookingId, shopId: widget.booking.shopId, customerId: widget.booking.customerId, netRefund: breakdown.netRefund, amountOwed: breakdown.amountOwed, initialRefundMethod: widget.booking.depositPaymentMethod, isFinalizing: _isFinalizing, onCompleteClose: _finalizeReturn),
                     ],
                   ),
                 ),

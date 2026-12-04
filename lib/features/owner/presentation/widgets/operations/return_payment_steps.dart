@@ -33,6 +33,7 @@ class ReturnPaymentSteps extends StatefulWidget {
   /// PW-21: what the customer still owes when the deductions exceed
   /// the deposit (SettlementBreakdown.amountOwed). 0 hides the step.
   final int amountOwed;
+  final String? initialRefundMethod;
 
   const ReturnPaymentSteps({
     super.key,
@@ -43,6 +44,7 @@ class ReturnPaymentSteps extends StatefulWidget {
     required this.isFinalizing,
     required this.onCompleteClose,
     this.amountOwed = 0,
+    this.initialRefundMethod,
   });
 
   @override
@@ -52,6 +54,7 @@ class ReturnPaymentSteps extends StatefulWidget {
 class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
   bool _refundRecorded = false;
   int _refundAmount = 0;
+  late String _refundMethodPick = widget.initialRefundMethod ?? 'cash';
   bool _isRecordingRefund = false;
   // PW-21: the owed-amount collection, persisted on the settlement
   // doc via [ReturnSettlementService.recordOwedCollected] (and
@@ -74,6 +77,12 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
         _refundRecorded &&
         _refundAmount != widget.netRefund) {
       _refundRecorded = false;
+    }
+    if (widget.amountOwed != oldWidget.amountOwed &&
+        _owedCollected > 0 &&
+        _owedCollected != widget.amountOwed) {
+      _owedCollected = 0;
+      _owedMethod = null;
     }
   }
 
@@ -101,6 +110,7 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
       await ReturnSettlementService.recordRefund(
         bookingId: widget.bookingId,
         amount: widget.netRefund,
+        refundMethod: _refundMethodPick,
         shopId: widget.shopId,
         customerId: widget.customerId,
       );
@@ -226,6 +236,21 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
           ] else ...[
             _row(context, l10n.returnRefundDeposit,
                 l10n.amountRs(formatRs(widget.netRefund))),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                for (final m in const ['cash', 'jazzcash', 'easypaisa', 'bank_transfer'])
+                  ChoiceChip(
+                    key: ValueKey('refund_method_$m'),
+                    avatar: PaymentMethodIcon(type: m, size: 16),
+                    label: Text(_methodLabel(l10n, m)),
+                    selected: _refundMethodPick == m,
+                    onSelected: (_) => setState(() => _refundMethodPick = m),
+                  ),
+              ],
+            ),
             const SizedBox(height: 12),
             DebouncedButton(
               text: _isRecordingRefund

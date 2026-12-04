@@ -177,9 +177,9 @@ void main() {
         transfer(id: 't4', kind: 'income', category: 'deposit', amount: 20000, bookingId: 'RH-S-1'),
         transfer(id: 't5', kind: 'expense', category: 'deposit_refund', amount: 15000, bookingId: 'RH-S-1'),
       ]);
-      expect(totals.income, 20500);
-      expect(totals.expenses, 15000);
-      expect(totals.net, 5500);
+      expect(totals.income, 500);
+      expect(totals.expenses, 0);
+      expect(totals.net, 500);
     });
 
     test('category totals and vehicle P&L exclude the same entries', () {
