@@ -131,7 +131,7 @@ class ContractPaperSheet extends StatelessWidget {
           if (handoverPhotoCount != null)
             _fieldRow(context, l10n.agreementWizardHandoverPhotos,
                 l10n.agreementWizardPhotoCount(handoverPhotoCount!)),
-          _fieldRow(context, l10n.contractFieldTotalPaid, l10n.amountRs(formatRs(booking.totalAmount))),
+          _fieldRow(context, l10n.bookingFareTotal, l10n.amountRs(formatRs(booking.totalAmount))),
           _fieldRow(context, l10n.contractFieldAdvance, l10n.amountRs(formatRs(booking.advancePaid))),
           _fieldRow(context, l10n.contractFieldRemaining, l10n.amountRs(formatRs(booking.remainingBalance))),
           _fieldRow(context, l10n.contractFieldDeposit,
@@ -213,8 +213,8 @@ class ContractPaperSheet extends StatelessWidget {
         if (png != null)
           Image.memory(png, width: 110, height: 44, fit: BoxFit.contain)
         else
-          const Icon(Icons.verified_rounded,
-              color: AppColors.accentSuccess, size: 24),
+          const Icon(Icons.hourglass_empty_rounded,
+              color: AppColors.textSecondary, size: 24),
         const SizedBox(height: 2),
         // C8: theme font slots with explicit dark-on-paper colours
         // (was hardcoded 11 / 9.5sp with no colour).
@@ -223,7 +223,7 @@ class ContractPaperSheet extends StatelessWidget {
                   fontWeight: FontWeight.w500,
                   color: AppColors.primary,
                 )),
-        Text(caption,
+        Text(png != null ? caption : AppLocalizations.of(context)!.contractGuarantorPending,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   color: AppColors.textSecondary,
                 )),

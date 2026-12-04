@@ -128,8 +128,11 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                       children: [
                         Chip(
                           label: Text(_statusLabel(l10n, b.status)),
-                          backgroundColor:
-                              AppColors.successContainerFor(brightness),
+                          backgroundColor: const {'rejected', 'cancelled', 'disputed'}.contains(b.status)
+                              ? Theme.of(context).colorScheme.errorContainer
+                              : const {'requested', 'payment_submitted'}.contains(b.status)
+                                  ? AppColors.orangeContainerFor(brightness)
+                                  : AppColors.successContainerFor(brightness),
                         ),
                         Chip(
                           label: Text(isWalkIn

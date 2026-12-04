@@ -108,6 +108,7 @@ class HandoverWizardFinalize {
       ownerSignaturePng: sigs.owner,
       guarantorSignaturePng: includeGuarantor ? sigs.guarantor : null,
       isOnline: isOnline,
+      tripType: booking.tripType,
     );
     final pdfBytes = entity.agreementPdfB64 == null
         ? null

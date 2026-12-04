@@ -102,18 +102,39 @@ class HandoverReceiptSheet extends StatelessWidget {
             const SizedBox(height: 12),
             _row(context, l10n.handoverWizardAdvancePaid,
                 l10n.amountRs(formatRs(booking.advancePaid)), true),
-            _row(context, l10n.handoverBalanceDue,
-                l10n.amountRs(formatRs(balanceDue)), balanceReceived),
-            _row(context, l10n.returnReceiptDepositHeld,
-                l10n.amountRs(formatRs(securityDeposit)), depositReceived),
-            const SizedBox(height: 8),
-            Text(
-              l10n.amountRs(formatRs(booking.totalAmount)),
-              textAlign: TextAlign.end,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(fontWeight: FontWeight.w600),
+            _row(
+              context,
+              l10n.handoverBalanceDue,
+              balanceMethod != null && balanceReceived
+                  ? '${l10n.amountRs(formatRs(balanceDue))} ($balanceMethod)'
+                  : l10n.amountRs(formatRs(balanceDue)),
+              balanceReceived,
+            ),
+            _row(
+              context,
+              l10n.returnReceiptDepositHeld,
+              depositMethod != null && depositReceived
+                  ? '${l10n.amountRs(formatRs(securityDeposit))} ($depositMethod)'
+                  : l10n.amountRs(formatRs(securityDeposit)),
+              depositReceived,
+            ),
+            const Divider(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(l10n.bookingFareTotal,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  l10n.amountRs(formatRs(booking.totalAmount)),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
             ),
           ],
         ),

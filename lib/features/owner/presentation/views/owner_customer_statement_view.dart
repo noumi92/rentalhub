@@ -86,16 +86,15 @@ class _OwnerCustomerStatementViewState
   // OW-m7: dues count only due statuses (same set as customer
   // detail) — cancelled bookings no longer inflate the total.
   static const _dueStatuses = {'approved', 'paid', 'active', 'completed'};
-  int get _totalDue => _bookings
-      .where((b) => _dueStatuses.contains(b.status) && b.remainingBalance > 0)
-      .fold(0, (total, b) => total + b.remainingBalance);
+  List<BookingEntity> get _dueBookings => _bookings.where((b) => _dueStatuses.contains(b.status)).toList();
+  int get _totalDue => _dueBookings.where((b) => b.remainingBalance > 0).fold(0, (total, b) => total + b.remainingBalance);
 
   String _statementText(BuildContext context, AppLocalizations l10n) {
     // OW-m7: locale-aware dates, not raw d/m/y.
     final locale = Localizations.localeOf(context).languageCode;
     final lines = <String>[
       l10n.financeStatementMessageTitle(_customerName),
-      for (final b in _bookings)
+      for (final b in _dueBookings)
         l10n.financeStatementMessageRow(
           b.bookingId,
           DateFormat.yMd(locale).format(b.pickupTime),
@@ -129,7 +128,7 @@ class _OwnerCustomerStatementViewState
         shopName: _bookings.firstOrNull?.shopName ?? '—',
         customerName: _customerName,
         customerPhone: _customerPhone,
-        bookings: _bookings,
+        bookings: _dueBookings,
       );
       final dir = await getApplicationDocumentsDirectory();
       final file = File(
@@ -153,7 +152,7 @@ class _OwnerCustomerStatementViewState
         shopName: _bookings.firstOrNull?.shopName ?? '—',
         customerName: _customerName,
         customerPhone: _customerPhone,
-        bookings: _bookings,
+        bookings: _dueBookings,
       );
       await SharePlus.instance.share(
         ShareParams(

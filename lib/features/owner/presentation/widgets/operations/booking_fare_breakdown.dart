@@ -87,7 +87,7 @@ class BookingFareBreakdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final days = bookingDayCount(booking);
-    final isOutOfCity = booking.tripType == 'out_of_city';
+    final isOutOfCity = booking.isOutOfCity;
     final nights = nightStayNightsFor(booking.pickupTime, booking.returnTime);
     final stay = nightStayTotal ??
         (vehicle == null
@@ -157,8 +157,10 @@ class BookingFareBreakdown extends StatelessWidget {
                 booking.destinationSummary!.isNotEmpty)
               _row(context, l10n.outCityFixedRouteLabel,
                   booking.destinationSummary!),
-            if (const {'1h', '3h', '6h', '12h'}
-                .contains(booking.packageType.toLowerCase()))
+            if (const {'1h', '3h', '6h', '12h', 'weekly', 'monthly'}
+                    .contains(booking.packageType.toLowerCase()) ||
+                (booking.destinationSummary != null &&
+                    booking.destinationSummary!.isNotEmpty))
               _row(
                 context,
                 'Package (${booking.packageType})',
@@ -170,11 +172,25 @@ class BookingFareBreakdown extends StatelessWidget {
               _row(
                   context,
                   l10n.bookingFareDailyRateTimes(days),
-                  l10n.amountRs(formatRs(rate * days))),
+                  l10n.amountRs(formatRs(booking.totalAmount - stay))),
             ],
             if (stay > 0)
               _row(context, l10n.bookingFareNightStay(nights),
                   l10n.amountRs(formatRs(stay))),
+            if (booking.discountAmountPkr != null &&
+                booking.discountAmountPkr! > 0)
+              _row(
+                context,
+                l10n.manualBookingDiscountLine,
+                '− ${l10n.amountRs(formatRs(booking.discountAmountPkr!.round()))}',
+              ),
+            if (booking.depositAmountPkr != null &&
+                booking.depositAmountPkr! > 0)
+              _row(
+                context,
+                l10n.summarySecurityDeposit,
+                l10n.amountRs(formatRs(booking.depositAmountPkr!.round())),
+              ),
             if (isOutOfCity && (vehicle != null || tolls != null))
               _note(
                   context,

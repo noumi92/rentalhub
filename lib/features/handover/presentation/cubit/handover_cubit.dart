@@ -164,6 +164,9 @@ class HandoverCubit extends Cubit<HandoverState> {
     String customerSignatureSvg = '',
     String ownerSignatureSvg = '',
     bool isOnline = false,
+    String tripType = 'in_city',
+    int? driverNightStayPkr,
+    String? tollsPaidBy,
   }) async {
     final pdfBytes = await PdfContractGenerator.generateA4Agreement(
       agreementId: bookingId,
@@ -174,6 +177,9 @@ class HandoverCubit extends Cubit<HandoverState> {
       vehicleDetails: vehicleDetails,
       packageType: packageType,
       isWithDriver: isWithDriver,
+      tripType: tripType,
+      driverNightStayPkr: driverNightStayPkr,
+      tollsPaidBy: tollsPaidBy,
       pickupTime: pickupTime ?? DateTime.now(),
       returnTime: returnTime ?? DateTime.now().add(const Duration(days: 1)),
       handedOverAt: tripStartAt ?? DateTime.now(),
