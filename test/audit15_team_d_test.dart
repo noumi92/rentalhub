@@ -9,7 +9,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:rentalhub/core/di/injection_container.dart' as di;
 import 'package:rentalhub/features/blacklist/data/datasources/blacklist_remote_data_source.dart';
 import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart';
-import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/kyc_draft.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/step1_cnic.dart';
 import 'package:rentalhub/features/owner/presentation/views/add_customer/step2_photo.dart';
@@ -19,7 +18,6 @@ import 'package:rentalhub/features/owner/presentation/views/owner_add_customer_w
 import 'package:rentalhub/features/owner/presentation/views/owner_blacklist_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_record_damage_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_record_extra_charges_view.dart';
-import 'package:rentalhub/features/owner/presentation/widgets/manual_booking_package_selector.dart';
 import 'package:rentalhub/features/trust/domain/entities/kyc_document_entity.dart';
 import 'package:rentalhub/features/trust/domain/repositories/kyc_repository.dart';
 import 'package:rentalhub/features/trust/domain/usecases/upload_kyc_document_usecase.dart';
