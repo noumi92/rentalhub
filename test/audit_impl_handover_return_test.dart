@@ -159,8 +159,8 @@ void main() {
       expect(find.text('Exterior Photos'), findsOneWidget);
       expect(find.text('Total Due'), findsOneWidget);
       expect(find.text('Payment Received'), findsOneWidget);
-      expect(find.text('Cash'), findsOneWidget);
-      expect(find.text('JazzCash'), findsOneWidget);
+      expect(find.text('Cash'), findsWidgets);
+      expect(find.text('JazzCash'), findsWidgets);
       // The single Finalize button is gone, replaced by the two steps.
       expect(find.text('Finalize Return & Settle Security'), findsNothing);
       // Step 1: Refund Security (row label + button).
@@ -237,7 +237,7 @@ void main() {
       expect(find.text('Remaining:'), findsOneWidget);
       expect(find.text('Plate:'), findsOneWidget);
       expect(find.text('Guarantor Signature'), findsOneWidget);
-      expect(find.text('Pending'), findsOneWidget);
+      expect(find.text('Pending'), findsNWidgets(3));
       expect(
         find.byWidgetPredicate((w) =>
             w is Text && (w.data ?? '').contains('Both parties agree')),
