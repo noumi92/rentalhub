@@ -49,7 +49,7 @@ void main() {
       expect(find.text('Coming Soon'), findsNWidgets(2));
       expect(find.textContaining('Upgrade to'), findsNothing);
       expect(find.text('Monthly'), findsOneWidget);
-      expect(find.textContaining('Save 17%'), findsOneWidget);
+      expect(find.text('Yearly'), findsOneWidget);
       expect(find.text('Example prices — final pricing to be decided'),
           findsOneWidget);
       expect(

@@ -13,12 +13,28 @@ class AdvanceDepositNoticeCard extends StatelessWidget {
   /// agreement PDF and the return settlement use) applies, never the
   /// old hardcoded Rs. 1,500 figure.
   final int? driverNightStayPkr;
+  final String? tripType;
 
   const AdvanceDepositNoticeCard({
     super.key,
     required this.isWithDriver,
     this.driverNightStayPkr,
+    this.tripType,
   });
+
+  String _bodyText(AppLocalizations l10n) {
+    if (!isWithDriver) return l10n.advanceNoticeSelfDrive;
+    if (tripType == 'in_city') {
+      return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.';
+    }
+    if (tripType == 'out_of_city' &&
+        (driverNightStayPkr == null || driverNightStayPkr! <= 0)) {
+      return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Outstation overnight driver stay charges apply as agreed with the showroom.';
+    }
+    return l10n.advanceNoticeWithDriver(
+      l10n.amountRs(formatRs(driverNightStayPkr ?? kDefaultDriverNightStayPkr)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +68,7 @@ class AdvanceDepositNoticeCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            isWithDriver
-                ? l10n.advanceNoticeWithDriver(l10n.amountRs(formatRs(
-                    driverNightStayPkr ?? kDefaultDriverNightStayPkr)))
-                : l10n.advanceNoticeSelfDrive,
+            _bodyText(l10n),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(height: 1.45),
           ),
         ],

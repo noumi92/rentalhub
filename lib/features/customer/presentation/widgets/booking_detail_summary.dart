@@ -38,16 +38,20 @@ class BookingDetailSummary extends StatelessWidget {
           _row(context, l10n.summaryPlate, b.vehiclePlate ?? '—'),
           _row(context, l10n.packageLabel, b.packageType),
           _row(context, l10n.summaryDriveMode, b.isWithDriver ? l10n.summaryWithDriver : l10n.summarySelfDrive),
-          _row(context, l10n.summaryTrip, b.tripType == 'out_city' ? l10n.outOfCity : l10n.inCity),
+          _row(context, l10n.summaryTrip, (b.tripType == 'out_of_city' || b.tripType == 'out_city') ? l10n.outOfCity : l10n.inCity),
           if (b.destinationSummary != null && b.destinationSummary!.isNotEmpty)
             _row(context, l10n.outCityFixedRouteLabel, b.destinationSummary!),
           _row(context, l10n.pickupLabel, _formatDateTime(context, b.pickupTime)),
           _row(context, l10n.summaryReturn, _formatDateTime(context, b.returnTime)),
           const Divider(height: 18),
-          _row(context, l10n.summaryTotal, l10n.amountRs(formatRs(b.totalAmount)), bold: true),
-          _row(context, l10n.summaryAdvanceRequired, l10n.amountRs(formatRs(b.advanceRequired))),
+          if (b.hasPendingOffer) ...[
+            _row(context, 'Your Offer (Pending)', l10n.amountRs(formatRs(b.offeredPricePkr!)), bold: true),
+            _row(context, 'Showroom Rate', l10n.amountRs(formatRs(b.totalAmount))),
+          ] else
+            _row(context, l10n.summaryTotal, l10n.amountRs(formatRs(b.totalAmount)), bold: true),
+          _row(context, l10n.summaryAdvanceRequired, l10n.amountRs(formatRs(b.hasPendingOffer && b.totalAmount > 0 ? (b.offeredPricePkr! * b.advanceRequired / b.totalAmount).round().clamp(0, b.offeredPricePkr!) : b.advanceRequired))),
           _row(context, l10n.summaryAdvancePaid, l10n.amountRs(formatRs(b.advancePaid))),
-          _row(context, l10n.summaryRemaining, l10n.amountRs(formatRs(b.remainingBalance)), bold: true),
+          _row(context, l10n.summaryRemaining, l10n.amountRs(formatRs(b.hasPendingOffer ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30) : b.remainingBalance)), bold: true),
         ],
       ),
     );

@@ -336,9 +336,8 @@ class AppRouter {
                     shopName: shopName,
                     shopPhone: shopPhone,
                     shopOwnerId: shopOwnerId,
-                    onBookNow: () => context.push(
-                      RouteNames.customerPackagePicker
-                          .replaceFirst(':vehicleId', vehicle.vehicleId),
+                    onBookNowWithDriver: (withDriver) => context.push(
+                      '${RouteNames.customerPackagePicker.replaceFirst(':vehicleId', vehicle.vehicleId)}?withDriver=$withDriver',
                     ),
                     onBack: () => context.pop(),
                   ),
@@ -365,6 +364,8 @@ class AppRouter {
                     dailyWithDriverRate: vehicle.rates.daily24,
                     hourlyRate: vehicle.rates.hourly1,
                     vehicle: vehicle,
+                    initialWithDriver:
+                        state.uri.queryParameters['withDriver'] == 'true',
                     onProceedToReview: (draft) => context.push(
                       RouteNames.customerReviewBooking
                           .replaceFirst(':id', vehicle.vehicleId),

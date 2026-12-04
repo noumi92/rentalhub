@@ -857,13 +857,13 @@ abstract class AppLocalizations {
   /// No description provided for @locationPermissionExplainer.
   ///
   /// In en, this message translates to:
-  /// **'RentalHub uses your real-time GPS coordinates to calculate road distances and discover verified rental showrooms within 1–5 km around you in Pakistan.'**
+  /// **'RentalHub uses your location to discover nearby rental showrooms around you in Pakistan.'**
   String get locationPermissionExplainer;
 
   /// No description provided for @emptyRadarExpandHint.
   ///
   /// In en, this message translates to:
-  /// **'Expand your GPS discovery radius to 5 km to view accredited showrooms nearby.'**
+  /// **'Try expanding your discovery radius to view more showrooms nearby.'**
   String get emptyRadarExpandHint;
 
   /// No description provided for @emptyRadarExpandToKm.
@@ -1277,7 +1277,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletTitle.
   ///
   /// In en, this message translates to:
-  /// **'Wallet & Security Escrow'**
+  /// **'Payments & Security'**
   String get walletTitle;
 
   /// No description provided for @walletActiveEscrow.
@@ -1295,7 +1295,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletSecurityEscrow.
   ///
   /// In en, this message translates to:
-  /// **'Security Escrow'**
+  /// **'Security with Shop'**
   String get walletSecurityEscrow;
 
   /// No description provided for @walletLedger.
@@ -1787,7 +1787,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportDisputeHint.
   ///
   /// In en, this message translates to:
-  /// **'Overcharged or Security withheld? File an arbitration claim.'**
+  /// **'Overcharged or Security withheld? File a dispute for review.'**
   String get supportDisputeHint;
 
   /// No description provided for @supportFaqTitle.
@@ -1829,7 +1829,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportFaqA1.
   ///
   /// In en, this message translates to:
-  /// **'Your advance payment locks the vehicle exclusively for your scheduled time and guarantees showroom reservation. It is safely recorded and deducted from your final bill.'**
+  /// **'Once the showroom verifies your advance payment proof, your booking is confirmed and the advance is deducted from your final bill.'**
   String get supportFaqA1;
 
   /// No description provided for @supportFaqQ2.
@@ -1883,7 +1883,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportMessageHint.
   ///
   /// In en, this message translates to:
-  /// **'Tell us what went wrong. Our team will reach you on WhatsApp — replies do not appear in the app yet.'**
+  /// **'Tell us what went wrong. You can track status and replies under My Support Tickets below.'**
   String get supportMessageHint;
 
   /// No description provided for @supportUrgencyLabel.
@@ -1913,7 +1913,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportMessageSent.
   ///
   /// In en, this message translates to:
-  /// **'Message sent. Our team will contact you on WhatsApp.'**
+  /// **'Support ticket submitted. You can track updates below.'**
   String get supportMessageSent;
 
   /// No description provided for @sosTitle.
@@ -1931,7 +1931,7 @@ abstract class AppLocalizations {
   /// No description provided for @sosExplainer.
   ///
   /// In en, this message translates to:
-  /// **'The SOS button calls Police 15. You can also call Rescue 1122 or share your live location with your showroom.'**
+  /// **'The SOS button calls Police 15. You can also call Rescue 1122. To share your live location with your showroom, open your active booking.'**
   String get sosExplainer;
 
   /// No description provided for @sosCallPolice.
@@ -2423,7 +2423,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentVerified.
   ///
   /// In en, this message translates to:
-  /// **'RentalHub Verified'**
+  /// **'Showroom Account'**
   String get paymentVerified;
 
   /// No description provided for @paymentApprovedTitle.
@@ -2435,7 +2435,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentPayHint.
   ///
   /// In en, this message translates to:
-  /// **'Pay to the verified showroom accounts below and capture a screenshot of your transfer.'**
+  /// **'Transfer to the showroom account below and upload a screenshot of your receipt.'**
   String get paymentPayHint;
 
   /// No description provided for @paymentNoAccounts.
@@ -2657,7 +2657,7 @@ abstract class AppLocalizations {
   /// No description provided for @pkgDailyDesc.
   ///
   /// In en, this message translates to:
-  /// **'Full day flexibility with grace return period'**
+  /// **'Full 24-hour rental'**
   String get pkgDailyDesc;
 
   /// No description provided for @pkgWeeklyDesc.
@@ -3125,7 +3125,7 @@ abstract class AppLocalizations {
   /// No description provided for @kycVaultNote.
   ///
   /// In en, this message translates to:
-  /// **'Private encrypted vault • CNIC verification'**
+  /// **'Private document storage • Manual CNIC verification'**
   String get kycVaultNote;
 
   /// No description provided for @kycStatusSubmitted.
@@ -3383,7 +3383,7 @@ abstract class AppLocalizations {
   /// No description provided for @advanceNoticeWithDriver.
   ///
   /// In en, this message translates to:
-  /// **'• Chauffeur arrives at showroom/pickup point 15 mins early.\n• Advance payment confirms vehicle lock and fuel reservation.\n• Outstation overnight stay: {nightStay}/night driver food & lodge.'**
+  /// **'• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Outstation overnight stay: {nightStay}/night driver food & lodge.'**
   String advanceNoticeWithDriver(String nightStay);
 
   /// No description provided for @advanceNoticeSelfDrive.
@@ -3815,7 +3815,7 @@ abstract class AppLocalizations {
   /// No description provided for @roleSelectingNote.
   ///
   /// In en, this message translates to:
-  /// **'You are selecting \"{role}\". In accordance with National NADRA KYC policies, this role is locked permanently and cannot be changed later.'**
+  /// **'You are selecting \"{role}\". Account roles are permanent and cannot be changed after confirmation.'**
   String roleSelectingNote(String role);
 
   /// No description provided for @roleConfirmed.
@@ -3857,7 +3857,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletAdvancesEscrow.
   ///
   /// In en, this message translates to:
-  /// **'Advances Rs. {adv} • Escrow Rs. {esc}'**
+  /// **'Advances Rs. {adv} • Security Rs. {esc}'**
   String walletAdvancesEscrow(String adv, String esc);
 
   /// No description provided for @profileSignOut.
@@ -4907,7 +4907,7 @@ abstract class AppLocalizations {
   /// No description provided for @addVehicleDocInsuranceHint.
   ///
   /// In en, this message translates to:
-  /// **'Provides verified VIP badge in search'**
+  /// **'Optional — helps customers and admin verify vehicle compliance'**
   String get addVehicleDocInsuranceHint;
 
   /// No description provided for @addVehicleDurationPackages.
@@ -5135,7 +5135,7 @@ abstract class AppLocalizations {
   /// No description provided for @addVehicleReviewBanner.
   ///
   /// In en, this message translates to:
-  /// **'This car will be immediately available in your fleet catalog and visible to nearby customers upon approval.'**
+  /// **'Once approved, this car will appear in your catalog and be visible to nearby customers.'**
   String get addVehicleReviewBanner;
 
   /// No description provided for @pricingDriveModeAvailability.
@@ -5933,7 +5933,7 @@ abstract class AppLocalizations {
   /// No description provided for @blacklistSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Shared with every shop • Tribunal reviewed'**
+  /// **'Shared with every shop • Admin reviewed'**
   String get blacklistSubtitle;
 
   /// No description provided for @blacklistReportTitle.
@@ -6593,7 +6593,7 @@ abstract class AppLocalizations {
   /// No description provided for @financeDuesAutoNote.
   ///
   /// In en, this message translates to:
-  /// **'Automated WhatsApp reminders (every 3 days) need the WhatsApp Business setup — Phase I.'**
+  /// **'Automated WhatsApp reminders are coming soon. For now, tap Remind on WhatsApp to send manually.'**
   String get financeDuesAutoNote;
 
   /// No description provided for @financeDuesCollect.
@@ -7007,7 +7007,7 @@ abstract class AppLocalizations {
   /// No description provided for @contractAgencyLine.
   ///
   /// In en, this message translates to:
-  /// **'Govt. Registered Commercial Motor Car Rental Agency'**
+  /// **'Motor Vehicle Rental Agreement — Facilitated via RentalHub'**
   String get contractAgencyLine;
 
   /// No description provided for @contractCertifiedTitle.
@@ -7121,7 +7121,7 @@ abstract class AppLocalizations {
   /// No description provided for @contractTerm3.
   ///
   /// In en, this message translates to:
-  /// **'3. Any default will result in immediate non-bailable FIR and National Tribunal Blacklist listing.'**
+  /// **'3. Any default may be reported to RentalHub\'s shared blacklist and pursued under applicable laws of Pakistan.'**
   String get contractTerm3;
 
   /// No description provided for @contractHirerSignature.
@@ -7841,7 +7841,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingJazzCashSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Instant mobile wallet payout'**
+  /// **'Receive direct customer transfers via JazzCash'**
   String get onboardingJazzCashSubtitle;
 
   /// No description provided for @onboardingEasyPaisaTitle.
@@ -7853,7 +7853,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingEasyPaisaSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Instant digital wallet payout'**
+  /// **'Receive direct customer transfers via EasyPaisa'**
   String get onboardingEasyPaisaSubtitle;
 
   /// No description provided for @onboardingJazzCashNumber.
@@ -7949,7 +7949,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingApprovalMessage.
   ///
   /// In en, this message translates to:
-  /// **'Your shop profile and KYC credentials have been routed to the Super Admin desk. You will receive SMS & WhatsApp verification within 2 to 4 business hours.'**
+  /// **'Your shop application and documents have been submitted for admin review. You will see the status update in the app once reviewed.'**
   String get onboardingApprovalMessage;
 
   /// No description provided for @onboardingFleetReady.
@@ -7961,7 +7961,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingFleetReadyHint.
   ///
   /// In en, this message translates to:
-  /// **'You can start adding your cars, setting 1h/3h/6h/24h rates and photos right now.'**
+  /// **'Once your showroom is approved, you can add your vehicles, rates, and photos here.'**
   String get onboardingFleetReadyHint;
 
   /// No description provided for @onboardingManageFleet.
@@ -8075,7 +8075,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSelfieHint.
   ///
   /// In en, this message translates to:
-  /// **'Instant live biometric selfie capture'**
+  /// **'Take a clear front-camera selfie holding your CNIC for manual review'**
   String get onboardingSelfieHint;
 
   /// No description provided for @onboardingDocReady.
@@ -10722,7 +10722,7 @@ abstract class AppLocalizations {
   /// No description provided for @financeSettingsAutoReceiptNote.
   ///
   /// In en, this message translates to:
-  /// **'Receipts are sent only after the WhatsApp Business setup (Phase I). Until then this only records your preference.'**
+  /// **'Automated WhatsApp receipts are coming soon. This saves your preference for when it launches.'**
   String get financeSettingsAutoReceiptNote;
 
   /// No description provided for @financeSettingsCurrency.
@@ -11401,7 +11401,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingApprovalWithin24h.
   ///
   /// In en, this message translates to:
-  /// **'Usually approved within 24 hours'**
+  /// **'Status updates appear here once reviewed by admin'**
   String get onboardingApprovalWithin24h;
 
   /// No description provided for @onboardingTimelineSubmitted.
@@ -11635,7 +11635,7 @@ abstract class AppLocalizations {
   /// No description provided for @fleetAddBlockedBody.
   ///
   /// In en, this message translates to:
-  /// **'Your shop is still under review. You can add vehicles once your shop is approved — usually within 24 hours.'**
+  /// **'Your shop is still under review. You can add vehicles once your shop is approved by admin.'**
   String get fleetAddBlockedBody;
 
   /// No description provided for @fleetAddBlockedViewStatus.
@@ -12067,7 +12067,7 @@ abstract class AppLocalizations {
   /// No description provided for @fleetCalendarOverlapNote.
   ///
   /// In en, this message translates to:
-  /// **'Overlapping bookings are blocked automatically, so a car can never be double-booked.'**
+  /// **'Overlapping in-app bookings are prevented automatically.'**
   String get fleetCalendarOverlapNote;
 
   /// No description provided for @fleetCalendarPrevDay.
@@ -12145,7 +12145,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionYearlySave.
   ///
   /// In en, this message translates to:
-  /// **'Save 17%'**
+  /// **'Yearly'**
   String get subscriptionYearlySave;
 
   /// No description provided for @subscriptionPlanFree.
@@ -12835,7 +12835,7 @@ abstract class AppLocalizations {
   /// No description provided for @creditsZeroBannerNote.
   ///
   /// In en, this message translates to:
-  /// **'You were alerted at 10 credits'**
+  /// **'Add credits when available, or send messages manually via your own WhatsApp.'**
   String get creditsZeroBannerNote;
 
   /// No description provided for @creditsSendViaWhatsapp.
@@ -14468,7 +14468,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualBookingWhatsappToggle.
   ///
   /// In en, this message translates to:
-  /// **'Send WhatsApp confirmation'**
+  /// **'Open WhatsApp with confirmation message'**
   String get manualBookingWhatsappToggle;
 
   /// No description provided for @admin2_signInFailedGeneric.
@@ -18624,7 +18624,7 @@ abstract class AppLocalizations {
   /// No description provided for @manualBookingAgreementNote.
   ///
   /// In en, this message translates to:
-  /// **'Agreement is generated automatically at handover using saved signatures'**
+  /// **'Rental agreement PDF is generated during the handover flow.'**
   String get manualBookingAgreementNote;
 
   /// WhatsApp receipt for a confirmed walk-in booking.
@@ -19129,7 +19129,7 @@ abstract class AppLocalizations {
   /// No description provided for @paymentPayByDeadline.
   ///
   /// In en, this message translates to:
-  /// **'Pay within 30 minutes of approval — by {time}'**
+  /// **'Recommended: pay by {time} (30 mins from approval) so the showroom can hold your booking.'**
   String paymentPayByDeadline(String time);
 
   /// No description provided for @handoverWizardTitle.

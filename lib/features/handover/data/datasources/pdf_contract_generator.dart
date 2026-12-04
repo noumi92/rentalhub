@@ -25,7 +25,7 @@ class PdfContractGenerator {
   static const List<String> agreementTerms = [
     '1. The vehicle shall be used within city limits unless an out-city rate has been agreed.',
     '2. Traffic challans, e-tickets and fuel consumed are sole liability of the hirer.',
-    '3. Any default will result in an FIR and a National Tribunal Blacklist listing.',
+    '3. Any default may be reported to RentalHub\'s shared blacklist and pursued under applicable laws of Pakistan.',
     '4. Fuel shall be returned at the same level as at handover.',
     '5. Late return is charged per hour or per day as per the agreed package.',
     '6. Damage is charged as per inspection at return.',
@@ -154,7 +154,7 @@ class PdfContractGenerator {
                         style: pw.TextStyle(
                             fontSize: 16,
                             fontWeight: pw.FontWeight.bold)),
-                    pw.Text('Govt. Registered Commercial Motor Car Rental Agency',
+                    pw.Text('Motor Vehicle Rental Agreement — Facilitated via RentalHub',
                         style: pw.TextStyle(
                             fontSize: 10, color: PdfColors.grey700)),
                     pw.SizedBox(height: 6),

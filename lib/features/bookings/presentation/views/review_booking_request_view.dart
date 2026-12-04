@@ -121,6 +121,10 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final d = widget.bookingDraft;
+    final shopTotal = d['totalAmount'] as int? ?? 0, shopAdvance = d['advanceRequired'] as int? ?? 0;
+    final hasOffer = _offeredPrice != null && _offeredPrice! > 0;
+    final effectiveTotal = hasOffer ? _offeredPrice! : shopTotal;
+    final effectiveAdvance = (hasOffer && shopTotal > 0) ? (effectiveTotal * shopAdvance / shopTotal).round().clamp(0, effectiveTotal) : shopAdvance;
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -154,8 +158,8 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
                       // guarantees these are present (see above).
                       pickupTime: d['pickupTime'] as DateTime,
                       returnTime: d['returnTime'] as DateTime,
-                      totalAmount: d['totalAmount'] as int,
-                      advanceRequired: d['advanceRequired'] as int,
+                      totalAmount: effectiveTotal,
+                      advanceRequired: effectiveAdvance,
                       tripType: d['tripType'] as String? ?? 'in_city',
                       kmLimit: d['kmLimit'] as int?,
                       securityDepositPkr: d['securityDepositPkr'] as int?,
@@ -173,9 +177,10 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
                     AdvanceDepositNoticeCard(
                       isWithDriver: d['isWithDriver'] as bool? ?? false,
                       driverNightStayPkr: d['driverNightStayPkr'] as int?,
+                      tripType: d['tripType'] as String? ?? 'in_city',
                     ),
                     const SizedBox(height: 14),
-                    OfferRateField(shopTotal: d['totalAmount'] as int, onChanged: (v) => _offeredPrice = v),
+                    OfferRateField(shopTotal: shopTotal, onChanged: (v) => setState(() => _offeredPrice = v)),
                     const SizedBox(height: 14),
                     Container(
                       padding: const EdgeInsets.all(14),
@@ -230,14 +235,7 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
                         offset: Offset(0, -3))
                   ],
                 ),
-                child: DebouncedButton(
-                  text: _isSubmitting
-                      ? l10n.reviewSending
-                      : l10n.reviewSendRequest,
-                  icon: Icons.send_rounded,
-                  isLoading: _isSubmitting,
-                  onPressed: _submitRequest,
-                ),
+                child: DebouncedButton(text: _isSubmitting ? l10n.reviewSending : l10n.reviewSendRequest, icon: Icons.send_rounded, isLoading: _isSubmitting, onPressed: _submitRequest),
               ),
           ],
         ),

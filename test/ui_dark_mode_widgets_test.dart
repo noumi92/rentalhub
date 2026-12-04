@@ -377,7 +377,7 @@ void main() {
         theme: AppTheme.darkTheme,
       );
       expect(_whiteSurfaces(tester), isEmpty);
-      expect(find.text('Wallet & Security Escrow'), findsOneWidget);
+      expect(find.text('Payments & Security'), findsOneWidget);
     });
 
     testWidgets('OwnerFleetView has no white surface in dark',

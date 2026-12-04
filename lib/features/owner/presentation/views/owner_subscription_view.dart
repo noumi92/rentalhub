@@ -57,7 +57,7 @@ class _OwnerSubscriptionViewState extends State<OwnerSubscriptionView> {
           'Full Finance Ledger, Car P&L & Customer Statements',
         if (plan.hasPartnerShares) 'Partner & Investor Profit-Share Tracking',
         if (plan.featuredListing) l10n.subscriptionProListing,
-        if (plan.hasBlacklistLookup) 'National CNIC Blacklist Lookup & Alerts',
+        if (plan.hasBlacklistLookup) 'RentalHub Shared Blacklist Lookup & Alerts',
         if (plan.trialDays > 0) '${plan.trialDays}-day free trial',
         if (plan.id == 'free') l10n.subscriptionFreeBookings,
       ];
@@ -123,8 +123,7 @@ class _OwnerSubscriptionViewState extends State<OwnerSubscriptionView> {
                           label: Text(l10n.subscriptionBillingMonthly)),
                       ButtonSegment(
                           value: true,
-                          label: Text(
-                              '${l10n.subscriptionBillingYearly} · ${l10n.subscriptionYearlySave}')),
+                          label: Text(l10n.subscriptionBillingYearly)),
                     ],
                     selected: {_yearly},
                     onSelectionChanged: (selected) =>

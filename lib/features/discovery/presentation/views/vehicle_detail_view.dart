@@ -26,6 +26,7 @@ class VehicleDetailView extends StatefulWidget {
   /// longer identifies its owner.
   final String shopOwnerId;
   final VoidCallback? onBookNow;
+  final ValueChanged<bool>? onBookNowWithDriver;
   final VoidCallback? onBack;
 
   /// Worker 3 (2026-11-21): test seam — the shop booking-settings
@@ -39,6 +40,7 @@ class VehicleDetailView extends StatefulWidget {
     required this.shopPhone,
     this.shopOwnerId = '',
     this.onBookNow,
+    this.onBookNowWithDriver,
     this.onBack,
     this.settingsDataSource,
   });
@@ -186,7 +188,9 @@ class _VehicleDetailViewState extends State<VehicleDetailView> {
               shopOwnerId: widget.shopOwnerId,
               selectedRate: selectedRate,
               withDriver: _withDriver,
-              onBookNow: widget.onBookNow,
+              onBookNow: widget.onBookNowWithDriver != null
+                  ? () => widget.onBookNowWithDriver!(_withDriver)
+                  : widget.onBookNow,
             ),
           ],
         ),

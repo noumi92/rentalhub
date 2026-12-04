@@ -179,7 +179,7 @@ supportedLocales: AppLocalizations.supportedLocales,
       await tester.tap(find.byTooltip('Show balance'));
       await tester.pump();
 
-      expect(find.text('Wallet & Security Escrow'), findsOneWidget);
+      expect(find.text('Payments & Security'), findsOneWidget);
       expect(find.text('Total with shop: advances paid + Security held'), findsOneWidget);
       expect(find.text('Rs. 12,500'), findsOneWidget);
       expect(find.text('- Rs. 2,500'), findsOneWidget);

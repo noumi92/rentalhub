@@ -107,7 +107,7 @@ class VehicleDetailPackages extends StatelessWidget {
               Expanded(
                 child: Text(
                   withDriver
-                      ? l10n.vehicleDriverPackageDetail(formatRs(v.extraHourPkr ?? 0), formatRs(driverRatePerDayPkr ?? 0))
+                      ? _driverDetail(l10n, v)
                       // Audit 2026-11-15 PW-11: the deposit amount
                       // routes through amountRs (§4.5 money rule) —
                       // the .arb value no longer embeds 'Rs.'.
@@ -134,5 +134,16 @@ class VehicleDetailPackages extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  String _driverDetail(AppLocalizations l10n, VehicleEntity v) {
+    final parts = <String>[l10n.withDriver];
+    if ((v.extraHourPkr ?? 0) > 0) {
+      parts.add('Overtime: Rs. ${formatRs(v.extraHourPkr!)}/hr');
+    }
+    if ((driverRatePerDayPkr ?? 0) > 0) {
+      parts.add('Driver: Rs. ${formatRs(driverRatePerDayPkr!)}/day');
+    }
+    return parts.join(' • ');
   }
 }

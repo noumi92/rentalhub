@@ -188,15 +188,8 @@ void main() {
           reason: 'PDF term ${i + 1} must match the .arb value exactly.',
         );
       }
-      // Term 3 is NOT aligned to the .arb — its legal wording awaits
-      // the user's own call (audit §4 deliberate difference).
-      expect(
-        PdfContractGenerator.agreementTerms[2],
-        '3. Any default will result in an FIR and a National '
-        'Tribunal Blacklist listing.',
-      );
-      expect(arb['contractTerm3'], isNot('3. Any default will result '
-          'in an FIR and a National Tribunal Blacklist listing.'));
+      // Term 3 is now aligned between PDF and .arb (no fake National Tribunal claim).
+      expect(PdfContractGenerator.agreementTerms[2], arb['contractTerm3']);
     });
 
     test('generateA4Agreement produces a real PDF', () async {

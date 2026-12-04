@@ -394,11 +394,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get locationPermissionExplainer =>
-      'RentalHub uses your real-time GPS coordinates to calculate road distances and discover verified rental showrooms within 1–5 km around you in Pakistan.';
+      'RentalHub uses your location to discover nearby rental showrooms around you in Pakistan.';
 
   @override
   String get emptyRadarExpandHint =>
-      'Expand your GPS discovery radius to 5 km to view accredited showrooms nearby.';
+      'Try expanding your discovery radius to view more showrooms nearby.';
 
   @override
   String emptyRadarExpandToKm(int radius) {
@@ -614,7 +614,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get summaryBalanceAtHandover => 'Balance at Handover';
 
   @override
-  String get walletTitle => 'Wallet & Security Escrow';
+  String get walletTitle => 'Payments & Security';
 
   @override
   String get walletActiveEscrow =>
@@ -624,7 +624,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletAdvancesPaid => 'Advances Paid';
 
   @override
-  String get walletSecurityEscrow => 'Security Escrow';
+  String get walletSecurityEscrow => 'Security with Shop';
 
   @override
   String get walletLedger => 'Transaction Ledger';
@@ -893,7 +893,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportDisputeHint =>
-      'Overcharged or Security withheld? File an arbitration claim.';
+      'Overcharged or Security withheld? File a dispute for review.';
 
   @override
   String get supportFaqTitle => 'Frequently Asked Questions';
@@ -917,7 +917,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportFaqA1 =>
-      'Your advance payment locks the vehicle exclusively for your scheduled time and guarantees showroom reservation. It is safely recorded and deducted from your final bill.';
+      'Once the showroom verifies your advance payment proof, your booking is confirmed and the advance is deducted from your final bill.';
 
   @override
   String get supportFaqQ2 => 'When is my Security returned?';
@@ -948,7 +948,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportMessageHint =>
-      'Tell us what went wrong. Our team will reach you on WhatsApp — replies do not appear in the app yet.';
+      'Tell us what went wrong. You can track status and replies under My Support Tickets below.';
 
   @override
   String get supportUrgencyLabel => 'How urgent is this?';
@@ -964,7 +964,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get supportMessageSent =>
-      'Message sent. Our team will contact you on WhatsApp.';
+      'Support ticket submitted. You can track updates below.';
 
   @override
   String get sosTitle => 'Emergency SOS Assistance';
@@ -974,7 +974,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sosExplainer =>
-      'The SOS button calls Police 15. You can also call Rescue 1122 or share your live location with your showroom.';
+      'The SOS button calls Police 15. You can also call Rescue 1122. To share your live location with your showroom, open your active booking.';
 
   @override
   String get sosCallPolice => 'Call Police 15';
@@ -1238,14 +1238,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paymentEasypaisa => 'EasyPaisa';
 
   @override
-  String get paymentVerified => 'RentalHub Verified';
+  String get paymentVerified => 'Showroom Account';
 
   @override
   String get paymentApprovedTitle => 'Reservation Request Approved!';
 
   @override
   String get paymentPayHint =>
-      'Pay to the verified showroom accounts below and capture a screenshot of your transfer.';
+      'Transfer to the showroom account below and upload a screenshot of your receipt.';
 
   @override
   String get paymentNoAccounts =>
@@ -1363,7 +1363,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pkg6hDesc => 'Half-day outings & events';
 
   @override
-  String get pkgDailyDesc => 'Full day flexibility with grace return period';
+  String get pkgDailyDesc => 'Full 24-hour rental';
 
   @override
   String get pkgWeeklyDesc => 'Seven days, one price';
@@ -1609,7 +1609,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'KYC documents submitted — pending verification.';
 
   @override
-  String get kycVaultNote => 'Private encrypted vault • CNIC verification';
+  String get kycVaultNote =>
+      'Private document storage • Manual CNIC verification';
 
   @override
   String get kycStatusSubmitted => 'Submitted — pending verification';
@@ -1745,7 +1746,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String advanceNoticeWithDriver(String nightStay) {
-    return '• Chauffeur arrives at showroom/pickup point 15 mins early.\n• Advance payment confirms vehicle lock and fuel reservation.\n• Outstation overnight stay: $nightStay/night driver food & lodge.';
+    return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Outstation overnight stay: $nightStay/night driver food & lodge.';
   }
 
   @override
@@ -2098,7 +2099,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String roleSelectingNote(String role) {
-    return 'You are selecting \"$role\". In accordance with National NADRA KYC policies, this role is locked permanently and cannot be changed later.';
+    return 'You are selecting \"$role\". Account roles are permanent and cannot be changed after confirmation.';
   }
 
   @override
@@ -2145,7 +2146,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String walletAdvancesEscrow(String adv, String esc) {
-    return 'Advances Rs. $adv • Escrow Rs. $esc';
+    return 'Advances Rs. $adv • Security Rs. $esc';
   }
 
   @override
@@ -2732,7 +2733,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addVehicleDocInsuranceHint =>
-      'Provides verified VIP badge in search';
+      'Optional — helps customers and admin verify vehicle compliance';
 
   @override
   String get addVehicleDurationPackages => 'Duration Packages (Hourly & Daily)';
@@ -2854,7 +2855,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addVehicleReviewBanner =>
-      'This car will be immediately available in your fleet catalog and visible to nearby customers upon approval.';
+      'Once approved, this car will appear in your catalog and be visible to nearby customers.';
 
   @override
   String get pricingDriveModeAvailability => 'Drive Mode Availability';
@@ -3315,7 +3316,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get blacklistSubtitle => 'Shared with every shop • Tribunal reviewed';
+  String get blacklistSubtitle => 'Shared with every shop • Admin reviewed';
 
   @override
   String get blacklistReportTitle => 'Report a customer';
@@ -3705,7 +3706,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeDuesAutoNote =>
-      'Automated WhatsApp reminders (every 3 days) need the WhatsApp Business setup — Phase I.';
+      'Automated WhatsApp reminders are coming soon. For now, tap Remind on WhatsApp to send manually.';
 
   @override
   String get financeDuesCollect => 'Record payment';
@@ -3948,7 +3949,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contractAgencyLine =>
-      'Govt. Registered Commercial Motor Car Rental Agency';
+      'Motor Vehicle Rental Agreement — Facilitated via RentalHub';
 
   @override
   String get contractCertifiedTitle => 'RENTAL AGREEMENT';
@@ -4011,7 +4012,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contractTerm3 =>
-      '3. Any default will result in immediate non-bailable FIR and National Tribunal Blacklist listing.';
+      '3. Any default may be reported to RentalHub\'s shared blacklist and pursued under applicable laws of Pakistan.';
 
   @override
   String get contractHirerSignature => 'Hirer Signature';
@@ -4427,13 +4428,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingJazzCashTitle => 'JazzCash Mobile Account';
 
   @override
-  String get onboardingJazzCashSubtitle => 'Instant mobile wallet payout';
+  String get onboardingJazzCashSubtitle =>
+      'Receive direct customer transfers via JazzCash';
 
   @override
   String get onboardingEasyPaisaTitle => 'EasyPaisa Wallet Account';
 
   @override
-  String get onboardingEasyPaisaSubtitle => 'Instant digital wallet payout';
+  String get onboardingEasyPaisaSubtitle =>
+      'Receive direct customer transfers via EasyPaisa';
 
   @override
   String get onboardingJazzCashNumber => 'JazzCash Mobile Number';
@@ -4483,14 +4486,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingApprovalMessage =>
-      'Your shop profile and KYC credentials have been routed to the Super Admin desk. You will receive SMS & WhatsApp verification within 2 to 4 business hours.';
+      'Your shop application and documents have been submitted for admin review. You will see the status update in the app once reviewed.';
 
   @override
   String get onboardingFleetReady => 'Fleet Catalog Ready';
 
   @override
   String get onboardingFleetReadyHint =>
-      'You can start adding your cars, setting 1h/3h/6h/24h rates and photos right now.';
+      'Once your showroom is approved, you can add your vehicles, rates, and photos here.';
 
   @override
   String get onboardingManageFleet => 'Manage Fleet & Add Vehicles';
@@ -4552,7 +4555,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Owner Live Selfie Holding CNIC (Front Camera Only)';
 
   @override
-  String get onboardingSelfieHint => 'Instant live biometric selfie capture';
+  String get onboardingSelfieHint =>
+      'Take a clear front-camera selfie holding your CNIC for manual review';
 
   @override
   String get onboardingDocReady => 'Ready ✓';
@@ -6032,7 +6036,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get financeSettingsAutoReceiptNote =>
-      'Receipts are sent only after the WhatsApp Business setup (Phase I). Until then this only records your preference.';
+      'Automated WhatsApp receipts are coming soon. This saves your preference for when it launches.';
 
   @override
   String get financeSettingsCurrency => 'Default Currency';
@@ -6405,7 +6409,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingReviewFleetPhoto3 => 'Fleet photo 3';
 
   @override
-  String get onboardingApprovalWithin24h => 'Usually approved within 24 hours';
+  String get onboardingApprovalWithin24h =>
+      'Status updates appear here once reviewed by admin';
 
   @override
   String get onboardingTimelineSubmitted => 'Submitted';
@@ -6532,7 +6537,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fleetAddBlockedBody =>
-      'Your shop is still under review. You can add vehicles once your shop is approved — usually within 24 hours.';
+      'Your shop is still under review. You can add vehicles once your shop is approved by admin.';
 
   @override
   String get fleetAddBlockedViewStatus => 'View status';
@@ -6769,7 +6774,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fleetCalendarOverlapNote =>
-      'Overlapping bookings are blocked automatically, so a car can never be double-booked.';
+      'Overlapping in-app bookings are prevented automatically.';
 
   @override
   String get fleetCalendarPrevDay => 'Previous day';
@@ -6808,7 +6813,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionBillingYearly => 'Yearly';
 
   @override
-  String get subscriptionYearlySave => 'Save 17%';
+  String get subscriptionYearlySave => 'Yearly';
 
   @override
   String get subscriptionPlanFree => 'Free';
@@ -7172,7 +7177,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get creditsZeroBanner => 'WhatsApp credits: 0 left';
 
   @override
-  String get creditsZeroBannerNote => 'You were alerted at 10 credits';
+  String get creditsZeroBannerNote =>
+      'Add credits when available, or send messages manually via your own WhatsApp.';
 
   @override
   String get creditsSendViaWhatsapp => 'Send via my WhatsApp';
@@ -8071,7 +8077,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vehicleLoadFailed => 'Could not load this vehicle.';
 
   @override
-  String get manualBookingWhatsappToggle => 'Send WhatsApp confirmation';
+  String get manualBookingWhatsappToggle =>
+      'Open WhatsApp with confirmation message';
 
   @override
   String get admin2_signInFailedGeneric => 'Sign-in failed. Try again.';
@@ -10449,7 +10456,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manualBookingAgreementNote =>
-      'Agreement is generated automatically at handover using saved signatures';
+      'Rental agreement PDF is generated during the handover flow.';
 
   @override
   String manualBookingReceiptMessage(String customer, String bookingId,
@@ -10782,7 +10789,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String paymentPayByDeadline(String time) {
-    return 'Pay within 30 minutes of approval — by $time';
+    return 'Recommended: pay by $time (30 mins from approval) so the showroom can hold your booking.';
   }
 
   @override
