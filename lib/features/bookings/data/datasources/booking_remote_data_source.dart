@@ -11,6 +11,8 @@ import '../../../blacklist/data/datasources/blacklist_remote_data_source.dart';
 import '../../../finance/data/services/booking_ledger_service.dart';
 import '../../../notifications/data/datasources/notification_data_source.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_extension_entity.dart';
+import '../../utils/booking_extension_calculator.dart';
 import '../../utils/unverified_shop_gate.dart';
 import '../models/booking_model.dart';
 
@@ -1248,5 +1250,197 @@ class BookingRemoteDataSource {
             b.status != 'rejected')
         .toList();
     return _mergePendingInto(list, vehicleId: vehicleId);
+  }
+
+  /// Online customer requests an extension on an active booking.
+  Future<BookingEntity> requestBookingExtension({
+    required String bookingId,
+    required BookingExtensionEntity request,
+  }) async {
+    final existing = await getBookingById(bookingId);
+    if (existing == null) {
+      throw Exception('Booking not found: $bookingId');
+    }
+    if (existing.status != 'active') {
+      throw StateError(
+        'Only active bookings can be extended (current status: ${existing.status}).',
+      );
+    }
+    final pending = request.copyWith(status: 'pending');
+    final updated = existing.copyWith(pendingExtension: pending);
+    final model = BookingModel.fromEntity(updated);
+    _inMemoryFallback[bookingId] = model;
+    final fields = <String, dynamic>{'pendingExtension': pending.toMap()};
+    final written = await _writeBookingDoc(bookingId, fields);
+    if (!written) {
+      await _queueWrite('booking_update', bookingId, {'fields': fields});
+    }
+    await _notify(
+      shopId: existing.shopId,
+      title: 'Extension requested',
+      body:
+          '${existing.customerName ?? 'Customer'} requested ${pending.summaryLabel} (+Rs. ${formatRs(pending.extraAmountPkr)}) on #$bookingId.',
+      type: 'extension_requested',
+      bookingId: bookingId,
+    );
+    _notifyBookingChanged();
+    return model;
+  }
+
+  /// Owner approves a customer's pending extension request (with optional
+  /// fare override and optional immediate payment collection).
+  Future<BookingEntity> approveBookingExtension({
+    required String bookingId,
+    int? overrideExtraAmountPkr,
+    int paidNow = 0,
+    String? paymentMethod,
+  }) async {
+    final existing = await getBookingById(bookingId);
+    if (existing == null) {
+      throw Exception('Booking not found: $bookingId');
+    }
+    final pending = existing.pendingExtension;
+    if (existing.status != 'active' || pending == null) {
+      throw StateError('No pending extension to approve on $bookingId.');
+    }
+    final extra = (overrideExtraAmountPkr ?? pending.extraAmountPkr)
+        .clamp(0, 1 << 30);
+    final approved = pending.copyWith(
+      extraAmountPkr: extra,
+      status: 'approved',
+      decidedAt: DateTime.now(),
+    );
+    return _applyExtension(
+      existing: existing,
+      applied: approved,
+      paidNow: paidNow,
+      paymentMethod: paymentMethod,
+    );
+  }
+
+  /// Owner declines a customer's pending extension request.
+  Future<BookingEntity> rejectBookingExtension({
+    required String bookingId,
+    String? reason,
+  }) async {
+    final existing = await getBookingById(bookingId);
+    if (existing == null) {
+      throw Exception('Booking not found: $bookingId');
+    }
+    final updated = existing.copyWith(clearPendingExtension: true);
+    final model = BookingModel.fromEntity(updated);
+    _inMemoryFallback[bookingId] = model;
+    final fields = <String, dynamic>{'pendingExtension': null};
+    final written = await _writeBookingDoc(bookingId, fields);
+    if (!written) {
+      await _queueWrite('booking_update', bookingId, {'fields': fields});
+    }
+    await _notifyCustomer(
+      booking: model,
+      title: 'Extension request declined',
+      body:
+          '${existing.shopName ?? 'Showroom'} declined your extension for #$bookingId${reason != null && reason.isNotEmpty ? ': $reason' : '.'}',
+      type: 'extension_rejected',
+    );
+    _notifyBookingChanged();
+    return model;
+  }
+
+  /// Owner directly extends any active booking (Online or Walk-In)
+  /// by hours, days, or package.
+  Future<BookingEntity> extendBookingByOwner({
+    required String bookingId,
+    required BookingExtensionEntity extension,
+    int paidNow = 0,
+    String? paymentMethod,
+  }) async {
+    final existing = await getBookingById(bookingId);
+    if (existing == null) {
+      throw Exception('Booking not found: $bookingId');
+    }
+    if (existing.status != 'active') {
+      throw StateError(
+        'Only active bookings can be extended (current status: ${existing.status}).',
+      );
+    }
+    final applied = extension.copyWith(
+      status: 'approved',
+      decidedAt: DateTime.now(),
+    );
+    return _applyExtension(
+      existing: existing,
+      applied: applied,
+      paidNow: paidNow,
+      paymentMethod: paymentMethod,
+    );
+  }
+
+  Future<BookingEntity> _applyExtension({
+    required BookingEntity existing,
+    required BookingExtensionEntity applied,
+    required int paidNow,
+    String? paymentMethod,
+  }) async {
+    final vehicleBookings = await getVehicleBookings(existing.vehicleId);
+    final conflict = BookingExtensionCalculator.findConflict(
+      current: existing,
+      newReturnTime: applied.newReturnTime,
+      shopBookings: vehicleBookings,
+    );
+    if (conflict != null) {
+      throw StateError(
+        'Cannot extend: vehicle is already booked by #${conflict.bookingId} during that period.',
+      );
+    }
+    final newTotal = existing.totalAmount + applied.extraAmountPkr;
+    final clampedPaid = paidNow.clamp(0, newTotal - existing.advancePaid);
+    final newPaid = existing.advancePaid + clampedPaid;
+    final updatedExtensions = [...existing.extensions, applied];
+    final updated = existing.copyWith(
+      returnTime: applied.newReturnTime,
+      totalAmount: newTotal,
+      advancePaid: newPaid,
+      clearPendingExtension: true,
+      extensions: updatedExtensions,
+    );
+    final model = BookingModel.fromEntity(updated);
+    _inMemoryFallback[existing.bookingId] = model;
+    final fields = <String, dynamic>{
+      'returnTime': applied.newReturnTime.toIso8601String(),
+      'totalAmount': newTotal,
+      'advancePaid': newPaid,
+      'remainingBalance': model.remainingBalance,
+      'pendingExtension': null,
+      'extensions': updatedExtensions.map((e) => e.toMap()).toList(),
+    };
+    final written = await _writeBookingDoc(existing.bookingId, fields);
+    if (!written) {
+      await _queueWrite('booking_update', existing.bookingId, {'fields': fields});
+    } else {
+      await _syncBookedSlot(model);
+    }
+    if (clampedPaid > 0 && ledgerService != null) {
+      try {
+        await ledgerService!.postOnce(
+          booking: model,
+          event: 'ext-${DateTime.now().millisecondsSinceEpoch}',
+          kind: 'income',
+          category: 'rent',
+          amount: clampedPaid,
+          paymentMethod: paymentMethod ?? 'cash',
+          note:
+              'Extension payment (${applied.summaryLabel}) for ${existing.bookingId}',
+        );
+      } catch (_) {}
+    }
+    await _notifyCustomer(
+      booking: model,
+      title: 'Booking extended',
+      body:
+          'Booking #${existing.bookingId} extended by ${applied.summaryLabel} (+Rs. ${formatRs(applied.extraAmountPkr)}).',
+      type: 'extension_approved',
+    );
+    _notifyBookingChanged();
+    return model;
   }
 }

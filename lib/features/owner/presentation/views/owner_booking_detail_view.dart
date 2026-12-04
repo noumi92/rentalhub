@@ -10,12 +10,14 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_extension_sheet.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import '../widgets/operations/approve_booking_sheet.dart';
 import '../widgets/operations/booking_fare_breakdown.dart';
 import '../widgets/operations/offer_section.dart';
 import '../widgets/operations/owner_add_payment_sheet.dart';
 import '../widgets/operations/owner_booking_cancel.dart';
+import '../widgets/operations/owner_extension_banner.dart';
 import '../widgets/operations/request_triage_actions.dart';
 
 /// Unified Owner Booking Details page. Hosts all booking info (customer,
@@ -143,6 +145,7 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                     ),
                     const SizedBox(height: 12),
                     if (b.hasPendingOffer) ...[OfferSection(booking: b), const SizedBox(height: 12)],
+                    OwnerExtensionBanner(booking: b, onUpdated: (u) => setState(() => _booking = u)),
                     Card(
                       margin: EdgeInsets.zero,
                       child: Padding(
@@ -200,13 +203,9 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                       ),
                       onRecordPayment: () => _runAction(
                           () => showOwnerAddPaymentSheet(context, booking: b)),
-                      onCancel: () => _runAction(
-                        () => cancelWalkInBooking(context, b),
-                        goToAllOnDone: true,
-                      ),
-                      onVerifyProof: () => context.push(RouteNames
-                          .ownerRequestsDetail
-                          .replaceFirst(':id', b.bookingId)),
+                      onCancel: () => _runAction(() => cancelWalkInBooking(context, b), goToAllOnDone: true),
+                      onExtend: b.status == 'active' ? () => showBookingExtensionSheet(context, booking: b, isOwner: true, onDone: (u) => setState(() => _booking = u)) : null,
+                      onVerifyProof: () => context.push(RouteNames.ownerRequestsDetail.replaceFirst(':id', b.bookingId)),
                     ),
                   ],
                 ),

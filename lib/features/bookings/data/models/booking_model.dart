@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../domain/entities/booking_entity.dart';
+import '../../domain/entities/booking_extension_entity.dart';
 
 /// Parses a stored date that may be an ISO string (what [toMap]
 /// writes), a Firestore [Timestamp], or epoch milliseconds.
@@ -58,6 +59,8 @@ class BookingModel extends BookingEntity {
     super.depositPaymentMethod,
     super.offeredPricePkr,
     super.offerStatus,
+    super.pendingExtension,
+    super.extensions,
   });
 
   Map<String, dynamic> toMap() {
@@ -111,6 +114,9 @@ class BookingModel extends BookingEntity {
         'depositPaymentMethod': depositPaymentMethod,
       if (offeredPricePkr != null) 'offeredPricePkr': offeredPricePkr,
       if (offerStatus != null) 'offerStatus': offerStatus,
+      if (pendingExtension != null) 'pendingExtension': pendingExtension!.toMap(),
+      if (extensions.isNotEmpty)
+        'extensions': extensions.map((e) => e.toMap()).toList(),
     };
   }
 
@@ -167,6 +173,12 @@ class BookingModel extends BookingEntity {
       depositPaymentMethod: map['depositPaymentMethod'] as String?,
       offeredPricePkr: (map['offeredPricePkr'] as num?)?.toInt(),
       offerStatus: map['offerStatus'] as String?,
+      pendingExtension: BookingExtensionEntity.fromMap(map['pendingExtension']),
+      extensions: (map['extensions'] as List<dynamic>?)
+              ?.map(BookingExtensionEntity.fromMap)
+              .whereType<BookingExtensionEntity>()
+              .toList() ??
+          const [],
     );
   }
 
@@ -216,6 +228,8 @@ class BookingModel extends BookingEntity {
       depositPaymentMethod: entity.depositPaymentMethod,
       offeredPricePkr: entity.offeredPricePkr,
       offerStatus: entity.offerStatus,
+      pendingExtension: entity.pendingExtension,
+      extensions: entity.extensions,
     );
   }
 }

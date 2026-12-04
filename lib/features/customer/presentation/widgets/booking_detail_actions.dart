@@ -29,6 +29,7 @@ class BookingDetailActions extends StatelessWidget {
     this.onRateTrip,
     this.onFileDispute,
     this.onBrowseShops,
+    this.onRequestExtension,
   });
 
   final BookingEntity booking;
@@ -40,6 +41,7 @@ class BookingDetailActions extends StatelessWidget {
   final VoidCallback? onRateTrip;
   final VoidCallback? onFileDispute;
   final VoidCallback? onBrowseShops;
+  final VoidCallback? onRequestExtension;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +79,17 @@ class BookingDetailActions extends StatelessWidget {
             text: step.label(l10n, booking),
             icon: Icons.directions_car_rounded,
             onPressed: () async => onViewActiveTrip!.call(),
+          ));
+        }
+        if (onRequestExtension != null) {
+          if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 10));
+          widgets.add(OutlinedButton.icon(
+            key: const ValueKey('customer_request_extension_btn'),
+            onPressed: booking.hasPendingExtension ? null : onRequestExtension,
+            icon: const Icon(Icons.more_time_rounded),
+            label: Text(booking.hasPendingExtension
+                ? 'Extension Request Pending'
+                : 'Request Extension'),
           ));
         }
       case BookingNextStepKind.rateTrip:

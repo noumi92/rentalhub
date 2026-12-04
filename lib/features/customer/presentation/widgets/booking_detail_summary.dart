@@ -63,6 +63,14 @@ class BookingDetailSummary extends StatelessWidget {
           _row(context, l10n.summaryAdvanceRequired, l10n.amountRs(formatRs(b.hasPendingOffer && b.totalAmount > 0 ? (b.offeredPricePkr! * b.advanceRequired / b.totalAmount).round().clamp(0, b.offeredPricePkr!) : b.advanceRequired))),
           _row(context, l10n.summaryAdvancePaid, l10n.amountRs(formatRs(b.advancePaid))),
           _row(context, l10n.summaryRemaining, l10n.amountRs(formatRs(b.hasPendingOffer ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30) : b.remainingBalance)), bold: true),
+          if (b.hasPendingExtension && b.pendingExtension != null) ...[
+            const Divider(height: 16),
+            _row(context, 'Extension (Pending)', '${b.pendingExtension!.summaryLabel} • +${l10n.amountRs(formatRs(b.pendingExtension!.extraAmountPkr))}'),
+          ],
+          if (b.extensions.isNotEmpty) ...[
+            const Divider(height: 16),
+            _row(context, 'Extensions Applied', '${b.extensions.length} (${b.extensions.last.summaryLabel})'),
+          ],
         ],
       ),
     );

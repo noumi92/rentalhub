@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_extension_sheet.dart';
 import '../widgets/booking_contact_share_card.dart';
 import '../widgets/booking_detail_actions.dart';
 import '../widgets/booking_detail_summary.dart';
@@ -152,6 +153,14 @@ class CustomerBookingDetailView extends StatelessWidget {
                       onRateTrip: onRateTrip,
                       onFileDispute: onFileDispute,
                       onBrowseShops: onBrowseShops,
+                      onRequestExtension: b.status == 'active'
+                          ? () => showBookingExtensionSheet(
+                                context,
+                                booking: b,
+                                isOwner: false,
+                                onDone: (_) {},
+                              )
+                          : null,
                     ),
                   ],
                 ),

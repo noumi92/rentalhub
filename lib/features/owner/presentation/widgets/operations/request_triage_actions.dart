@@ -44,6 +44,7 @@ class RequestTriageActions extends StatelessWidget {
     this.onVerifyProof,
     this.onRecordPayment,
     this.onCancel,
+    this.onExtend,
     this.isProcessing = false,
     this.showActions = true,
   });
@@ -54,6 +55,7 @@ class RequestTriageActions extends StatelessWidget {
   final VoidCallback? onVerifyProof;
   final VoidCallback? onRecordPayment;
   final VoidCallback? onCancel;
+  final VoidCallback? onExtend;
   final bool isProcessing;
   final bool showActions;
 
@@ -245,6 +247,24 @@ class RequestTriageActions extends StatelessWidget {
                 ),
               ),
             ),
+            if (step.kind == BookingNextStepKind.returnSettlement &&
+                onExtend != null) ...[
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('owner_extend_booking_btn'),
+                  onPressed: isProcessing ? null : onExtend,
+                  icon: const Icon(Icons.more_time_rounded, size: 18),
+                  label: const Text('Extend Booking'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ],
             if (showSecondaryPay) ...[
               const SizedBox(height: 10),
               SizedBox(

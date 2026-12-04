@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'booking_extension_entity.dart';
 
 class BookingEntity extends Equatable {
   final String bookingId;
@@ -116,11 +117,17 @@ class BookingEntity extends Equatable {
   /// an offer.
   final int? offeredPricePkr;
   final String? offerStatus;
+  final BookingExtensionEntity? pendingExtension;
+  final List<BookingExtensionEntity> extensions;
 
   /// True when the customer offered a rate and the owner has not
   /// decided on it yet.
   bool get hasPendingOffer =>
       offeredPricePkr != null && offerStatus == 'pending';
+
+  /// True when an active booking has a pending customer extension request.
+  bool get hasPendingExtension =>
+      pendingExtension != null && pendingExtension!.status == 'pending';
 
   /// True when the trip is out of city (supports both canonical
   /// `'out_of_city'` and legacy `'out_city'` values).
@@ -172,10 +179,13 @@ class BookingEntity extends Equatable {
     this.depositPaymentMethod,
     this.offeredPricePkr,
     this.offerStatus,
+    this.pendingExtension,
+    this.extensions = const [],
   });
 
   BookingEntity copyWith({
     String? status,
+    DateTime? returnTime,
     int? totalAmount,
     int? advanceRequired,
     int? advancePaid,
@@ -211,6 +221,9 @@ class BookingEntity extends Equatable {
     String? depositPaymentMethod,
     int? offeredPricePkr,
     String? offerStatus,
+    BookingExtensionEntity? pendingExtension,
+    bool clearPendingExtension = false,
+    List<BookingExtensionEntity>? extensions,
   }) {
     return BookingEntity(
       bookingId: bookingId,
@@ -220,7 +233,7 @@ class BookingEntity extends Equatable {
       packageType: packageType,
       isWithDriver: isWithDriver,
       pickupTime: pickupTime,
-      returnTime: returnTime,
+      returnTime: returnTime ?? this.returnTime,
       totalAmount: totalAmount ?? this.totalAmount,
       advanceRequired: advanceRequired ?? this.advanceRequired,
       advancePaid: advancePaid ?? this.advancePaid,
@@ -263,6 +276,10 @@ class BookingEntity extends Equatable {
           depositPaymentMethod ?? this.depositPaymentMethod,
       offeredPricePkr: offeredPricePkr ?? this.offeredPricePkr,
       offerStatus: offerStatus ?? this.offerStatus,
+      pendingExtension: clearPendingExtension
+          ? null
+          : (pendingExtension ?? this.pendingExtension),
+      extensions: extensions ?? this.extensions,
     );
   }
 
@@ -312,5 +329,7 @@ class BookingEntity extends Equatable {
         depositPaymentMethod,
         offeredPricePkr,
         offerStatus,
+        pendingExtension,
+        extensions,
       ];
 }
