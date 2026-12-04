@@ -466,7 +466,16 @@ class _ManualBookingPackageSelectorState
   String? get _noRateNote {
     if (!widget.isOutOfCity) return null;
     final vehicle = widget.vehicle;
-    if (vehicle == null || vehicle.cityRates.isEmpty) {
+    if (vehicle == null) {
+      return 'No out-of-city rates set for this car.';
+    }
+    final effective = OutCityPricing.effectiveRates(
+      carRates: vehicle.cityRates.where(OutCityPricing.isDayOrLonger).toList(),
+      shopDefaults:
+          widget.shopDefaults.where(OutCityPricing.isDayOrLonger).toList(),
+      selectedShopDefaultIds: vehicle.selectedShopDefaultIds.toSet(),
+    );
+    if (effective.isEmpty) {
       return 'No out-of-city rates set for this car.';
     }
     if (widget.selectedCityRate == null) {

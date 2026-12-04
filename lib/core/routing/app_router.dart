@@ -1037,6 +1037,7 @@ class AppRouter {
                     cityRate: extra?['cityRate'] as CityRateEntity?,
                     rentAmount: extra?['rentAmount'] as int? ?? 0,
                     driverAmount: extra?['driverAmount'] as int? ?? 0,
+                    nightStayAmount: extra?['nightStayAmount'] as int? ?? 0,
                     discountAmountPkr:
                         (extra?['discountAmountPkr'] as num?)?.toDouble(),
                     advanceReceived: extra?['advanceReceived'] as int? ?? 0,

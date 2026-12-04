@@ -72,7 +72,11 @@ class ProofAmountCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          ShopPaymentAccounts(shopId: booking.shopId, singleLine: true),
+          ShopPaymentAccounts(
+            shopId: booking.shopId,
+            singleLine: true,
+            selectedPaymentAccount: booking.selectedPaymentAccount,
+          ),
         ],
       ),
     );

@@ -678,19 +678,39 @@ class BookingRemoteDataSource {
     if (reason.trim().isEmpty) {
       throw ArgumentError('A reason is required to reject a proof.');
     }
+    final existing = await getBookingById(bookingId);
     final updated = await updateBookingStatus(
       bookingId: bookingId,
       status: 'approved',
       rejectionReason: reason.trim(),
     );
+    // Revert any unverified customer-submitted advancePaid so a rejected
+    // proof never leaves phantom credit on the booking.
+    BookingEntity result = updated;
+    if (existing != null &&
+        existing.status == 'payment_submitted' &&
+        updated.advancePaid > 0) {
+      result = updated.copyWith(advancePaid: 0);
+      final revertedModel = BookingModel.fromEntity(result);
+      _inMemoryFallback[bookingId] = revertedModel;
+      final revertFields = <String, dynamic>{
+        'advancePaid': 0,
+        'remainingBalance': revertedModel.remainingBalance,
+      };
+      final written = await _writeBookingDoc(bookingId, revertFields);
+      if (!written) {
+        await _queueWrite('booking_update', bookingId, {'fields': revertFields});
+      }
+      _notifyBookingChanged();
+    }
     await _notifyCustomer(
-      booking: updated,
+      booking: result,
       title: 'Payment proof rejected',
       body:
-          '${updated.shopName ?? 'Showroom'} requested a new payment proof for #$bookingId: ${reason.trim()}',
+          '${result.shopName ?? 'Showroom'} requested a new payment proof for #$bookingId: ${reason.trim()}',
       type: 'payment_rejected',
     );
-    return updated;
+    return result;
   }
 
   Future<BookingEntity> updatePaymentProof({
@@ -858,7 +878,9 @@ class BookingRemoteDataSource {
     }
     final received = advanceAmount.clamp(0, existing.totalAmount);
     final updated = existing.copyWith(
-      status: received >= existing.advanceRequired ? 'paid' : 'approved',
+      status: (received > 0 && received >= existing.advanceRequired)
+          ? 'paid'
+          : 'approved',
       advancePaid: received,
     );
     final model = BookingModel.fromEntity(updated);

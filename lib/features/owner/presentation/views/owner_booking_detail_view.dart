@@ -13,6 +13,7 @@ import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import '../widgets/operations/approve_booking_sheet.dart';
 import '../widgets/operations/booking_fare_breakdown.dart';
+import '../widgets/operations/offer_section.dart';
 import '../widgets/operations/owner_add_payment_sheet.dart';
 import '../widgets/operations/owner_booking_cancel.dart';
 import '../widgets/operations/request_triage_actions.dart';
@@ -138,6 +139,7 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                       ],
                     ),
                     const SizedBox(height: 12),
+                    if (b.hasPendingOffer) ...[OfferSection(booking: b), const SizedBox(height: 12)],
                     Card(
                       margin: EdgeInsets.zero,
                       child: Padding(

@@ -27,7 +27,7 @@ class AdvanceDepositNoticeCard extends StatelessWidget {
     if (tripType == 'in_city') {
       return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.';
     }
-    if (tripType == 'out_of_city' &&
+    if ((tripType == 'out_of_city' || tripType == 'out_city') &&
         (driverNightStayPkr == null || driverNightStayPkr! <= 0)) {
       return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Outstation overnight driver stay charges apply as agreed with the showroom.';
     }

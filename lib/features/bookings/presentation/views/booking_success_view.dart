@@ -8,6 +8,7 @@ import '../widgets/booking_status_chip.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../core/widgets/debounced_button.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../../utils/booking_offer.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/card_decoration.dart';
 
@@ -99,7 +100,7 @@ class BookingSuccessView extends StatelessWidget {
                             children: [
                               Text(l10n.successAdvanceDue,
                                   style: Theme.of(context).textTheme.bodyMedium),
-                              Text(l10n.amountRs(formatRs(booking.advanceRequired)),
+                              Text(l10n.amountRs(formatRs(BookingOffer.effectiveAdvance(shopTotal: booking.totalAmount, shopAdvance: booking.advanceRequired, offeredPricePkr: booking.offeredPricePkr, offerStatus: booking.offerStatus))),
                                   style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500, color: AppColors.orangeTextFor(Theme.of(context).brightness))),
                             ],
                           ),

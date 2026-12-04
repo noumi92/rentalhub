@@ -22,6 +22,7 @@ class ShopPaymentAccounts extends StatelessWidget {
     required this.shopId,
     this.title,
     this.singleLine = false,
+    this.selectedPaymentAccount,
   });
 
   final String shopId;
@@ -35,6 +36,10 @@ class ShopPaymentAccounts extends StatelessWidget {
   /// configured account renders with its own copy button, so the
   /// payer never has to memorise and retype a long account number.
   final bool singleLine;
+
+  /// When set (owner assigned a specific account on approval), filter
+  /// to that account (falling back to all accounts if removed).
+  final String? selectedPaymentAccount;
 
   Future<Map<String, dynamic>?> _getShopData() async {
     try {
@@ -86,9 +91,11 @@ class ShopPaymentAccounts extends StatelessWidget {
               : (acc['iban'] as String? ?? '');
           return (method: methodTitle, number: number, type: type);
         }).where((a) => a.number.isNotEmpty).toList();
-        // PW-3: all configured accounts, never first-only — the
-        // singleLine flag is kept for callers but does not truncate.
-        final shown = accounts;
+        final assigned = selectedPaymentAccount?.trim();
+        final matched = (assigned != null && assigned.isNotEmpty)
+            ? accounts.where((a) => a.number == assigned).toList()
+            : const [];
+        final shown = matched.isNotEmpty ? matched : accounts;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

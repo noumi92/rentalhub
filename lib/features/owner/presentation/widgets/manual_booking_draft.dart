@@ -6,6 +6,7 @@ import '../../../customer/domain/entities/customer_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/guarantor_picker.dart';
 import '../widgets/manual_booking_package_selector.dart';
+import '../widgets/operations/booking_fare_breakdown.dart' show nightStayTotalFor;
 
 /// The walk-in wizard's draft: everything steps 1–3 collect, plus
 /// the money math and the per-step validation. The view owns the
@@ -41,6 +42,7 @@ class ManualBookingDraft {
   /// booking settings. The ONLY source for the driver surcharge —
   /// null (unset) charges Rs. 0, whatever the vehicle stores.
   int? driverRatePerDayPkr;
+  List<CityRateEntity> shopDefaults = const [];
 
   DateTime _pickupTime;
   DateTime _returnTime;
@@ -72,26 +74,28 @@ class ManualBookingDraft {
 
   int get rentAmount => ManualBookingPackageSelector.totalFor(
       vehicle: selectedVehicle, package: selectedPackage, isWithDriver: false,
-      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr);
+      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr);
+
+  int get nightStayAmount => nightStayTotalFor(
+        vehicle: selectedVehicle,
+        isWithDriver: isWithDriver,
+        isOutOfCity: isOutOfCity,
+        pickup: _pickupTime,
+        returnTime: _returnTime,
+      );
 
   int get driverAmount {
-    // The driver surcharge is charged ONLY when the owner chose a
-    // driver. (A hardcoded isWithDriver: true here used to charge
-    // every walk-in the full surcharge, inflating the total and the
-    // advance required: with dues off the booking could not be
-    // saved in full, and the phantom charge re-appeared as a
-    // balance due after creation — "the advance was never
-    // recorded".)
     if (!isWithDriver) return 0;
     return (ManualBookingPackageSelector.totalFor(vehicle: selectedVehicle, package: selectedPackage, isWithDriver: true,
-            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, driverRatePerDayPkr: driverRatePerDayPkr) -
-        rentAmount)
+            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr) -
+        rentAmount -
+        nightStayAmount)
         .clamp(0, 1 << 30);
   }
 
   int get discount =>
       (int.tryParse(discountController.text.trim()) ?? 0).clamp(0, 1 << 30);
-  int get total => (rentAmount + driverAmount - discount).clamp(0, 1 << 30);
+  int get total => (rentAmount + driverAmount + nightStayAmount - discount).clamp(0, 1 << 30);
   int get advancePercent =>
       (int.tryParse(advancePercentController.text.trim()) ??
               selectedVehicle?.advancePercent ??
@@ -204,7 +208,7 @@ class ManualBookingDraft {
     advanceError = null;
     if ((discountText.isNotEmpty && discountParsed == null) || (discountParsed != null && discountParsed < 0)) {
       discountError = l10n.manualBookingAmountInvalid;
-    } else if (discount > rentAmount + driverAmount) {
+    } else if (discount > rentAmount + driverAmount + nightStayAmount) {
       discountError = l10n.manualBookingDiscountTooHigh;
     }
     if ((advanceText.isNotEmpty && advanceParsed == null) || (advanceParsed != null && advanceParsed < 0)) {

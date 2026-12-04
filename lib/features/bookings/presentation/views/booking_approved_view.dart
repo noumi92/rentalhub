@@ -102,6 +102,8 @@ class BookingApprovedView extends StatelessWidget {
                       advanceRequired: booking.advanceRequired,
                       tripType: booking.tripType,
                       kmLimit: booking.kmLimit,
+                      securityDepositPkr: booking.depositAmountPkr?.round(),
+                      destinationCity: booking.destinationSummary,
                     ),
                   ],
                 ),

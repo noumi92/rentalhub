@@ -201,6 +201,7 @@ class _OwnerPaymentVerificationViewState
                     ShopPaymentAccounts(
                       shopId: b.shopId,
                       title: l10n.paymentAccountsDirect,
+                      selectedPaymentAccount: b.selectedPaymentAccount,
                     ),
                     const SizedBox(height: 14),
                     Text(l10n.paymentVerificationScreenshotTitle, style: Theme.of(context) .textTheme .titleSmall ?.copyWith(fontWeight: FontWeight.w600)),
@@ -215,7 +216,7 @@ class _OwnerPaymentVerificationViewState
                     ],
                     TextField(
                       controller: _amountController, keyboardType: TextInputType.number,
-                      decoration: InputDecoration(labelText: l10n.bookingCheckAdvance, prefixText: 'Rs. '),
+                      decoration: InputDecoration(labelText: l10n.bookingCheckAdvance, prefixText: l10n.currencyPrefix),
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 20),

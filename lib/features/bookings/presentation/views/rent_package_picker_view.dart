@@ -6,6 +6,7 @@ import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../bookings/utils/picker_availability.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
+import '../../../owner/presentation/widgets/operations/booking_fare_breakdown.dart' show nightStayTotalFor;
 import '../widgets/booking_draft.dart';
 import '../widgets/driver_mode_toggle.dart';
 import '../widgets/duration_calendar_picker.dart';
@@ -98,19 +99,17 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   /// no rate the total is 0 and [_continue] blocks the booking.
   int get _calculatedRate {
     final flat = OutCityPricing.flatPriceFor(vehicle: widget.vehicle, destinationCity: _selectedCityRate?.city, selectedCityRate: _selectedCityRate, shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds, tripHours: _tripHours);
-    if (flat != null) return flat + (_isWithDriver ? (_driverRate ?? 0) * _durationDays : 0);
+    if (flat != null) return flat + (_isWithDriver ? (_driverRate ?? 0) * _durationDays : 0) + nightStayTotalFor(vehicle: widget.vehicle, isWithDriver: _isWithDriver, isOutOfCity: _isOutOfCity, pickup: _pickupDateTime, returnTime: _returnDateTime);
     if (_isOutOfCity) return 0;
     return PackagePricing.rateFor(vehicle: widget.vehicle, tier: _selectedTier, durationDays: _durationDays, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate);
   }
 
   int get _tripHours => OutCityPricing.tripHoursBetween(_pickupDateTime, _returnDateTime);
-
-  // Unlimited km at booking (2026-12-02): no km limit is calculated
-  // or stored for new bookings — PackagePricing.kmLimitFor is no longer called from the booking flow.
   int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _calculatedRate);
   DateTime get _pickupDateTime => DateTime(_pickupDate.year, _pickupDate.month, _pickupDate.day, _pickupTime.hour, _pickupTime.minute);
 
   DateTime get _returnDateTime {
+    if (_isOutOfCity) return _pickupDateTime.add(Duration(days: _durationDays));
     final tier = _selectedTier;
     if (tier.hours < 24) return _pickupDateTime.add(Duration(hours: tier.hours));
     return _pickupDateTime.add(Duration(days: PackagePricing.effectiveDaysFor(tier: tier, durationDays: _durationDays)));
@@ -223,6 +222,7 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
                         options: tiers, selectedLabel: _selectedPackage,
                         onSelect: (label) => setState(() { _selectedPackage = label; _selectedCityRate = null; }),
                         surchargeFor: (o) => PackagePricing.driverSurchargeFor(vehicle: widget.vehicle, tier: o, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate),
+                        advanceFor: (p) => PackagePricing.advanceFor(vehicle: widget.vehicle, total: p),
                       ),
                     ],
                     const SizedBox(height: 16),

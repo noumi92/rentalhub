@@ -44,12 +44,20 @@ class ApproveTermsSummary extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         _TermRow(
+          label:
+              '${l10n.bookingFareTotal}: ${l10n.amountRs(formatRs(booking.totalAmount))}',
+        ),
+        _TermRow(
           label: l10n.approveAssignAdvanceNow(l10n.amountRs(
               formatRs(advanceRequired ?? booking.advanceRequired))),
         ),
         _TermRow(
           label: l10n.approveAssignRemainingPickup(
-              l10n.amountRs(formatRs(booking.remainingBalance))),
+              l10n.amountRs(formatRs(booking.advancePaid > 0
+                  ? booking.remainingBalance
+                  : (booking.totalAmount -
+                          (advanceRequired ?? booking.advanceRequired))
+                      .clamp(0, 1 << 30)))),
         ),
         if (depositPkr != null && depositPkr! > 0)
           _TermRow(

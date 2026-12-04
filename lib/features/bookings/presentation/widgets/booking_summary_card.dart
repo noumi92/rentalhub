@@ -89,7 +89,7 @@ class BookingSummaryCard extends StatelessWidget {
           const SizedBox(height: 8),
           _buildRow(context, 
             l10n.summaryTrip,
-            tripType == 'out_of_city'
+            tripType == 'out_of_city' || tripType == 'out_city'
                 ? (destinationCity != null
                     ? l10n.summaryOutOfCityTo(destinationCity!)
                     : l10n.outOfCity)

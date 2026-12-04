@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../../../blacklist/data/datasources/blacklist_remote_data_source.dart';
 import '../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
@@ -93,12 +95,23 @@ class WalkInBookingService {
           pickup: pickup,
           package: package,
         );
+    String? shopName;
+    String? shopPhone;
+    try {
+      final shopDoc = await FirebaseFirestore.instance.collection('shops').doc(shopId).get();
+      final data = shopDoc.data();
+      shopName = (data?['shopName'] ?? data?['shop_name']) as String?;
+      shopPhone = (data?['whatsappNumber'] ?? data?['whatsapp_number'] ?? data?['phone']) as String?;
+    } catch (_) {}
     final booking = await ds.createBookingRequest(
       customerId:
           customerId ?? 'walkin-${DateTime.now().millisecondsSinceEpoch}',
       shopId: shopId,
+      shopName: shopName,
+      shopPhone: shopPhone,
       vehicleId: vehicle.vehicleId,
       vehicleName: '${vehicle.make} ${vehicle.model}',
+      vehiclePlate: vehicle.plateNumber,
       customerName: name,
       customerPhone: phone,
       customerCnic: cnic,

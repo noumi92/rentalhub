@@ -122,6 +122,11 @@ class BookingEntity extends Equatable {
   bool get hasPendingOffer =>
       offeredPricePkr != null && offerStatus == 'pending';
 
+  /// True when the trip is out of city (supports both canonical
+  /// `'out_of_city'` and legacy `'out_city'` values).
+  bool get isOutOfCity =>
+      tripType == 'out_of_city' || tripType == 'out_city';
+
   const BookingEntity({
     required this.bookingId,
     required this.customerId,

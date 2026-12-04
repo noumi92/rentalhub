@@ -7,6 +7,7 @@ class PackageTierCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final int price;
+  final int? advance;
   // 2026-12-03: null hides the km pill entirely. Non-per-km tiers
   // pass null (no km label at all); per-km out-of-city tiers pass
   // the Rs/km rate, which is a price, not a km allowance.
@@ -19,6 +20,7 @@ class PackageTierCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.price,
+    this.advance,
     this.kmIncluded,
     required this.isSelected,
     required this.onTap,
@@ -126,7 +128,7 @@ class PackageTierCard extends StatelessWidget {
                 ),
                 Text(
                   l10n.tierAdvance(formatRs(
-                      (price * 0.25).round().clamp(1000, 10000).clamp(0, price > 0 ? price : 10000))),
+                      advance ?? (price * 0.25).round().clamp(1000, 10000).clamp(0, price > 0 ? price : 10000))),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: AppColors.orangeTextFor(Theme.of(context).brightness)),
                 ),
               ],

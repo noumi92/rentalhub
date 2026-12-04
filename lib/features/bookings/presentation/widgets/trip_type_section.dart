@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../utils/out_city_pricing.dart';
 import 'city_rate_options.dart';
 
 /// Phase B (B3): the In-City / Out-of-City toggle of the booking
@@ -59,11 +60,17 @@ class TripTypeSection extends StatelessWidget {
     return null;
   }
 
+  List<CityRateEntity> get _effectiveRates => OutCityPricing.effectiveRates(
+        carRates: cityRates.where(OutCityPricing.isDayOrLonger).toList(),
+        shopDefaults: shopDefaults.where(OutCityPricing.isDayOrLonger).toList(),
+        selectedShopDefaultIds: selectedShopDefaultIds,
+      );
+
   /// The no-rate note: an out-of-city trip with no city rate in
   /// force has no price. Shown in place of the old pricing line.
   String? get _noRateNote {
     if (!isOutOfCity) return null;
-    if (cityRates.isEmpty) {
+    if (_effectiveRates.isEmpty) {
       return 'No out-of-city rates set for this car.';
     }
     if (selectedCityRate == null) {
@@ -126,7 +133,7 @@ class TripTypeSection extends StatelessWidget {
             const SizedBox(height: 6),
             Text(note, style: Theme.of(context).textTheme.bodySmall),
           ],
-          if (cityRates.isNotEmpty) ...[
+          if (_effectiveRates.isNotEmpty) ...[
             CityRateOptions(
               cityRates: cityRates,
               shopDefaults: shopDefaults,

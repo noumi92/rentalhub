@@ -26,4 +26,36 @@ class BookingOffer {
     if (shopTotal <= 0) return 0;
     return (shopTotal - offered) * 100 / shopTotal;
   }
+
+  /// Effective booking total: returns the customer's pending offer
+  /// when present, otherwise the booking's shop total.
+  static int effectiveTotal({
+    required int shopTotal,
+    required int? offeredPricePkr,
+    required String? offerStatus,
+  }) {
+    if (offerStatus == 'pending' && isValidOfferPrice(offeredPricePkr)) {
+      return offeredPricePkr!;
+    }
+    return shopTotal;
+  }
+
+  /// Scales [shopAdvance] proportionally when a pending customer offer
+  /// is active so review, success, and detail screens agree on the
+  /// advance payable.
+  static int effectiveAdvance({
+    required int shopTotal,
+    required int shopAdvance,
+    required int? offeredPricePkr,
+    required String? offerStatus,
+  }) {
+    if (offerStatus == 'pending' &&
+        isValidOfferPrice(offeredPricePkr) &&
+        shopTotal > 0) {
+      return (offeredPricePkr! * shopAdvance / shopTotal)
+          .round()
+          .clamp(0, offeredPricePkr);
+    }
+    return shopAdvance;
+  }
 }

@@ -85,12 +85,14 @@ class PackageTierList extends StatelessWidget {
     required this.selectedLabel,
     required this.onSelect,
     required this.surchargeFor,
+    this.advanceFor,
   });
 
   final List<PackageTierOption> options;
   final String selectedLabel;
   final ValueChanged<String> onSelect;
   final int Function(PackageTierOption option) surchargeFor;
+  final int Function(int totalPrice)? advanceFor;
 
   /// The default selected package: '24h' when enabled, otherwise
   /// the first enabled package.
@@ -261,6 +263,7 @@ class PackageTierList extends StatelessWidget {
             title: _titleFor(l10n, options[i]),
             subtitle: _subtitleFor(l10n, options[i]),
             price: options[i].price + surchargeFor(options[i]),
+            advance: advanceFor?.call(options[i].price + surchargeFor(options[i])),
             // Unlimited-km labels removed (2026-12-03): bookings no
             // longer carry a km limit, and no km label is shown at
             // all.

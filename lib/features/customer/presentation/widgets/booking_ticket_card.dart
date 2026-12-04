@@ -5,6 +5,7 @@ import '../../../../core/data/sync_status_cubit.dart';
 import '../../../../core/widgets/offline_banner.dart';
 import '../../../../core/widgets/pakistani_plate_widget.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/utils/booking_offer.dart';
 import '../../../bookings/presentation/widgets/booking_status_chip.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/date_format.dart';
@@ -92,7 +93,11 @@ class BookingTicketCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      l10n.bookingTotalAmount(formatRs(booking.totalAmount)),
+                      l10n.bookingTotalAmount(formatRs(BookingOffer.effectiveTotal(
+                        shopTotal: booking.totalAmount,
+                        offeredPricePkr: booking.offeredPricePkr,
+                        offerStatus: booking.offerStatus,
+                      ))),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,

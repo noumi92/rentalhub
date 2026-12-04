@@ -91,15 +91,16 @@ class _ReviewBookingRequestViewState extends State<ReviewBookingRequestView> {
     // CU-M12: refuse to submit a malformed draft — the submitter
     // also rejects it, but the button never fires in the first place.
     if (!_isDraftComplete) return;
-    // Customer rate offer (2026-12-03): only write it when typed — a null crashes on a Map<String, Object> draft.
-    if (_offeredPrice != null) widget.bookingDraft['offeredPricePkr'] = _offeredPrice;
+    // Customer rate offer (2026-12-03): copy draft so clearing the offer on retry never submits a stale value.
+    final draft = Map<String, dynamic>.from(widget.bookingDraft);
+    if (_offeredPrice != null) { draft['offeredPricePkr'] = _offeredPrice; } else { draft.remove('offeredPricePkr'); }
     setState(() => _isSubmitting = true);
     try {
       final booking = await ReviewBookingSubmitter(
         bookingGate: widget.bookingGate,
       ).submit(
         context: context,
-        draft: widget.bookingDraft,
+        draft: draft,
         shopIsVerified: _shopIsVerified,
         notes: _notesController.text.trim(),
       );

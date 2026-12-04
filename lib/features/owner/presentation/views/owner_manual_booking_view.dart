@@ -69,7 +69,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       isOutOfCity: widget.prefilledTripType == 'out_of_city',
     )..returnEdited = widget.prefilledReturnTime != null;
     _loadVehicles();
-    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; }); });
+    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; _draft.shopDefaults = s.defaultCityRates; }); });
     WidgetsBinding.instance.addPostFrameCallback((_) async { if (!mounted) return; final ok = await FleetAddGate.ensureApproved(context, currentShopId()); if (!ok && mounted) { if (widget.onBack != null) { widget.onBack!(); } else if (context.canPop()) { context.pop(); } else { context.go(RouteNames.ownerRequests); } } });
   }
 
@@ -155,6 +155,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       cityRate: _draft.selectedCityRate,
       rentAmount: _draft.rentAmount,
       driverAmount: _draft.driverAmount,
+      nightStayAmount: _draft.nightStayAmount,
       discountAmountPkr: _draft.discount > 0 ? _draft.discount.toDouble() : null,
       advanceReceived: _draft.advanceReceived,
       advancePercent: _draft.advancePercent,

@@ -42,6 +42,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     this.cityRate,
     required this.rentAmount,
     required this.driverAmount,
+    this.nightStayAmount = 0,
     this.discountAmountPkr,
     required this.advanceReceived,
     this.advancePercent,
@@ -67,15 +68,11 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
   final DateTime returnTime;
   final CityRateEntity? cityRate; // 2026-12-03: per-city flat rate for this trip.
 
-  /// Step 3 money, computed by the wizard.
   final int rentAmount;
   final int driverAmount;
+  final int nightStayAmount;
   final double? discountAmountPkr;
   final int advanceReceived;
-  // 2026-12-03: the advance % the owner set in step 3 — the
-  // required advance is computed from this, not the vehicle's
-  // raw percent, so an owner adjustment carries through to the
-  // created booking.
   final int? advancePercent;
   final String paymentMethod;
   final double? depositAmountPkr;
@@ -102,6 +99,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     CityRateEntity? cityRate,
     required int rentAmount,
     required int driverAmount,
+    int nightStayAmount = 0,
     double? discountAmountPkr,
     required int advanceReceived,
     int? advancePercent,
@@ -114,7 +112,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
       'customerId': customerId, 'customerName': customerName, 'customerPhone': customerPhone, 'customerCnic': customerCnic, 'guarantor': guarantor,
       'vehicle': vehicle, 'package': package, 'isWithDriver': isWithDriver, 'isOutOfCity': isOutOfCity,
       'pickupTime': pickupTime, 'returnTime': returnTime, 'cityRate': cityRate,
-      'rentAmount': rentAmount, 'driverAmount': driverAmount, 'discountAmountPkr': discountAmountPkr,
+      'rentAmount': rentAmount, 'driverAmount': driverAmount, 'nightStayAmount': nightStayAmount, 'discountAmountPkr': discountAmountPkr,
       'advanceReceived': advanceReceived, 'advancePercent': advancePercent, 'paymentMethod': paymentMethod,
       'depositAmountPkr': depositAmountPkr, 'depositMethod': depositMethod, 'addRemainingToDues': addRemainingToDues,
     });
@@ -135,11 +133,11 @@ class _OwnerManualBookingConfirmViewState
   void dispose() { super.dispose(); }
 
   int get _discount => (widget.discountAmountPkr ?? 0).round();
-  int get _total => (widget.rentAmount + widget.driverAmount - _discount).clamp(0, 1 << 30);
-  int get _remaining => (_total - widget.advanceReceived).clamp(0, 1 << 30);
-  int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _total, advancePercentOverride: widget.advancePercent);
   int get _nights => nightStayNightsFor(widget.pickupTime, widget.returnTime);
   int get _nightStay => nightStayTotalFor(vehicle: widget.vehicle, isWithDriver: widget.isWithDriver, isOutOfCity: widget.isOutOfCity, pickup: widget.pickupTime, returnTime: widget.returnTime);
+  int get _total => (widget.rentAmount + widget.driverAmount + widget.nightStayAmount - _discount).clamp(0, 1 << 30);
+  int get _remaining => (_total - widget.advanceReceived).clamp(0, 1 << 30);
+  int get _advanceRequired => PackagePricing.advanceFor(vehicle: widget.vehicle, total: _total, advancePercentOverride: widget.advancePercent);
 
   String _methodLabel(AppLocalizations l10n, String m) => m == 'jazzcash' ? l10n.returnPaymentJazzCash : m == 'easypaisa' ? l10n.returnPaymentEasyPaisa : m == 'bank_transfer' ? l10n.returnPaymentBankTransfer : l10n.returnPaymentCash;
 
@@ -204,6 +202,7 @@ class _OwnerManualBookingConfirmViewState
                             const Divider(height: 20),
                             _moneyRow(context, l10n, l10n.manualBookingRentLine, widget.rentAmount),
                             _moneyRow(context, l10n, l10n.manualBookingDriverLine, widget.driverAmount),
+                            if (widget.nightStayAmount > 0) _moneyRow(context, l10n, 'Driver night stay ($_nights ${_nights == 1 ? 'night' : 'nights'})', widget.nightStayAmount),
                             _moneyRow(context, l10n, l10n.manualBookingDiscountLine, -_discount),
                             const Divider(height: 20),
                             _moneyRow(context, l10n, l10n.bookingFareTotal, _total, bold: true),
@@ -237,7 +236,8 @@ class _OwnerManualBookingConfirmViewState
   Widget _row(BuildContext context, String label, String value, {bool bold = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Flexible(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+          const SizedBox(width: 8),
           Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontWeight: bold ? FontWeight.w500 : FontWeight.w400))),
         ]),
       );
