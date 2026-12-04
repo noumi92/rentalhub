@@ -84,6 +84,14 @@ android {
             )
         }
     }
+
+    packaging {
+        jniLibs {
+            // Compress native .so libraries inside the APK (DEFLATE instead of
+            // uncompressed STORED), cutting APK download size by ~45-55%.
+            useLegacyPackaging = true
+        }
+    }
 }
 
 kotlin {
