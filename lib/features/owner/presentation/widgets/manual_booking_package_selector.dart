@@ -3,6 +3,7 @@ import '../../../../l10n/app_localizations.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/widgets/city_rate_duration_list.dart';
 import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import 'operations/booking_fare_breakdown.dart';
@@ -94,7 +95,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
   final CityRateEntity? selectedCityRate;
   final ValueChanged<CityRateEntity?>? onCityRateChanged;
 
-  /// An explicit duration-chip tap: the wizard stores the pick
+  /// An explicit duration-row tap: the wizard stores the pick
   /// and sets the trip to the option's duration (return = pickup
   /// + duration). Auto-matches are reported through
   /// [onCityRateChanged] and never move the dates.
@@ -549,30 +550,11 @@ class _ManualBookingPackageSelectorState
                 style: Theme.of(context).textTheme.bodySmall),
           ] else ...[
             const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: CityRateEntity.ratesForCity(
-                      _displayRates, _selectedCity)
-                  .map((r) {
-                final selected = _effectiveCityRate == r;
-                return ChoiceChip(
-                  materialTapTargetSize: MaterialTapTargetSize.padded,
-                  label: Text(
-                      '${r.durationLabel} — Rs. ${formatRs(r.pricePkr)}'),
-                  selected: selected,
-                  selectedColor: AppColors.orangeFill,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.surfaceContainerHighest,
-                  labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: selected
-                            ? Colors.white
-                            : Theme.of(context).colorScheme.onSurface,
-                      ),
-                  onSelected: (_) => _onCityRateChipTap(r, selected),
-                );
-              }).toList(),
+            CityRateDurationList(
+              rates: CityRateEntity.ratesForCity(
+                  _displayRates, _selectedCity),
+              selected: _effectiveCityRate,
+              onSelected: _onCityRateChipTap,
             ),
             if (_coveringNote != null) ...[
               const SizedBox(height: 6),

@@ -478,6 +478,25 @@ void main() {
       expect(find.byIcon(Icons.edit_rounded), findsOneWidget);
     });
 
+    testWidgets('loading shows a spinner, not the Guest header',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const CustomerProfileView(),
+        ),
+      );
+      // First frame: the hub is still loading — no guest placeholders.
+      expect(find.text('Guest'), findsNothing);
+      expect(find.text('Verify KYC'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await tester.pumpAndSettle();
+      // After load: the genuine signed-out guest state renders.
+      expect(find.text('Guest'), findsOneWidget);
+      expect(find.text('Verify KYC'), findsOneWidget);
+    });
+
     testWidgets('default hub opens on the Profile tab', (tester) async {
       await tester.pumpWidget(
         MaterialApp(

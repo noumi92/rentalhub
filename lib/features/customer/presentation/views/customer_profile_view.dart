@@ -165,7 +165,11 @@ class _CustomerProfileViewState extends State<CustomerProfileView>
       // MinimalAppBar owns the top inset — SafeArea(top: false) avoids the double status-bar band (SH-M3 class).
       body: SafeArea(
         top: false,
-        child: Column(
+        // While loading, the whole screen is the spinner — the header
+        // must not flash guest placeholders before real data arrives.
+        child: _loading && data == null
+            ? const AppLoadingState()
+            : Column(
           children: [
             ProfileHubHeader(
               name: displayName,
@@ -184,9 +188,7 @@ class _CustomerProfileViewState extends State<CustomerProfileView>
               ],
             ),
             Expanded(
-              child: _loading && data == null
-                  ? const AppLoadingState()
-                  : TabBarView(
+              child: TabBarView(
                       controller: _tabController,
                       children: [
                         RefreshIndicator(

@@ -6,7 +6,7 @@ import 'shop_default_rates_section.dart';
 /// The per-city flat-rate editor shared by Add Vehicle, Manage
 /// Rates and the out-of-city rules screen: one row per (destination
 /// city, trip length) — city + duration + flat trip price — with
-/// add / remove. The duration is picked from preset chips (1 hour
+/// add / remove. The duration is picked from a dropdown (1 hour
 /// … 30 days) or typed as a custom number of hours/days; hours is
 /// the stored unit. Rows are draft text until all three fields
 /// parse — [onChanged] only ever receives valid rates (non-empty
@@ -53,7 +53,7 @@ class CityRatesEditor extends StatefulWidget {
   State<CityRatesEditor> createState() => _CityRatesEditorState();
 }
 
-/// One preset duration chip: label + length in hours.
+/// One preset duration option: label + length in hours.
 const List<({String label, int hours})> _durationPresets = [
   (label: '1 hour', hours: 1), (label: '3 hours', hours: 3),
   (label: '6 hours', hours: 6), (label: '12 hours', hours: 12),
@@ -90,9 +90,22 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
     _legacy = widget.rates.map((r) => r.durationHours == null).toList();
     // Growable: rows are added and removed (List.filled is
     // fixed-length and _addRow/_removeRow crash on it).
-    _custom = List<bool>.generate(widget.rates.length, (_) => false);
+    // A stored duration that is not a preset (e.g. 72 hours from
+    // an old custom entry) is a custom duration: the dropdown
+    // only offers presets, so it must show 'Custom' with the
+    // stored hours prefilled — otherwise its value matches no
+    // menu item and the dropdown throws.
+    _custom = List<bool>.generate(widget.rates.length, (i) {
+      final d = widget.rates[i].durationHours;
+      return d != null &&
+          !_durationPresets.any((p) => p.hours == d);
+    });
     _customValueControllers = List<TextEditingController>.generate(
-        widget.rates.length, (_) => TextEditingController());
+        widget.rates.length,
+        (i) => TextEditingController(
+            text: _custom[i]
+                ? '${widget.rates[i].durationHours}'
+                : ''));
     _customUnits =
         List<String>.generate(widget.rates.length, (_) => 'hours');
     _ids = widget.rates.map((r) => r.id).toList();
@@ -262,16 +275,41 @@ class _CityRatesEditorState extends State<CityRatesEditor> {
             ],
           ),
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              if (_legacy[i])
-                ChoiceChip(label: const Text('Any duration'), selected: !_custom[i] && _durations[i] == null, onSelected: (_) => _pickAnyDuration(i)),
-              for (final preset in _durationPresets)
-                ChoiceChip(label: Text(preset.label), selected: !_custom[i] && _durations[i] == preset.hours, onSelected: (_) => _pickPreset(i, preset.hours)),
-              ChoiceChip(label: const Text('Custom'), selected: _custom[i], onSelected: (_) => _pickCustom(i)),
-            ],
+          Text('Duration', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Theme.of(context).dividerColor),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<int?>(
+                value: _custom[i] ? -1 : _durations[i],
+                isExpanded: true,
+                items: [
+                  if (_legacy[i])
+                    const DropdownMenuItem<int?>(
+                        value: null, child: Text('Any duration')),
+                  for (final preset in _durationPresets)
+                    DropdownMenuItem<int?>(
+                        value: preset.hours,
+                        child: Text(preset.label)),
+                  const DropdownMenuItem<int?>(
+                      value: -1, child: Text('Custom')),
+                ],
+                onChanged: (v) {
+                  if (v == null) {
+                    _pickAnyDuration(i);
+                  } else if (v == -1) {
+                    _pickCustom(i);
+                  } else {
+                    _pickPreset(i, v);
+                  }
+                },
+              ),
+            ),
           ),
           if (_custom[i]) ...[
             const SizedBox(height: 6),

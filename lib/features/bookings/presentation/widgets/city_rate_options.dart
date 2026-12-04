@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/widgets/city_rate_duration_list.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../utils/out_city_pricing.dart';
 
 /// The customer-facing city-rate picker inside the out-of-city
 /// section: the owner-set options for a destination — first the
-/// city, then one chip per trip length the owner set for it
+/// city, then one list row per trip length the owner set for it
 /// (duration + flat fare). The options are the MERGED effective
 /// list: the car's own rates plus the shop defaults this car
 /// offers ([OutCityPricing.effectiveRates]) — only cities the
 /// owner added, on the car or as a linked shop default, are shown.
+///
+/// Hourly options are never shown here: only day-or-longer rates
+/// (and legacy duration-less rates, which cover any trip length)
+/// reach this picker. An hourly rate still exists on the car and
+/// still prices walk-in bookings; it is simply not offered to
+/// online customers.
 ///
 /// The option matching the trip length is pre-selected, tier-major
 /// and car-first ([OutCityPricing.effectiveMatchFor]): exact car,
@@ -75,13 +82,22 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   /// overwrite it until the city or trip length changes.
   bool _explicitLegacy = false;
 
+  /// A rate a customer may pick: day-or-longer only. Hourly
+  /// out-of-city rates (under 24 hours) are hidden from this
+  /// picker; legacy duration-less rates stay — they are not
+  /// hourly, they cover any trip length.
+  static bool _customerVisible(CityRateEntity r) =>
+      r.durationHours == null || r.durationHours! >= 24;
+
   /// The rates on offer: the car's own plus its selected shop
   /// defaults (a car rate for the same city + duration hides the
-  /// shop row — see [OutCityPricing.effectiveRates]).
+  /// shop row — see [OutCityPricing.effectiveRates]), filtered
+  /// to what customers may pick (see [_customerVisible]).
   List<CityRateEntity> get _displayRates =>
       OutCityPricing.effectiveRates(
-        carRates: widget.cityRates,
-        shopDefaults: widget.shopDefaults,
+        carRates: widget.cityRates.where(_customerVisible).toList(),
+        shopDefaults:
+            widget.shopDefaults.where(_customerVisible).toList(),
         selectedShopDefaultIds: widget.selectedShopDefaultIds,
       );
 
@@ -113,11 +129,14 @@ class _CityRateOptionsState extends State<CityRateOptions> {
   }
 
   /// The auto-match for the chosen city and trip length, or null.
+  /// Matched over the same customer-visible rates as the list,
+  /// so the auto-match never proposes a hidden hourly rate.
   CityRateEntity? get _matched => _selectedCity == null
       ? null
       : OutCityPricing.effectiveMatchFor(
-          carRates: widget.cityRates,
-          shopDefaults: widget.shopDefaults,
+          carRates: widget.cityRates.where(_customerVisible).toList(),
+          shopDefaults:
+              widget.shopDefaults.where(_customerVisible).toList(),
           selectedShopDefaultIds: widget.selectedShopDefaultIds,
           destinationCity: _selectedCity,
           tripHours: _tripHours);
@@ -199,7 +218,7 @@ class _CityRateOptionsState extends State<CityRateOptions> {
     widget.onCityRateSelected(_matched);
   }
 
-  void _onChipTap(CityRateEntity rate, bool selected) {
+  void _onDurationTap(CityRateEntity rate, bool selected) {
     if (selected) {
       setState(() => _userCleared = true);
       widget.onCityRateSelected(null);
@@ -268,19 +287,10 @@ class _CityRateOptionsState extends State<CityRateOptions> {
               style: Theme.of(context).textTheme.bodySmall),
         ] else ...[
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: options.map((r) {
-              final selected = effective == r;
-              return ChoiceChip(
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                label: Text(
-                    '${r.durationLabel} — Rs. ${formatRs(r.pricePkr)}'),
-                selected: selected,
-                onSelected: (_) => _onChipTap(r, selected),
-              );
-            }).toList(),
+          CityRateDurationList(
+            rates: options,
+            selected: effective,
+            onSelected: _onDurationTap,
           ),
           if (note != null) ...[
             const SizedBox(height: 6),

@@ -1,6 +1,7 @@
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rentalhub/core/widgets/city_rate_duration_list.dart';
 import 'package:rentalhub/features/bookings/presentation/views/rent_package_picker_view.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/city_rate_options.dart';
 import 'package:rentalhub/features/bookings/presentation/widgets/package_tier_list.dart';
@@ -615,6 +616,90 @@ void main() {
           selected: legacy);
       expect(reported, [islamabadDay, islamabadWeek]);
     });
+
+    testWidgets('hourly rates are hidden from customers, shown as a list',
+        (tester) async {
+      final hyderabad6h = CityRateEntity(
+          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      final reported = <CityRateEntity?>[];
+      final pickup = DateTime(2026, 12, 10, 10);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CityRateOptions(
+              cityRates: [hyderabad6h, hyderabadDay, hyderabadWeek],
+              selectedCityRate: null,
+              onCityRateSelected: (r) => reported.add(r),
+              onCityRatePicked: (_) {},
+              pickup: pickup,
+              returnTime: pickup.add(const Duration(hours: 24)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The 1-day trip pre-selects the 1-day option; the 6-hour
+      // option never appears.
+      expect(reported, [hyderabadDay]);
+      expect(find.text('1 day — Rs. 5,000'), findsOneWidget);
+      expect(find.text('7 days — Rs. 30,000'), findsOneWidget);
+      expect(find.text('6 hours — Rs. 2,000'), findsNothing);
+      // Durations render as a list, not chips.
+      expect(find.byType(CityRateDurationList), findsOneWidget);
+      expect(find.byType(ChoiceChip), findsNothing);
+    });
+
+    testWidgets('a city with only hourly rates is not offered',
+        (tester) async {
+      final hyderabad6h = CityRateEntity(
+          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      final pickup = DateTime(2026, 12, 10, 10);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CityRateOptions(
+              cityRates: [hyderabad6h],
+              selectedCityRate: null,
+              onCityRateSelected: (_) {},
+              onCityRatePicked: (_) {},
+              pickup: pickup,
+              returnTime: pickup.add(const Duration(hours: 6)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Cities with a flat rate'), findsNothing);
+      expect(find.text('Hyderabad'), findsNothing);
+    });
+
+    testWidgets('the auto-match never picks a hidden hourly rate',
+        (tester) async {
+      final hyderabad6h = CityRateEntity(
+          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      final reported = <CityRateEntity?>[];
+      final pickup = DateTime(2026, 12, 10, 10);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CityRateOptions(
+              cityRates: [hyderabad6h, hyderabadWeek],
+              selectedCityRate: null,
+              onCityRateSelected: (r) => reported.add(r),
+              onCityRatePicked: (_) {},
+              pickup: pickup,
+              returnTime: pickup.add(const Duration(hours: 6)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The 6-hour trip's exact rate is hidden, so the 7-day
+      // option covers it instead.
+      expect(reported, [hyderabadWeek]);
+      expect(find.text('6 hours — Rs. 2,000'), findsNothing);
+      expect(find.textContaining('covered by'), findsOneWidget);
+    });
   });
 
   group('RentPackagePickerView — picking an option sets the trip', () {
@@ -784,6 +869,42 @@ void main() {
           onPicked: (r) => picked = r);
       expect(find.text('Total: Rs. 5,000'), findsOneWidget);
     });
+
+    testWidgets('hourly rates are still offered in walk-in, as list rows',
+        (tester) async {
+      final hyderabad6h = CityRateEntity(
+          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      CityRateEntity? picked;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: ManualBookingPackageSelector(
+              vehicle: vehicleFor(
+                  cityRates: [hyderabad6h, hyderabadDay]),
+              selectedPackage: day,
+              onPackageChanged: (_) {},
+              isWithDriver: false,
+              onDriverModeChanged: (_) {},
+              isOutOfCity: true,
+              pickup: pickup,
+              returnTime: ret2,
+              selectedCityRate: null,
+              onCityRateChanged: (_) {},
+              onCityRatePicked: (r) => picked = r,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The owner still sees the hourly option — as a list row.
+      expect(find.byType(CityRateDurationList), findsOneWidget);
+      expect(find.text('6 hours — Rs. 2,000'), findsOneWidget);
+      await tester.tap(find.text('6 hours — Rs. 2,000'));
+      await tester.pumpAndSettle();
+      expect(picked, hyderabad6h);
+    });
   });
 
   group('fare table — no km text, city rates listed per duration', () {
@@ -899,7 +1020,7 @@ void main() {
       expect(latest, isEmpty);
     });
 
-    testWidgets('picking a duration chip sets the duration',
+    testWidgets('picking a duration from the dropdown sets the duration',
         (tester) async {
       List<CityRateEntity> latest = [];
       await tester.pumpWidget(
@@ -919,6 +1040,9 @@ void main() {
       await tester.enterText(find.byType(TextField).at(1), '30000');
       await tester.pump();
       expect(latest.single.durationHours, 24);
+      // New rows default to 1 day; open the dropdown and pick 7 days.
+      await tester.tap(find.text('1 day'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('7 days'));
       await tester.pump();
       expect(latest.length, 1);
@@ -960,6 +1084,9 @@ void main() {
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '9000');
       await tester.pump();
+      // Open the duration dropdown and pick Custom.
+      await tester.tap(find.text('1 day'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(2), '2');
