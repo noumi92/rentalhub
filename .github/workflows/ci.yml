@@ -296,11 +296,10 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Release APKs (split-per-abi + universal arm/arm64, obfuscated)
+      - name: Build Signed Release APK (arm + arm64, compressed & obfuscated)
         run: |
-          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
           flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
-          ls -lh build/app/outputs/flutter-apk/*.apk
+          ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Check cPanel Secrets
         id: check_secrets
@@ -318,8 +317,6 @@ jobs:
         run: |
           mkdir -p apk-dist
           cp build/app/outputs/flutter-apk/app-release.apk apk-dist/app-release.apk
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk apk-dist/app-arm64-v8a-release.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk apk-dist/app-armeabi-v7a-release.apk
           version=$(grep '^version:' pubspec.yaml | sed 's/version: //;s/ //g')
           version_name=${version%%+*}
           version_code=${version##*+}
@@ -331,8 +328,6 @@ jobs:
             "build": ${{ github.run_number }},
             "commit": "${{ github.sha }}",
             "apk": "app-release.apk",
-            "apkArm64": "app-arm64-v8a-release.apk",
-            "apkArmv7": "app-armeabi-v7a-release.apk",
             "updatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
@@ -352,7 +347,7 @@ jobs:
           PROTO="${CPANEL_PROTO:-ftps}"
           PORT="${CPANEL_PORT:-21}"
 
-          echo "Uploading APKs to Hostinger via $PROTO:$PORT (resumable, retries on drop)..."
+          echo "Uploading APK to Hostinger via $PROTO:$PORT (resumable, retries on drop)..."
 
           if [ "$PROTO" = "sftp" ]; then
             lftp -u "$CPANEL_USER","$CPANEL_PASS" -p "$PORT" "sftp://$CPANEL_SERVER" <<EOF
@@ -364,16 +359,12 @@ jobs:
           set net:reconnect-interval-max 60
           cd "$CPANEL_DEV_ADMIN_PATH/apk/"
           lcd apk-dist
-          rm -f app-release.apk app-arm64-v8a-release.apk app-armeabi-v7a-release.apk
+          rm -f app-release.apk
           put -c app-release.apk
-          put -c app-arm64-v8a-release.apk
-          put -c app-armeabi-v7a-release.apk
           put version.json
           cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
-          rm -f app-release.apk app-arm64-v8a-release.apk app-armeabi-v7a-release.apk
+          rm -f app-release.apk
           put -c app-release.apk
-          put -c app-arm64-v8a-release.apk
-          put -c app-armeabi-v7a-release.apk
           put version.json
           quit
           EOF
@@ -389,16 +380,12 @@ jobs:
           set net:reconnect-interval-max 60
           cd "$CPANEL_DEV_ADMIN_PATH/apk/"
           lcd apk-dist
-          rm -f app-release.apk app-arm64-v8a-release.apk app-armeabi-v7a-release.apk
+          rm -f app-release.apk
           put -c app-release.apk
-          put -c app-arm64-v8a-release.apk
-          put -c app-armeabi-v7a-release.apk
           put version.json
           cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
-          rm -f app-release.apk app-arm64-v8a-release.apk app-armeabi-v7a-release.apk
+          rm -f app-release.apk
           put -c app-release.apk
-          put -c app-arm64-v8a-release.apk
-          put -c app-armeabi-v7a-release.apk
           put version.json
           quit
           EOF
@@ -610,19 +597,16 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Release APKs (split-per-abi + universal arm/arm64) & Play Store AAB
+      - name: Build Signed Release APK (arm + arm64) & Play Store AAB
         run: |
-          flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
           flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
           flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info
-          ls -lh build/app/outputs/flutter-apk/*.apk build/app/outputs/bundle/release/*.aab
+          ls -lh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
 
       - name: Prepare Production Release APK & AAB Files
         run: |
           mkdir -p apk-release-dist
           cp build/app/outputs/flutter-apk/app-release.apk apk-release-dist/app-release.apk
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk apk-release-dist/app-arm64-v8a-release.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk apk-release-dist/app-armeabi-v7a-release.apk
           cp build/app/outputs/bundle/release/app-release.aab apk-release-dist/app-release.aab
           version=$(grep '^version:' pubspec.yaml | sed 's/version: //;s/ //g')
           version_name=${version%%+*}
@@ -636,8 +620,6 @@ jobs:
             "build": ${{ github.run_number }},
             "commit": "${{ github.sha }}",
             "apk": "app-release.apk",
-            "apkArm64": "app-arm64-v8a-release.apk",
-            "apkArmv7": "app-armeabi-v7a-release.apk",
             "aab": "app-release.aab",
             "updatedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
