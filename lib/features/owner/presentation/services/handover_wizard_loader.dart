@@ -84,7 +84,9 @@ class HandoverWizardLoader {
         .where((v) => v.vehicleId == booking.vehicleId)
         .toList();
     if (vehicle.isNotEmpty) {
-      securityDeposit = vehicle.first.securityDepositPkr ?? 0;
+      securityDeposit = booking.depositAmountPkr?.round() ??
+          vehicle.first.securityDepositPkr ??
+          0;
       extraHourPkr = vehicle.first.extraHourPkr ?? 0;
       vehiclePlate = vehicle.first.plateNumber;
       vehicleColour = vehicle.first.color;

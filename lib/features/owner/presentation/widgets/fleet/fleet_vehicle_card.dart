@@ -6,6 +6,7 @@ import '../../../../../core/widgets/pakistani_plate_widget.dart';
 import '../../../../../features/discovery/presentation/views/widgets/vehicle_hero_card.dart'
     show vehicleHeroTag;
 import '../../../../../l10n/app_localizations.dart';
+import '../../../../fleet/domain/entities/maintenance_record_entity.dart';
 import '../../../../fleet/domain/entities/vehicle_entity.dart';
 import '../../../../../core/utils/money_format.dart';
 
@@ -106,6 +107,7 @@ class FleetVehicleCard extends StatelessWidget {
             ? AppColors.accentSuccessStrong
             : AppColors.orangeFill;
     final orange = AppColors.orangeTextFor(brightness);
+    final oil = OilDueStatus.evaluate(currentMileageKm: vehicle.mileageKm, nextOilDueKm: vehicle.nextOilDueKm);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -171,6 +173,18 @@ class FleetVehicleCard extends StatelessWidget {
                           children: [
                             Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: chipColor, borderRadius: BorderRadius.circular(10)), child: Text(_statusLabel(l10n, vehicle.status), style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w500, color: Colors.white))),
                             _outlineChip(context, vehicle.isSelfDriveAvailable ? l10n.selfDriveHyphen : l10n.withDriver),
+                            if (oil.severity == OilDueSeverity.overdue || oil.severity == OilDueSeverity.dueSoon)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: oil.severity == OilDueSeverity.overdue ? AppColors.accentDanger : AppColors.warningOnContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  oil.severity == OilDueSeverity.overdue ? 'Oil Overdue' : 'Oil Due Soon',
+                                  style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w600, color: Colors.white),
+                                ),
+                              ),
                           ],
                         ),
                         // RQ-F10: the active booking's return date on

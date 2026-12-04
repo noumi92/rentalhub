@@ -269,11 +269,35 @@ jobs:
           kotlin.daemon.jvmargs=-Xmx1g
           EOF
 
+      - name: Decode Release Keystore & Write key.properties (master only)
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > android/app/rentalhub-release.jks
+            CLEAN_STORE_PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+            CLEAN_KEY_PASS=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
+            CLEAN_KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
+            cat > android/key.properties <<EOF
+          storePassword=$CLEAN_STORE_PASS
+          keyPassword=$CLEAN_KEY_PASS
+          keyAlias=$CLEAN_KEY_ALIAS
+          storeFile=rentalhub-release.jks
+          EOF
+            echo "Production release keystore configured."
+          else
+            echo "KEYSTORE_BASE64 not set; falling back to debug signing."
+          fi
+
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Release APK (debug key, 32-bit + 64-bit ARM)
-        run: flutter build apk --release --target-platform android-arm,android-arm64
+      - name: Build Signed Minimal Release APK (arm64 + obfuscated)
+        run: flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
 
       - name: Check cPanel Secrets
         id: check_secrets
@@ -336,6 +360,11 @@ jobs:
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
+          mkdir -p "$CPANEL_DEV_ADMIN_PATH/apk/release/"
+          cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
+          rm -f app-release.apk
+          put -c app-release.apk
+          put version.json
           quit
           EOF
           else
@@ -350,6 +379,11 @@ jobs:
           set net:reconnect-interval-max 60
           cd "$CPANEL_DEV_ADMIN_PATH/apk/"
           lcd apk-dist
+          rm -f app-release.apk
+          put -c app-release.apk
+          put version.json
+          mkdir -p "$CPANEL_DEV_ADMIN_PATH/apk/release/"
+          cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
@@ -563,10 +597,10 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Release APK & Play Store AAB
+      - name: Build Signed Minimal Release APK & Play Store AAB
         run: |
-          flutter build apk --release --target-platform android-arm,android-arm64
-          flutter build appbundle --release
+          flutter build apk --release --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info
+          flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info
 
       - name: Prepare Production Release APK & AAB Files
         run: |

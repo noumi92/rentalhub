@@ -241,7 +241,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           isAutomatic: _isAutomatic, fuelType: _fuelType, seats: _seats,
           dailyRate: _getInt(_rate24HoursController, 0), driverRatePerDayPkr: _driverRatePerDayPkr, monthlyRate: _getInt(_rateMonthlyController, 0),
           supportSelfDrive: _supportSelfDrive, supportWithDriver: _supportWithDriver,
-          deposit: _getInt(_securityDepositController, 0), advancePercent: _getInt(_advancePercentController, 25),
+          deposit: _enableSecurityDeposit ? _getInt(_securityDepositController, 0) : 0, advancePercent: _getInt(_advancePercentController, 25),
           extraHour: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy,
           documentNames: pickedVehicleDocNames(AppLocalizations.of(context)!, photoBackFile: _photoBackFile, photoSideFile: _photoSideFile, photoInteriorFile: _photoInteriorFile, regBookFile: _regBookFile, tokenTaxFile: _tokenTaxFile, insuranceFile: _insuranceFile),
         );
