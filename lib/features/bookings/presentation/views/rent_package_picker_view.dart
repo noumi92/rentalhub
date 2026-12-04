@@ -229,7 +229,7 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
                     DurationCalendarPicker(
                       pickupDate: _pickupDate, pickupTime: _pickupTime, durationDays: _durationDays,
                       blockedDates: _availability?.blockedDays ?? const {},
-                      showDurationStepper: !_isOutOfCity && _selectedTier.hours >= 24,
+                      showDurationStepper: _selectedTier.hours >= 24,
                       onDateChanged: (d) => setState(() => _pickupDate = d),
                       onTimeChanged: (t) => setState(() => _pickupTime = t),
                       onDurationChanged: (days) => setState(() => _durationDays = days),
