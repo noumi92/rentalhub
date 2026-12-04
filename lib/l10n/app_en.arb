@@ -4088,7 +4088,7 @@
   "outCityModeFixedRoute": "Fixed route",
   "outCityPricingMode": "Pricing mode",
   "outCityPerKmRate": "Per-km rate (Rs/km)",
-  "outCityFixedRouteLabel": "Fixed route",
+  "outCityFixedRouteLabel": "Out-of-city package",
   "outCityFixedRouteNone": "No fixed route selected",
   "outCityFixedRouteChoose": "Choose a fixed route",
   "farePerKmUnit": "{rate} / km",

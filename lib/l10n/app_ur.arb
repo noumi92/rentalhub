@@ -4088,7 +4088,7 @@
   "outCityModeFixedRoute": "مقررہ راستہ",
   "outCityPricingMode": "قیمت کا طریقہ",
   "outCityPerKmRate": "فی کلومیٹر نرخ (روپے/کلومیٹر)",
-  "outCityFixedRouteLabel": "مقررہ راستہ",
+  "outCityFixedRouteLabel": "شہر سے باہر کا پیکج",
   "outCityFixedRouteNone": "کوئی مقررہ راستہ منتخب نہیں",
   "outCityFixedRouteChoose": "مقررہ راستہ منتخب کریں",
   "farePerKmUnit": "{rate} / کلومیٹر",

@@ -7661,7 +7661,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get outCityPerKmRate => 'فی کلومیٹر نرخ (روپے/کلومیٹر)';
 
   @override
-  String get outCityFixedRouteLabel => 'مقررہ راستہ';
+  String get outCityFixedRouteLabel => 'شہر سے باہر کا پیکج';
 
   @override
   String get outCityFixedRouteNone => 'کوئی مقررہ راستہ منتخب نہیں';

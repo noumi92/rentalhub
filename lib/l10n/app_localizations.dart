@@ -13736,7 +13736,7 @@ abstract class AppLocalizations {
   /// No description provided for @outCityFixedRouteLabel.
   ///
   /// In en, this message translates to:
-  /// **'Fixed route'**
+  /// **'Out-of-city package'**
   String get outCityFixedRouteLabel;
 
   /// No description provided for @outCityFixedRouteNone.

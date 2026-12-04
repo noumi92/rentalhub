@@ -229,7 +229,7 @@ void main() {
       )));
       await tester.pump();
       expect(find.text('Lahore → Islamabad'), findsOneWidget);
-      expect(find.text('Fixed route'), findsOneWidget);
+      expect(find.text('Out-of-city package'), findsOneWidget);
     });
 
     testWidgets('customer detail shows no destination row when absent',
@@ -238,7 +238,7 @@ void main() {
         booking: _booking(),
       )));
       await tester.pump();
-      expect(find.text('Fixed route'), findsNothing);
+      expect(find.text('Out-of-city package'), findsNothing);
       expect(find.text('Lahore → Islamabad'), findsNothing);
     });
 

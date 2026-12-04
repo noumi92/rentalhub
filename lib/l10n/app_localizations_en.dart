@@ -7659,7 +7659,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get outCityPerKmRate => 'Per-km rate (Rs/km)';
 
   @override
-  String get outCityFixedRouteLabel => 'Fixed route';
+  String get outCityFixedRouteLabel => 'Out-of-city package';
 
   @override
   String get outCityFixedRouteNone => 'No fixed route selected';
