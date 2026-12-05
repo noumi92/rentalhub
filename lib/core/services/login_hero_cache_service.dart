@@ -102,15 +102,16 @@ class LoginHeroCacheService {
         prefs = await SharedPreferences.getInstance();
       } catch (_) {}
 
+      final resolvedPrefs = prefs;
       var anyUpdated = false;
       await Future.wait(List.generate(urls.length, (i) async {
         final slot = i + 1;
         final file = File('${dir.path}${Platform.pathSeparator}login-hero-$slot.png');
         final hasLocal = current[i] != null;
         final headers = <String, String>{};
-        if (hasLocal && prefs != null) {
-          final etag = prefs.getString('$_etagPrefix$slot');
-          final lastMod = prefs.getString('$_lastModPrefix$slot');
+        if (hasLocal && resolvedPrefs != null) {
+          final etag = resolvedPrefs.getString('$_etagPrefix$slot');
+          final lastMod = resolvedPrefs.getString('$_lastModPrefix$slot');
           if (etag != null && etag.isNotEmpty) headers['If-None-Match'] = etag;
           if (lastMod != null && lastMod.isNotEmpty) {
             headers['If-Modified-Since'] = lastMod;
@@ -133,12 +134,12 @@ class LoginHeroCacheService {
             await tmp.rename(file.path);
             final newEtag = resp.headers['etag'];
             final newLastMod = resp.headers['last-modified'];
-            if (prefs != null) {
+            if (resolvedPrefs != null) {
               if (newEtag != null && newEtag.isNotEmpty) {
-                await prefs.setString('$_etagPrefix$slot', newEtag);
+                await resolvedPrefs.setString('$_etagPrefix$slot', newEtag);
               }
               if (newLastMod != null && newLastMod.isNotEmpty) {
-                await prefs.setString('$_lastModPrefix$slot', newLastMod);
+                await resolvedPrefs.setString('$_lastModPrefix$slot', newLastMod);
               }
             }
             try {
