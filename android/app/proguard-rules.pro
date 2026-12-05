@@ -16,3 +16,5 @@
 # SecuGen FDx SDK Pro (HU20 USB fingerprint scanner) — JNI native bindings
 -keep class SecuGen.FDxSDKPro.** { *; }
 -dontwarn SecuGen.FDxSDKPro.**
+-keep class com.alcorlink.** { *; }
+-dontwarn com.alcorlink.**
