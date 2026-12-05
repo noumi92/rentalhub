@@ -546,7 +546,9 @@ void main() {
       expect(find.text('Walk-in'), findsOneWidget);
       expect(find.text('Rs. 6,000'), findsWidgets);
       expect(find.textContaining('Rs. 500'), findsOneWidget);
-      expect(find.text('Rs. 20,000 (Cash)'), findsOneWidget);
+      expect(find.textContaining('Rs. 20,000 (Cash)'), findsOneWidget);
+      expect(find.byKey(const Key('manual-booking-start-handover')),
+          findsOneWidget);
       expect(
           find.text(
               'Rental agreement PDF is generated during the handover flow.'),

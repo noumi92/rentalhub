@@ -10,15 +10,10 @@ import '../../../bookings/data/datasources/booking_settings_data_source.dart';
 import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/city_rates_editor.dart';
+import '../widgets/driver_rates_input_section.dart';
 
-/// Worker A (2026-11-21): booking general settings — the shop's
-/// driver rate (Rs/day) and the default out-of-city packages.
-/// SHOP-SCOPED: one driver rate and one default rate list for the
-/// whole shop, set once here instead of per car. A car offers a
-/// default only when the owner ticked it for that car; editing a
-/// default's price flows live to every linked car. A change here
-/// never rewrites already-booked trips — pricing reads the setting
-/// only at booking time; settlements read the booked amounts.
+/// Booking general settings — the shop's driver rates (1h, 3h, 6h, 12h, 24h —
+/// identical for In-City and Out-of-City) and default out-of-city packages.
 class OwnerBookingSettingsView extends StatefulWidget {
   final String shopId;
 
@@ -31,6 +26,10 @@ class OwnerBookingSettingsView extends StatefulWidget {
 
 class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
   final _settingsDs = BookingSettingsDataSource();
+  final _rate1hController = TextEditingController();
+  final _rate3hController = TextEditingController();
+  final _rate6hController = TextEditingController();
+  final _rate12hController = TextEditingController();
   final _rateController = TextEditingController();
   BookingSettingsEntity? _settings;
   List<CityRateEntity> _defaultCityRates = [];
@@ -40,7 +39,8 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
   String _initialSnapshot = '';
   bool _discardConfirmed = false;
 
-  String _snapshot() => '${_rateController.text}|${_defaultCityRates.map((r) => '${r.id}:${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}';
+  String _snapshot() =>
+      '${_rate1hController.text}|${_rate3hController.text}|${_rate6hController.text}|${_rate12hController.text}|${_rateController.text}|${_defaultCityRates.map((r) => '${r.id}:${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}';
 
   bool get _isDirty => _settings != null && _snapshot() != _initialSnapshot;
 
@@ -60,8 +60,11 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
       if (mounted) {
         setState(() {
           _settings = settings;
-          _rateController.text =
-              settings.driverRatePerDayPkr?.toString() ?? '';
+          _rate1hController.text = settings.driverRate1hPkr?.toString() ?? '';
+          _rate3hController.text = settings.driverRate3hPkr?.toString() ?? '';
+          _rate6hController.text = settings.driverRate6hPkr?.toString() ?? '';
+          _rate12hController.text = settings.driverRate12hPkr?.toString() ?? '';
+          _rateController.text = settings.driverRatePerDayPkr?.toString() ?? '';
           _defaultCityRates = List.of(settings.defaultCityRates);
           _initialSnapshot = _snapshot();
         });
@@ -74,25 +77,48 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
     }
   }
 
+  (int?, bool) _parseOptionalRate(TextEditingController c) {
+    final text = c.text.trim();
+    if (text.isEmpty) return (null, true);
+    final v = int.tryParse(text);
+    if (v == null || v < 0) return (null, false);
+    return (v, true);
+  }
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
     final current = _settings;
     if (current == null) return;
-    final text = _rateController.text.trim();
-    final rate = text.isEmpty ? null : int.tryParse(text);
-    if (text.isNotEmpty && (rate == null || rate < 0)) {
+    final (r1h, ok1h) = _parseOptionalRate(_rate1hController);
+    final (r3h, ok3h) = _parseOptionalRate(_rate3hController);
+    final (r6h, ok6h) = _parseOptionalRate(_rate6hController);
+    final (r12h, ok12h) = _parseOptionalRate(_rate12hController);
+    final (r24h, ok24h) = _parseOptionalRate(_rateController);
+    if (!ok1h || !ok3h || !ok6h || !ok12h || !ok24h) {
       AppFeedback.showError(context, l10n.bookingSettingsInvalidRate);
       return;
     }
     setState(() => _isSaving = true);
     try {
-      await _settingsDs.saveSettings(current.copyWith(
-        driverRatePerDayPkr: rate,
-        clearDriverRate: rate == null,
+      final updated = current.copyWith(
+        driverRate1hPkr: r1h,
+        clearDriverRate1h: r1h == null,
+        driverRate3hPkr: r3h,
+        clearDriverRate3h: r3h == null,
+        driverRate6hPkr: r6h,
+        clearDriverRate6h: r6h == null,
+        driverRate12hPkr: r12h,
+        clearDriverRate12h: r12h == null,
+        driverRatePerDayPkr: r24h,
+        clearDriverRate: r24h == null,
         defaultCityRates: _defaultCityRates,
-      ));
+      );
+      await _settingsDs.saveSettings(updated);
       if (mounted) {
-        _initialSnapshot = _snapshot();
+        setState(() {
+          _settings = updated;
+          _initialSnapshot = _snapshot();
+        });
         AppFeedback.showSuccess(context, l10n.bookingSettingsSaved);
       }
     } catch (_) {
@@ -124,6 +150,10 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
 
   @override
   void dispose() {
+    _rate1hController.dispose();
+    _rate3hController.dispose();
+    _rate6hController.dispose();
+    _rate12hController.dispose();
     _rateController.dispose();
     super.dispose();
   }
@@ -165,30 +195,13 @@ class _OwnerBookingSettingsViewState extends State<OwnerBookingSettingsView> {
                                   crossAxisAlignment:
                                       CrossAxisAlignment.start,
                                   children: [
-                                    TextField(
-                                      controller: _rateController,
-                                      keyboardType: TextInputType.number,
-                                      decoration: InputDecoration(
-                                        labelText:
-                                            l10n.bookingSettingsDriverRate,
-                                        prefixText: l10n.currencyPrefix,
-                                        suffixText:
-                                            l10n.addVehiclePerDaySuffix,
-                                        border: OutlineInputBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(16)),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      settings.driverRatePerDayPkr == null
-                                          ? l10n
-                                              .bookingSettingsDriverRateUnset
-                                          : l10n
-                                              .bookingSettingsDriverRateNote,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall,
+                                    DriverRatesInputSection(
+                                      rate1hController: _rate1hController,
+                                      rate3hController: _rate3hController,
+                                      rate6hController: _rate6hController,
+                                      rate12hController: _rate12hController,
+                                      rate24hController: _rateController,
+                                      hasAnyRate: settings.hasAnyDriverRate,
                                     ),
                                     const SizedBox(height: 20),
                                     CityRatesEditor(

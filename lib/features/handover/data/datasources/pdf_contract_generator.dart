@@ -44,21 +44,16 @@ class PdfContractGenerator {
     return math.max(0, days - 1);
   }
 
-  /// The night-stay charge: nights × the vehicle's per-night rate
-  /// (Rs 2,000 deck default when unset). Only out-of-city
-  /// WITH-DRIVER trips — no driver, no night stay.
+  /// Separate driver night-stay charges are no longer applied (covered
+  /// in hourly, daily, and package driver rates). Always returns 0.
   static int nightStayTotal({
     required bool isWithDriver,
     required bool isOutOfCity,
     required DateTime pickupTime,
     required DateTime returnTime,
     int? driverNightStayPkr,
-  }) {
-    if (!isOutOfCity || !isWithDriver) return 0;
-    final nights = nightStayNights(pickupTime, returnTime);
-    if (nights == 0) return 0;
-    return nights * (driverNightStayPkr ?? 2000);
-  }
+  }) =>
+      0;
 
   static Future<Uint8List> generateA4Agreement({
     required String agreementId,

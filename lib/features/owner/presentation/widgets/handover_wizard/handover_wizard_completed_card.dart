@@ -5,14 +5,14 @@ import '../../../../../core/routing/route_names.dart';
 import '../../../../../core/theme/card_decoration.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../../bookings/utils/booking_next_step.dart';
 import '../../../../handover/presentation/cubit/handover_wizard_cubit.dart';
 import '../../services/contract_pdf_actions.dart';
 
-/// Item 9 (O30): the completion card the agreement step becomes
-/// after finalize — trip started time, return due, Share Agreement
-/// PDF, and onward to the agreement wizard. Extracted so the step
-/// stays under the 250-line cap.
+/// Completion card shown once handover is finalized — visual status chips,
+/// direct PDF download, read-only agreement preview (bypassing the redundant
+/// 3-step re-signing wizard), and back to bookings.
 class HandoverWizardCompletedCard extends StatelessWidget {
   final BookingEntity booking;
   final HandoverWizardState state;
@@ -51,27 +51,36 @@ class HandoverWizardCompletedCard extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w600)),
+                            ?.copyWith(fontWeight: FontWeight.w700)),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(l10n.handoverWizardTripStarted(started),
-                  style: Theme.of(context).textTheme.bodyMedium),
-              Text(
-                l10n.rentalStartedReturnDue(
-                  MaterialLocalizations.of(context)
-                      .formatShortDate(booking.returnTime),
-                  MaterialLocalizations.of(context).formatTimeOfDay(
-                      TimeOfDay.fromDateTime(booking.returnTime)),
-                ),
-                style: Theme.of(context).textTheme.bodyMedium,
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  BookingSpecChip(
+                    icon: Icons.play_circle_outline_rounded,
+                    label: l10n.handoverWizardTripStarted(started),
+                  ),
+                  BookingSpecChip(
+                    icon: Icons.flag_rounded,
+                    label: l10n.rentalStartedReturnDue(
+                      MaterialLocalizations.of(context)
+                          .formatShortDate(booking.returnTime),
+                      MaterialLocalizations.of(context).formatTimeOfDay(
+                          TimeOfDay.fromDateTime(booking.returnTime)),
+                    ),
+                  ),
+                  if (state.completed!.receiptId != null)
+                    BookingSpecChip(
+                      icon: Icons.receipt_outlined,
+                      label:
+                          l10n.handoverWizardReceiptId(state.completed!.receiptId!),
+                    ),
+                ],
               ),
-              if (state.completed!.receiptId != null)
-                Text(
-                  l10n.handoverWizardReceiptId(state.completed!.receiptId!),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
             ],
           ),
         ),
@@ -87,8 +96,8 @@ class HandoverWizardCompletedCard extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
-          onPressed: () => context.push(RouteNames.ownerAgreementWizard
-              .replaceFirst(':id', booking.bookingId)),
+          onPressed: () => context.push(
+              RouteNames.ownerContract.replaceFirst(':id', booking.bookingId)),
           icon: const Icon(Icons.description_rounded),
           label: Text(l10n.rentalStartedViewAgreement),
         ),

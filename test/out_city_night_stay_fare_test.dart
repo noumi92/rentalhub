@@ -129,7 +129,7 @@ void main() {
           0);
     });
 
-    test('out-of-city with-driver: 2 nights x Rs 2,000 = Rs 4,000', () {
+    test('out-of-city with-driver adds no separate night stay charge', () {
       expect(
           nightStayTotalFor(
             vehicle: testVehicle,
@@ -138,10 +138,10 @@ void main() {
             pickup: DateTime(2026, 10, 26, 10),
             returnTime: DateTime(2026, 10, 29, 10),
           ),
-          4000);
+          0);
     });
 
-    test('custom per-night rate is honoured', () {
+    test('legacy per-night rate on vehicle adds no separate charge', () {
       expect(
           nightStayTotalFor(
             vehicle: testVehicle.copyWith(driverNightStayPkr: 2500),
@@ -150,10 +150,10 @@ void main() {
             pickup: DateTime(2026, 10, 26, 10),
             returnTime: DateTime(2026, 10, 29, 10),
           ),
-          5000);
+          0);
     });
 
-    test('unset rate falls back to the Rs 2,000 deck default', () {
+    test('unset rate returns 0 (no separate night stay charge)', () {
       expect(
           nightStayTotalFor(
             vehicle: testVehicleNoRate,
@@ -162,7 +162,7 @@ void main() {
             pickup: DateTime(2026, 10, 26, 10),
             returnTime: DateTime(2026, 10, 29, 10),
           ),
-          4000);
+          0);
     });
 
     test('no night stay for 1-day trips', () {
@@ -203,20 +203,16 @@ void main() {
   });
 
   group('fare breakdown rows (widget)', () {
-    testWidgets('out-of-city with-driver shows night stay + tolls note',
+    testWidgets('out-of-city with-driver shows tolls note and no separate night stay row',
         (tester) async {
       await tester.pumpWidget(appFor(BookingFareBreakdown(
         booking: bookingFor(),
         vehicle: testVehicle,
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Driver night stay (2 nights)'), findsOneWidget);
-      expect(find.text('Rs. 4,000'), findsOneWidget);
+      expect(find.textContaining('Driver night stay'), findsNothing);
       expect(find.text('Tolls & parking — paid by customer'),
           findsOneWidget);
-      // Daily rate is net of the stay: 13,000 x 3 + 4,000 = 43,000.
-      // The total appears twice (total row + remaining, nothing paid).
-      expect(find.text('Rs. 39,000'), findsOneWidget);
       expect(find.text('Rs. 43,000'), findsWidgets);
     });
 
@@ -226,19 +222,18 @@ void main() {
         vehicle: testVehicle.copyWith(tollsPaidBy: 'included'),
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Driver night stay (2 nights)'), findsOneWidget);
+      expect(find.textContaining('Driver night stay'), findsNothing);
       expect(
           find.text('Tolls & parking — included in rent'), findsOneWidget);
     });
 
-    testWidgets('unset vehicle rate/tolls use the defaults', (tester) async {
+    testWidgets('unset vehicle tolls uses default customer note without night stay', (tester) async {
       await tester.pumpWidget(appFor(BookingFareBreakdown(
         booking: bookingFor(),
         vehicle: testVehicleNoRate,
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Driver night stay (2 nights)'), findsOneWidget);
-      expect(find.text('Rs. 4,000'), findsOneWidget);
+      expect(find.textContaining('Driver night stay'), findsNothing);
       expect(find.text('Tolls & parking — paid by customer'),
           findsOneWidget);
     });
@@ -339,8 +334,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
       ));
       await tester.pumpAndSettle();
-      expect(find.text('Driver night stay (2 nights)'), findsOneWidget);
-      expect(find.text('Rs. 4,000'), findsOneWidget);
+      expect(find.textContaining('Driver night stay'), findsNothing);
       expect(find.text('Tolls & parking — paid by customer'),
           findsOneWidget);
 
@@ -380,7 +374,7 @@ void main() {
             returnTime: DateTime(2026, 10, 29, 10),
             driverNightStayPkr: 2000,
           ),
-          4000);
+          0);
       expect(
           PdfContractGenerator.nightStayTotal(
             isWithDriver: false,

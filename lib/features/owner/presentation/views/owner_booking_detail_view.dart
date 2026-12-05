@@ -10,6 +10,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../bookings/presentation/widgets/booking_extension_sheet.dart';
 import '../../../bookings/presentation/widgets/booking_stage_progress_bar.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import '../widgets/operations/approve_booking_sheet.dart';
 import '../widgets/operations/booking_fare_breakdown.dart';
@@ -125,18 +126,31 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        Chip(
-                          label: Text(_statusLabel(l10n, b.status)),
+                        BookingSpecChip(
+                          icon: const {'rejected', 'cancelled', 'disputed'}.contains(b.status)
+                              ? Icons.error_outline_rounded
+                              : const {'requested', 'payment_submitted'}.contains(b.status)
+                                  ? Icons.schedule_rounded
+                                  : Icons.verified_rounded,
+                          label: _statusLabel(l10n, b.status),
+                          tint: const {'rejected', 'cancelled', 'disputed'}.contains(b.status)
+                              ? Theme.of(context).colorScheme.error
+                              : const {'requested', 'payment_submitted'}.contains(b.status)
+                                  ? AppColors.orangeTextFor(brightness)
+                                  : AppColors.successTextFor(brightness),
                           backgroundColor: const {'rejected', 'cancelled', 'disputed'}.contains(b.status)
-                              ? Theme.of(context).colorScheme.errorContainer
+                              ? Theme.of(context).colorScheme.errorContainer.withValues(alpha: 0.5)
                               : const {'requested', 'payment_submitted'}.contains(b.status)
                                   ? AppColors.orangeContainerFor(brightness)
                                   : AppColors.successContainerFor(brightness),
                         ),
-                        Chip(
-                          label: Text(isWalkIn
+                        BookingSpecChip(
+                          icon: isWalkIn
+                              ? Icons.storefront_rounded
+                              : Icons.public_rounded,
+                          label: isWalkIn
                               ? l10n.bookingsTabWalkIn
-                              : l10n.bookingsTabOnline),
+                              : l10n.bookingsTabOnline,
                         ),
                       ],
                     ),
@@ -144,7 +158,19 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                     BookingStageProgressBar(status: b.status, isOwner: true),
                     const SizedBox(height: 12),
                     if (b.hasPendingOffer) ...[OfferSection(booking: b), const SizedBox(height: 12)],
-                    if (const {'requested', 'approved', 'payment_submitted'}.contains(b.status)) OwnerCustomerScanCard(booking: b),
+                    if ((b.notes ?? '').trim().isNotEmpty &&
+                        const {'requested', 'approved', 'payment_submitted', 'paid', 'active'}.contains(b.status)) ...[
+                      BookingStatusBanner.info(
+                        context,
+                        icon: Icons.notes_rounded,
+                        title: 'Customer Note',
+                        message: b.notes!.trim(),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (const {'requested', 'payment_submitted'}.contains(b.status) ||
+                        (b.status == 'approved' && !isWalkIn))
+                      OwnerCustomerScanCard(booking: b),
                     OwnerExtensionBanner(booking: b, onUpdated: (u) => setState(() => _booking = u)),
                     OwnerBookingOverviewCard(
                       booking: b,
@@ -155,8 +181,20 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                     if (b.rejectionReason != null &&
                         b.rejectionReason!.isNotEmpty) ...[
                       const SizedBox(height: 12),
-                      Text(b.rejectionReason!,
-                          style: Theme.of(context).textTheme.bodyMedium),
+                      BookingStatusBanner.danger(
+                        context,
+                        message: b.rejectionReason!,
+                      ),
+                    ],
+                    if (b.status == 'active' || b.status == 'completed') ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => context.push(
+                          RouteNames.ownerContract.replaceFirst(':id', b.bookingId),
+                        ),
+                        icon: const Icon(Icons.description_outlined, size: 18),
+                        label: Text(l10n.rentalStartedViewAgreement),
+                      ),
                     ],
                     const SizedBox(height: 16),
                     RequestTriageActions(
@@ -171,7 +209,6 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                           () => showOwnerAddPaymentSheet(context, booking: b)),
                       onCancel: () => _runAction(() => cancelWalkInBooking(context, b), goToAllOnDone: true),
                       onExtend: b.status == 'active' ? () => showBookingExtensionSheet(context, booking: b, isOwner: true, onDone: (u) => setState(() => _booking = u)) : null,
-                      onVerifyProof: () => context.push(RouteNames.ownerRequestsDetail.replaceFirst(':id', b.bookingId)),
                     ),
                   ],
                 ),

@@ -10,19 +10,26 @@ import '../../../../../l10n/app_localizations.dart';
 /// the step colour).
 class HandoverWizardStepperBar extends StatelessWidget {
   final int currentStep;
+  final bool skipVerify;
 
-  const HandoverWizardStepperBar({super.key, required this.currentStep});
+  const HandoverWizardStepperBar({
+    super.key,
+    required this.currentStep,
+    this.skipVerify = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final labels = [
-      l10n.handoverWizardStepVerify,
+      if (!skipVerify) l10n.handoverWizardStepVerify,
       l10n.handoverWizardStepPayment,
       l10n.handoverWizardStepChecklist,
       l10n.handoverWizardStepPhotos,
       l10n.handoverWizardStepAgreement,
     ];
+    final effectiveCurrent =
+        skipVerify ? (currentStep - 1).clamp(1, labels.length) : currentStep;
     return Container(
       color: Theme.of(context).colorScheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
@@ -30,17 +37,18 @@ class HandoverWizardStepperBar extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           for (var i = 0; i < labels.length; i++) ...[
-            if (i > 0) _stepperDivider(context, i),
-            _stepperItem(context, i + 1, labels[i]),
+            if (i > 0) _stepperDivider(context, i, effectiveCurrent),
+            _stepperItem(context, i + 1, labels[i], effectiveCurrent),
           ],
         ],
       ),
     );
   }
 
-  Widget _stepperItem(BuildContext context, int step, String label) {
-    final isDone = currentStep > step;
-    final isCurrent = currentStep == step;
+  Widget _stepperItem(
+      BuildContext context, int step, String label, int activeStep) {
+    final isDone = activeStep > step;
+    final isCurrent = activeStep == step;
     return Expanded(
       child: Column(
         children: [
@@ -104,8 +112,8 @@ class HandoverWizardStepperBar extends StatelessWidget {
     );
   }
 
-  Widget _stepperDivider(BuildContext context, int step) {
-    final isPassed = currentStep > step;
+  Widget _stepperDivider(BuildContext context, int step, int activeStep) {
+    final isPassed = activeStep > step;
     return Container(
       width: 12,
       height: 28,

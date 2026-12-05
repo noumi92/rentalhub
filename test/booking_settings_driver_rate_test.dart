@@ -211,7 +211,7 @@ void main() {
           cityRate: rate,
           driverRatePerDayPkr: 2000,
         ),
-        24000, // 18000 + 2000 x 2 days + 1 night x 2000 stay
+        22000, // 18000 + 2000 x 2 days (no separate night stay charge)
       );
       expect(
         ManualBookingPackageSelector.totalFor(
@@ -223,7 +223,7 @@ void main() {
           returnTime: twoDays,
           cityRate: rate,
         ),
-        20000, // unset rate adds nothing; the night stay still applies
+        18000, // unset rate adds nothing; no separate night stay charge
       );
     });
   });
@@ -325,25 +325,100 @@ void main() {
     });
   });
 
+  group('Per-tier driver rates (1h, 3h, 6h, 12h, 24h) — same In-City & Out-of-City', () {
+    const tiered = BookingSettingsEntity(
+      shopId: 'shop-1',
+      driverRate1hPkr: 500,
+      driverRate3hPkr: 1000,
+      driverRate6hPkr: 1500,
+      driverRate12hPkr: 2200,
+      driverRatePerDayPkr: 3000,
+    );
+
+    test('BookingSettingsModel round-trips all 5 driver rate tiers', () {
+      final model = BookingSettingsModel.fromEntity(tiered);
+      final restored = BookingSettingsModel.fromMap(model.toMap());
+      expect(restored.driverRate1hPkr, 500);
+      expect(restored.driverRate3hPkr, 1000);
+      expect(restored.driverRate6hPkr, 1500);
+      expect(restored.driverRate12hPkr, 2200);
+      expect(restored.driverRatePerDayPkr, 3000);
+    });
+
+    test('driverFeeForHours matches exact tier rates and multi-day', () {
+      expect(tiered.driverFeeForHours(1), 500);
+      expect(tiered.driverFeeForHours(3), 1000);
+      expect(tiered.driverFeeForHours(6), 1500);
+      expect(tiered.driverFeeForHours(12), 2200);
+      expect(tiered.driverFeeForHours(24), 3000);
+      expect(tiered.driverFeeForHours(48), 6000);
+      expect(tiered.driverFeeForHours(168), 21000); // Weekly = 7 days
+    });
+
+    test('In-City and Out-of-City use the exact same driver rates without night stay', () {
+      final pickup = DateTime(2026, 11, 10, 10);
+      final sixHours = pickup.add(const Duration(hours: 6));
+      final rate6h = CityRateEntity(city: 'Kasur', durationHours: 6, pricePkr: 5000);
+      final v = testVehicle.copyWith(cityRates: [rate6h]);
+      final pkg6 = v.packages.firstWhere((p) => p.label == '6h');
+
+      final inCityDriverFee = ManualBookingPackageSelector.totalFor(
+            vehicle: v,
+            package: pkg6,
+            isWithDriver: true,
+            isOutOfCity: false,
+            pickup: pickup,
+            returnTime: sixHours,
+            driverSettings: tiered,
+          ) -
+          pkg6.pricePkr;
+      final outCityDriverFee = ManualBookingPackageSelector.totalFor(
+            vehicle: v,
+            package: pkg6,
+            isWithDriver: true,
+            isOutOfCity: true,
+            pickup: pickup,
+            returnTime: sixHours,
+            cityRate: rate6h,
+            driverSettings: tiered,
+          ) -
+          rate6h.pricePkr;
+
+      expect(inCityDriverFee, 1500);
+      expect(outCityDriverFee, 1500);
+    });
+  });
+
   group('OwnerBookingSettingsView', () {
-    testWidgets('shows the driver rate field and the unset note',
+    testWidgets('shows all 5 driver rate tier fields and the unset note',
         (tester) async {
       await tester.pumpWidget(
           appFor(const OwnerBookingSettingsView(shopId: 'shop-1')));
       await tester.pumpAndSettle();
       expect(find.text('Booking Settings'), findsOneWidget);
-      expect(find.text('Driver rate (per day)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('driver_rate_1h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('driver_rate_3h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('driver_rate_6h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('driver_rate_12h')), findsOneWidget);
+      expect(find.byKey(const ValueKey('driver_rate_24h')), findsOneWidget);
       expect(
           find.text(
               'Not set — trips with a driver add no extra charge.'),
           findsOneWidget);
     });
 
-    testWidgets('typing a rate and saving confirms', (tester) async {
+    testWidgets('typing rates across all 5 tiers and saving confirms',
+        (tester) async {
       await tester.pumpWidget(
           appFor(const OwnerBookingSettingsView(shopId: 'shop-1')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '2500');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_1h')), '500');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_3h')), '1000');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_6h')), '1500');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_12h')), '2000');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_24h')), '2500');
+      await tester.ensureVisible(find.text('Save Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Booking settings saved.'), findsOneWidget);
@@ -353,7 +428,9 @@ void main() {
       await tester.pumpWidget(
           appFor(const OwnerBookingSettingsView(shopId: 'shop-1')));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), '-5');
+      await tester.enterText(find.byKey(const ValueKey('driver_rate_24h')), '-5');
+      await tester.ensureVisible(find.text('Save Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save Settings'));
       await tester.pump();
       expect(

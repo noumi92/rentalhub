@@ -5,6 +5,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/current_shop.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../fleet/domain/entities/maintenance_record_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../services/walk_in_booking_service.dart';
@@ -47,6 +48,7 @@ class ManualBookingCarStep extends StatefulWidget {
     required this.onAvailabilityChanged,
     this.existingBookings,
     this.driverRatePerDayPkr,
+    this.driverSettings,
     this.odometerController,
   });
 
@@ -77,6 +79,7 @@ class ManualBookingCarStep extends StatefulWidget {
 
   /// Worker A (2026-11-21): the shop's booking-settings driver rate (Rs/day), threaded to the package selector. Null charges Rs. 0 — the vehicle's stored surcharge is never read.
   final int? driverRatePerDayPkr;
+  final BookingSettingsEntity? driverSettings;
   final TextEditingController? odometerController;
 
   @override
@@ -286,7 +289,7 @@ class _ManualBookingCarStepState extends State<ManualBookingCarStep> {
           pickup: widget.pickupTime,
           returnTime: widget.returnTime,
           selectedCityRate: widget.selectedCityRate,
-          onCityRateChanged: widget.onCityRateChanged, onCityRatePicked: widget.onCityRatePicked, driverRatePerDayPkr: widget.driverRatePerDayPkr, shopDefaults: widget.shopDefaults,
+          onCityRateChanged: widget.onCityRateChanged, onCityRatePicked: widget.onCityRatePicked, driverRatePerDayPkr: widget.driverRatePerDayPkr, driverSettings: widget.driverSettings, shopDefaults: widget.shopDefaults,
         ),
         const SizedBox(height: 14),
         Align(

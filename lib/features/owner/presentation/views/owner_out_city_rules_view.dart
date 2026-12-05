@@ -31,7 +31,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   late int _radiusKm;
   late String _fuelPolicy;
   late String _tollsPaidBy;
-  late TextEditingController _depositController, _advancePercentController, _nightStayController, _outCityExtraHourController, _outCityExtraDayController;
+  late TextEditingController _depositController, _advancePercentController, _outCityExtraHourController, _outCityExtraDayController;
   // Boundary dialog controllers live on the state (not per-dialog):
   // disposing them the moment the dialog pops races the pop
   // animation, which rebuilds the dialog's fields after dispose.
@@ -41,7 +41,7 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   bool _isSaving = false, _discardConfirmed = false, _enableSecurityDeposit = false;
   late String _initialSnapshot;
 
-  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_nightStayController.text}|${_outCityExtraHourController.text}|${_outCityExtraDayController.text}|${_cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}|${_selectedShopDefaultIds.join(',')}';
+  String _snapshot() => '$_homeCity|$_radiusKm|$_fuelPolicy|$_tollsPaidBy|$_enableSecurityDeposit|${_depositController.text}|${_advancePercentController.text}|${_outCityExtraHourController.text}|${_outCityExtraDayController.text}|${_cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(',')}|${_selectedShopDefaultIds.join(',')}';
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
   @override
@@ -57,8 +57,6 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     _selectedShopDefaultIds = v.selectedShopDefaultIds.toSet();
     _enableSecurityDeposit = (v.securityDepositPkr ?? 0) > 0; _depositController = TextEditingController(text: (v.securityDepositPkr ?? 0).toString());
     _advancePercentController = TextEditingController(text: (v.advancePercent ?? 25).toString());
-    // Unset night stay reads as the deck default (Rs 2,000/night).
-    _nightStayController = TextEditingController(text: (v.driverNightStayPkr ?? kDefaultDriverNightStayPkr).toString());
     _outCityExtraHourController = TextEditingController(text: (v.outCityExtraHourPkr ?? 0) > 0 ? '${v.outCityExtraHourPkr}' : '');
     _outCityExtraDayController = TextEditingController(text: (v.outCityExtraDayPkr ?? 0) > 0 ? '${v.outCityExtraDayPkr}' : '');
     _boundaryCityController = TextEditingController(); _boundaryRadiusController = TextEditingController();
@@ -69,7 +67,6 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
   void dispose() {
     _depositController.dispose();
     _advancePercentController.dispose();
-    _nightStayController.dispose();
     _outCityExtraHourController.dispose();
     _outCityExtraDayController.dispose();
     _boundaryCityController.dispose();
@@ -141,18 +138,17 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
     final l10n = AppLocalizations.of(context)!;
     final deposit = int.tryParse(_depositController.text.trim());
     final advance = int.tryParse(_advancePercentController.text.trim());
-    final nightStay = int.tryParse(_nightStayController.text.trim());
     final extraHourTxt = _outCityExtraHourController.text.trim();
     final extraDayTxt = _outCityExtraDayController.text.trim();
     final outExtraHour = extraHourTxt.isEmpty ? 0 : int.tryParse(extraHourTxt);
     final outExtraDay = extraDayTxt.isEmpty ? 0 : int.tryParse(extraDayTxt);
-    if ((_enableSecurityDeposit && (deposit == null || deposit < 0)) || advance == null || advance < 0 || advance > 100 || nightStay == null || nightStay < 0 || outExtraHour == null || outExtraHour < 0 || outExtraDay == null || outExtraDay < 0) {
-      AppFeedback.showError(context, l10n.rateMatrixInvalidField(outExtraHour == null || outExtraHour < 0 ? 'Out-of-City Extra Hour' : outExtraDay == null || outExtraDay < 0 ? 'Out-of-City Extra Day' : nightStay == null || nightStay < 0 ? l10n.outCityNightStay : deposit == null || deposit < 0 ? l10n.pricingSecurityDeposit : l10n.pricingAdvanceRequired));
+    if ((_enableSecurityDeposit && (deposit == null || deposit < 0)) || advance == null || advance < 0 || advance > 100 || outExtraHour == null || outExtraHour < 0 || outExtraDay == null || outExtraDay < 0) {
+      AppFeedback.showError(context, l10n.rateMatrixInvalidField(outExtraHour == null || outExtraHour < 0 ? 'Out-of-City Extra Hour' : outExtraDay == null || outExtraDay < 0 ? 'Out-of-City Extra Day' : deposit == null || deposit < 0 ? l10n.pricingSecurityDeposit : l10n.pricingAdvanceRequired));
       return;
     }
     setState(() => _isSaving = true);
     try {
-      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: nightStay, outCityExtraHourPkr: outExtraHour, outCityExtraDayPkr: outExtraDay, tollsPaidBy: _tollsPaidBy, cityRates: _cityRates, selectedShopDefaultIds: _selectedShopDefaultIds.toList());
+      final updated = widget.vehicle.copyWith(homeCity: _homeCity, homeCityRadiusKm: _radiusKm, fuelPolicy: _fuelPolicy, securityDepositPkr: _enableSecurityDeposit ? deposit : 0, advancePercent: advance, driverNightStayPkr: 0, outCityExtraHourPkr: outExtraHour, outCityExtraDayPkr: outExtraDay, tollsPaidBy: _tollsPaidBy, cityRates: _cityRates, selectedShopDefaultIds: _selectedShopDefaultIds.toList());
       await sl<UpdateVehiclePricingUseCase>()(vehicleId: widget.vehicle.vehicleId, vehicle: updated);
       if (mounted) {
         _initialSnapshot = _snapshot();
@@ -202,7 +198,6 @@ class _OwnerOutCityRulesViewState extends State<OwnerOutCityRulesView> {
                         enableSecurityDeposit: _enableSecurityDeposit,
                         onToggleSecurityDeposit: (v) => setState(() => _enableSecurityDeposit = v),
                         advancePercentController: _advancePercentController,
-                        nightStayController: _nightStayController,
                         outCityExtraHourController: _outCityExtraHourController,
                         outCityExtraDayController: _outCityExtraDayController,
                         fuelPolicy: _fuelPolicy,

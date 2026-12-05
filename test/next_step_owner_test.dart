@@ -85,7 +85,7 @@ void main() {
               body: Text('handover ${state.pathParameters['id']}')),
         ),
         GoRoute(
-          path: '/owner/return-landing/:id',
+          path: '/owner/return/:id',
           builder: (_, state) =>
               Scaffold(body: Text('return ${state.pathParameters['id']}')),
         ),
@@ -159,7 +159,7 @@ void main() {
       expect(resolveOwnerNextStep(active).kind,
           BookingNextStepKind.returnSettlement);
       expect(resolveOwnerNextStep(active).destination(active),
-          '/owner/return-landing/B1');
+          '/owner/return/B1');
 
       final disputed = entity(status: 'disputed');
       expect(resolveOwnerNextStep(disputed).kind,

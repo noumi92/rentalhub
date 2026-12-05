@@ -59,13 +59,13 @@ class BookingNextStep {
       case BookingNextStepKind.startHandover:
         return RouteNames.ownerHandover;
       case BookingNextStepKind.returnSettlement:
-        return RouteNames.ownerReturnLanding;
+        return RouteNames.ownerReturn;
       case BookingNextStepKind.viewDispute:
         return RouteNames.ownerDisputes;
       case BookingNextStepKind.rateCustomer:
         return RouteNames.ownerRateCustomer;
       case BookingNextStepKind.payAdvance:
-        return RouteNames.customerBookingApproved;
+        return RouteNames.customerPaymentProofUpload;
       case BookingNextStepKind.viewPass:
         return RouteNames.customerPickupPass;
       case BookingNextStepKind.viewActiveTrip:

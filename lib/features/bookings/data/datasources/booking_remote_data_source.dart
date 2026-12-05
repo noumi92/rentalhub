@@ -1190,6 +1190,24 @@ class BookingRemoteDataSource {
         .toList());
   }
 
+  /// Live single-booking stream so detail / active-trip screens immediately
+  /// reflect direct owner extensions, return-time shifts, and status changes.
+  Stream<BookingEntity?> streamBookingById(String bookingId) {
+    final fs = _resolvedFirestore;
+    if (fs != null && bookingId.isNotEmpty) {
+      return fs
+          .collection('bookings')
+          .doc(bookingId)
+          .snapshots()
+          .map((snap) {
+        final data = snap.data();
+        if (!snap.exists || data == null) return null;
+        return BookingModel.fromMap(data, snap.id);
+      });
+    }
+    return _liveFallback(() => _inMemoryFallback[bookingId]);
+  }
+
   /// Writes a PII-free availability slot to `vehicle_booked_slots/{id}`
   /// so customers can query vehicle calendar availability without
   /// needing read access to other customers' private `bookings` docs.

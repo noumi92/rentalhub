@@ -1,23 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/routing/route_names.dart';
+import '../../../../core/theme/card_decoration.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import '../services/manual_booking_whatsapp.dart';
 
-/// O24: the receipt after a walk-in booking is confirmed — the
-/// REAL booking number (RH-…), a Walk-in badge, the full money
-/// lines, the agreement note, and Share Receipt via WhatsApp
-/// (wa.me, nothing sent automatically). No print/PDF receipt.
-/// Reached by pushReplacement from step 4, so Back does not
-/// re-create the booking.
+/// Walk-in booking receipt — modern card-and-chip summary with one-tap
+/// "Start Handover Now" CTA (saves 3 navigation hops for counter handovers),
+/// WhatsApp receipt sharing, and Done.
 class OwnerManualBookingReceiptView extends StatelessWidget {
   const OwnerManualBookingReceiptView({
     super.key,
@@ -36,7 +34,6 @@ class OwnerManualBookingReceiptView extends StatelessWidget {
   final String depositMethod;
   final VoidCallback? onBack;
 
-  /// Opens the receipt for a just-created booking, replacing step 4.
   static void open(
     BuildContext context, {
     required BookingEntity booking,
@@ -55,38 +52,32 @@ class OwnerManualBookingReceiptView extends StatelessWidget {
         });
   }
 
-  String _methodLabel(AppLocalizations l10n, String method) {
-    switch (method) {
-      case 'jazzcash':
-        return l10n.returnPaymentJazzCash;
-      case 'easypaisa':
-        return l10n.returnPaymentEasyPaisa;
-      case 'bank_transfer':
-        return l10n.returnPaymentBankTransfer;
-      default:
-        return l10n.returnPaymentCash;
-    }
-  }
+  String _methodLabel(AppLocalizations l10n, String method) => switch (method) {
+        'jazzcash' => l10n.returnPaymentJazzCash,
+        'easypaisa' => l10n.returnPaymentEasyPaisa,
+        'bank_transfer' => l10n.returnPaymentBankTransfer,
+        _ => l10n.returnPaymentCash,
+      };
 
-  Future<void> _shareReceipt(BuildContext context) async {
-    await sendManualBookingReceipt(
-      context,
-      bookingId: booking.bookingId,
-      customerName: booking.customerName ?? '',
-      customerPhone: booking.customerPhone ?? '',
-      vehicleName: booking.vehicleName ?? booking.vehicleId,
-      pickupTime: booking.pickupTime,
-      total: booking.totalAmount,
-      remainingDues: booking.remainingBalance,
-    );
-  }
+  Future<void> _shareReceipt(BuildContext context) => sendManualBookingReceipt(
+        context,
+        bookingId: booking.bookingId,
+        customerName: booking.customerName ?? '',
+        customerPhone: booking.customerPhone ?? '',
+        vehicleName: booking.vehicleName ?? booking.vehicleId,
+        pickupTime: booking.pickupTime,
+        total: booking.totalAmount,
+        remainingDues: booking.remainingBalance,
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final brightness = Theme.of(context).brightness;
-    final dateFormat = DateFormat('d MMM yyyy, h:mm a');
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final brightness = theme.brightness;
     final discount = (booking.discountAmountPkr ?? 0).round();
+
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -97,66 +88,154 @@ class OwnerManualBookingReceiptView extends StatelessWidget {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(l10n.manualBookingRegistered(booking.bookingId),
-                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(color: AppColors.warningContainerFor(brightness), borderRadius: BorderRadius.circular(6)),
-                          child: Text(l10n.manualBookingWalkInBadge,
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                  fontWeight: FontWeight.w600, color: AppColors.warningTextFor(brightness))),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          children: [
-                            _row(context, l10n.requestsCustomerFallback, booking.customerName ?? ''),
-                            _row(context, l10n.summaryVehicle, booking.vehicleName ?? booking.vehicleId),
-                            _row(context, l10n.packageLabel, '${booking.packageType} • ${booking.isWithDriver ? l10n.withDriver : l10n.selfDrive}'),
-                            _row(context, l10n.bookingFarePickup, dateFormat.format(booking.pickupTime)),
-                            _row(context, l10n.bookingFareReturn, dateFormat.format(booking.returnTime)),
-                            const Divider(height: 20),
-                            _moneyRow(context, l10n, l10n.manualBookingRentLine, rentAmount),
-                            _moneyRow(context, l10n, l10n.manualBookingDriverLine, driverAmount),
-                            if (discount > 0) _moneyRow(context, l10n, l10n.manualBookingDiscountLine, -discount),
-                            _moneyRow(context, l10n, l10n.bookingFareTotal, booking.totalAmount, bold: true),
-                            _row(context, l10n.manualBookingRentPaid, '${l10n.amountRs(formatRs(booking.advancePaid))} (${_methodLabel(l10n, paymentMethod)})'),
-                            _row(context, l10n.manualBookingDepositReceived, booking.depositAmountPkr == null ? l10n.handoverBalanceNotYet : '${l10n.amountRs(formatRs(booking.depositAmountPkr!))} (${_methodLabel(l10n, depositMethod)})'),
-                            _row(context, l10n.manualBookingRemainingDues, l10n.amountRs(formatRs(booking.remainingBalance)), bold: true),
-                          ],
-                        ),
+                    // Hero confirmation card
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: cs.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        boxShadow: AppCardDecoration.shadow(context),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(9),
+                                decoration: BoxDecoration(
+                                  color: AppColors.successContainerFor(brightness),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.successTextFor(brightness),
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.manualBookingRegistered(booking.bookingId),
+                                      style: theme.textTheme.titleSmall
+                                          ?.copyWith(fontWeight: FontWeight.w700),
+                                    ),
+                                    Text(
+                                      booking.customerName ?? '',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: cs.onSurfaceVariant),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              BookingSpecChip(
+                                icon: Icons.storefront_rounded,
+                                label: l10n.manualBookingWalkInBadge,
+                                tint: AppColors.warningTextFor(brightness),
+                                backgroundColor:
+                                    AppColors.warningContainerFor(brightness),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              BookingSpecChip(
+                                icon: Icons.directions_car_filled_rounded,
+                                label: booking.vehicleName ?? booking.vehicleId,
+                              ),
+                              BookingSpecChip(
+                                icon: Icons.inventory_2_outlined,
+                                label:
+                                    '${booking.packageType} • ${booking.isWithDriver ? l10n.withDriver : l10n.selfDrive}',
+                              ),
+                              BookingSpecChip(
+                                icon: Icons.payments_outlined,
+                                label:
+                                    '${l10n.manualBookingRentPaid}: ${_methodLabel(l10n, paymentMethod)}',
+                              ),
+                              if (booking.depositAmountPkr != null)
+                                BookingSpecChip(
+                                  icon: Icons.shield_outlined,
+                                  label:
+                                      '${l10n.manualBookingDepositReceived}: ${l10n.amountRs(formatRs(booking.depositAmountPkr!))} (${_methodLabel(l10n, depositMethod)})',
+                                ),
+                              if (discount > 0)
+                                BookingSpecChip(
+                                  icon: Icons.discount_outlined,
+                                  label:
+                                      '${l10n.manualBookingDiscountLine}: − ${l10n.amountRs(formatRs(discount))}',
+                                  tint: AppColors.successTextFor(brightness),
+                                  backgroundColor:
+                                      AppColors.successContainerFor(brightness),
+                                ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(l10n.manualBookingAgreementNote, style: Theme.of(context).textTheme.bodySmall),
-                    const SizedBox(height: 20),
+                    BookingScheduleTimelineStrip(
+                      pickupTime: booking.pickupTime,
+                      returnTime: booking.returnTime,
+                    ),
+                    const SizedBox(height: 12),
+                    BookingFareMetricStrip(
+                      totalAmount: booking.totalAmount,
+                      paidOrAdvanceAmount: booking.advancePaid,
+                      middleLabel: l10n.manualBookingRentPaid,
+                      remainingAmount: booking.remainingBalance,
+                    ),
+                    const SizedBox(height: 12),
+                    BookingStatusBanner.info(
+                      context,
+                      icon: Icons.description_outlined,
+                      message: l10n.manualBookingAgreementNote,
+                    ),
+                    const SizedBox(height: 18),
                     DebouncedButton(
-                      key: const Key('manual-booking-share-receipt'),
-                      text: l10n.manualBookingShareReceipt,
-                      icon: Icons.share_rounded,
-                      onPressed: () => _shareReceipt(context),
+                      key: const Key('manual-booking-start-handover'),
+                      text: l10n.bookingConfirmedStartHandover,
+                      icon: Icons.key_rounded,
+                      onPressed: () async => context.push(
+                        RouteNames.ownerHandover
+                            .replaceFirst(':id', booking.bookingId),
+                      ),
                     ),
                     const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        // Navigate-back rule (2026-11-21): Done goes
-                        // to All Bookings, not the Proof bucket.
-                        onPressed: () => goToAllOwnerBookings(context),
-                        style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-                        child: Text(l10n.manualBookingReceiptDone),
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: const Key('manual-booking-share-receipt'),
+                            onPressed: () => _shareReceipt(context),
+                            style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 46)),
+                            icon: const Icon(Icons.share_rounded, size: 18),
+                            label: Text(
+                              l10n.manualBookingShareReceipt,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => goToAllOwnerBookings(context),
+                            style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 46)),
+                            child: Text(l10n.manualBookingReceiptDone),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -166,23 +245,5 @@ class OwnerManualBookingReceiptView extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  Widget _row(BuildContext context, String label, String value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-          Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontWeight: bold ? FontWeight.w500 : FontWeight.w400))),
-        ],
-      ),
-    );
-  }
-
-  Widget _moneyRow(BuildContext context, AppLocalizations l10n, String label, int amount, {bool bold = false}) {
-    final sign = amount < 0 ? '− ' : '';
-    return _row(context, label, '$sign${l10n.amountRs(formatRs(amount.abs()))}', bold: bold);
   }
 }

@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rentalhub/features/bookings/data/datasources/booking_remote_data_source.dart';
 import 'package:rentalhub/features/bookings/domain/entities/booking_entity.dart';
 import 'package:rentalhub/features/bookings/domain/entities/booking_extension_entity.dart';
+import 'package:rentalhub/features/bookings/domain/entities/booking_settings_entity.dart';
 import 'package:rentalhub/features/bookings/utils/booking_extension_calculator.dart';
+import 'package:rentalhub/features/customer/presentation/widgets/customer_extensions_card.dart';
 import 'package:rentalhub/features/fleet/domain/entities/vehicle_entity.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/operations/return_late_fee_section.dart';
 import 'package:rentalhub/l10n/app_localizations.dart';
@@ -82,7 +84,7 @@ void main() {
       expect(res.newReturnTime, b.returnTime.add(const Duration(hours: 3)));
     });
 
-    test('days mode includes shop driver rate and out-of-city night stay', () {
+    test('days mode includes shop driver rate without extra night stay charge', () {
       final b = _booking(isWithDriver: true, tripType: 'out_of_city');
       final res = BookingExtensionCalculator.calculate(
         booking: b,
@@ -92,8 +94,9 @@ void main() {
         driverRatePerDayPkr: 1500,
       );
       expect(res.addedHours, 48);
-      // 2 * (10000 + 1500) + 2 * 2000 = 27000
-      expect(res.extraAmountPkr, 27000);
+      // 2 * (10000 + 1500) = 23000 (no extra night stay charge)
+      expect(res.extraAmountPkr, 23000);
+      expect(res.nightStayFeePkr, 0);
     });
 
     test('hours mode uses flat extraHourPkr without adding hidden driver fraction',
@@ -110,6 +113,90 @@ void main() {
       expect(res.addedHours, 1);
       expect(res.extraAmountPkr, 200);
       expect(res.driverFeePkr, 0);
+    });
+
+    test('hours mode continues booking driver mode when explicit 1h driver rate is set',
+        () {
+      const settings = BookingSettingsEntity(
+        shopId: 'shop-1',
+        driverRate1hPkr: 300,
+        driverRatePerDayPkr: 2400,
+      );
+      final car = _vehicle().copyWith(extraHourPkr: 200);
+
+      final withDriverRes = BookingExtensionCalculator.calculate(
+        booking: _booking(isWithDriver: true),
+        mode: 'hours',
+        quantity: 2,
+        vehicle: car,
+        driverSettings: settings,
+      );
+      expect(withDriverRes.driverFeePkr, 600);
+      expect(withDriverRes.extraAmountPkr, 1000); // 2 * 200 + 2 * 300
+
+      final selfDriveRes = BookingExtensionCalculator.calculate(
+        booking: _booking(isWithDriver: false),
+        mode: 'hours',
+        quantity: 2,
+        vehicle: car,
+        driverSettings: settings,
+      );
+      expect(selfDriveRes.driverFeePkr, 0);
+      expect(selfDriveRes.extraAmountPkr, 400); // 2 * 200, no driver
+    });
+
+    test('hours mode resolves driver fee tier-wise (24h uses 1000/day, not 24*200=4800)',
+        () {
+      const settings = BookingSettingsEntity(
+        shopId: 'shop-1',
+        driverRate1hPkr: 200,
+        driverRatePerDayPkr: 1000,
+      );
+      final car = _vehicle().copyWith(extraHourPkr: 500);
+      final b = _booking(isWithDriver: true);
+
+      // 1h -> 200 driver
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 1, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        200,
+      );
+      // 3h -> 600 driver
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 3, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        600,
+      );
+      // 6h -> capped at 24h tier (1000), not 1200
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 6, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        1000,
+      );
+      // 24h -> 1000 (24h tier), NOT 24 * 200 = 4800
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 24, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        1000,
+      );
+      // 25h -> 1000 (24h) + 200 (1h) = 1200
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 25, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        1200,
+      );
+      // 48h -> 2000 (2 * 24h)
+      expect(
+        BookingExtensionCalculator.calculate(
+          booking: b, mode: 'hours', quantity: 48, vehicle: car, driverSettings: settings,
+        ).driverFeePkr,
+        2000,
+      );
     });
 
     test('out-of-city package mode uses cityRate price and duration', () {
@@ -300,5 +387,36 @@ void main() {
     await tester.pumpAndSettle();
     // 26h * 500 = 13000
     expect(ctrl.text, '13000');
+  });
+
+  group('CustomerExtensionsCard (direct owner extensions visible to online customers)', () {
+    testWidgets('shows owner-granted direct extension with By Showroom badge',
+        (tester) async {
+      final b = _booking().copyWith(
+        extensions: [
+          BookingExtensionEntity(
+            mode: 'days',
+            quantity: 1,
+            addedHours: 24,
+            newReturnTime: DateTime(2026, 12, 6, 10, 0),
+            extraAmountPkr: 10000,
+            status: 'approved',
+            requestedBy: 'owner',
+            note: 'Extended per phone call',
+            createdAt: DateTime(2026, 12, 4, 15, 0),
+            decidedAt: DateTime(2026, 12, 4, 15, 0),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: CustomerExtensionsCard(booking: b)),
+        ),
+      );
+      expect(find.text('Booking Extensions (1)'), findsOneWidget);
+      expect(find.text('+1 day • +Rs. 10,000'), findsOneWidget);
+      expect(find.text('By Showroom'), findsOneWidget);
+      expect(find.text('Note: Extended per phone call'), findsOneWidget);
+    });
   });
 }

@@ -1,152 +1,224 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/money_format.dart';
-import '../../../bookings/domain/entities/booking_entity.dart';
-import '../../../../l10n/app_localizations.dart';
 import '../../../../core/theme/card_decoration.dart';
+import '../../../../core/utils/money_format.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 
-/// Phase A (A1): the booking summary section of the customer booking
-/// detail screen, extracted so the view stays under the 250-line cap.
+/// Stage-aware visual summary card for the customer booking detail screen —
+/// replaces 20 bare text rows with tinted icon chips, pickup/return timeline
+/// tiles, and a 3-tile fare summary strip.
 class BookingDetailSummary extends StatelessWidget {
   const BookingDetailSummary({super.key, required this.booking});
 
   final BookingEntity booking;
 
-  // CU-m4: locale dates — the old hand-rolled day/month/year + AM/PM
-  // ignored the Urdu locale.
-  String _formatDateTime(BuildContext context, DateTime d) {
-    final locale = Localizations.localeOf(context).languageCode;
-    return '${DateFormat.yMMMd(locale).format(d)}  ${DateFormat.jm(locale).format(d)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final b = booking;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppCardDecoration.shadow(context)
-      ),
-      child: Column(
-        children: [
-          _row(context, l10n.summaryVehicle, b.vehicleName ?? '—'),
-          _row(context, l10n.summaryPlate, b.vehiclePlate ?? '—'),
-          _row(context, l10n.packageLabel, b.packageType),
-          _row(context, l10n.summaryDriveMode, b.isWithDriver ? l10n.summaryWithDriver : l10n.summarySelfDrive),
-          _row(context, l10n.summaryTrip, b.isOutOfCity ? l10n.outOfCity : l10n.inCity),
-          if (b.destinationSummary != null && b.destinationSummary!.isNotEmpty)
-            _row(context, l10n.outCityFixedRouteLabel, b.destinationSummary!),
-          if (b.kmLimit != null)
-            _row(context, l10n.summaryKmIncluded, '${b.kmLimit} km'),
-          _row(context, l10n.pickupLabel, _formatDateTime(context, b.pickupTime)),
-          _row(context, l10n.summaryReturn, _formatDateTime(context, b.returnTime)),
-          if (b.odometerStart != null)
-            _row(context, 'Start Odometer', '${formatRs(b.odometerStart!)} km'),
-          if (b.odometerEnd != null)
-            _row(context, 'Return Odometer', '${formatRs(b.odometerEnd!)} km'),
-          if (b.mileageDrivenKm != null)
-            _row(
-              context,
-              'Total Mileage',
-              '${formatRs(b.mileageDrivenKm!)} km',
-              bold: true,
-            ),
-          const Divider(height: 18),
-          if (b.hasPendingOffer) ...[
-            _row(context, 'Your Offer (Pending)', l10n.amountRs(formatRs(b.offeredPricePkr!)), bold: true),
-            _row(context, 'Showroom Rate', l10n.amountRs(formatRs(b.totalAmount))),
-          ] else ...[
-            _row(context, l10n.summaryTotal, l10n.amountRs(formatRs(b.totalAmount)), bold: true),
-            if (b.offerStatus == 'accepted')
-              _row(context, 'Offer Status', 'Accepted'),
-            if (b.offerStatus == 'rejected')
-              _row(context, 'Offer Status', 'Declined (Showroom rate applies)'),
-          ],
-          if (b.discountAmountPkr != null && b.discountAmountPkr! > 0)
-            _row(context, l10n.manualBookingDiscountLine, '− ${l10n.amountRs(formatRs(b.discountAmountPkr!.round()))}'),
-          if (b.depositAmountPkr != null && b.depositAmountPkr! > 0)
-            _row(context, l10n.summarySecurityDeposit, l10n.amountRs(formatRs(b.depositAmountPkr!.round()))),
-          _row(context, l10n.summaryAdvanceRequired, l10n.amountRs(formatRs(b.hasPendingOffer && b.totalAmount > 0 ? (b.offeredPricePkr! * b.advanceRequired / b.totalAmount).round().clamp(0, b.offeredPricePkr!) : b.advanceRequired))),
-          _row(context, l10n.summaryAdvancePaid, l10n.amountRs(formatRs(b.advancePaid))),
-          _row(context, l10n.summaryRemaining, l10n.amountRs(formatRs(b.hasPendingOffer ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30) : b.remainingBalance)), bold: true),
-          if ((b.advancePaymentMethod ?? '').trim().isNotEmpty ||
-              (b.selectedPaymentAccount ?? '').trim().isNotEmpty)
-            _row(
-              context,
-              'Payment Channel',
-              [
-                if ((b.advancePaymentMethod ?? '').trim().isNotEmpty)
-                  switch (b.advancePaymentMethod!.trim().toLowerCase()) {
-                    'jazzcash' => 'JazzCash',
-                    'easypaisa' => 'EasyPaisa',
-                    'bank' => 'Bank Transfer',
-                    'cash' => 'Cash',
-                    final other => other,
-                  },
-                if ((b.selectedPaymentAccount ?? '').trim().isNotEmpty)
-                  b.selectedPaymentAccount!.trim(),
-              ].join(' • '),
-              bold: true,
-            ),
-          if (b.hasPendingExtension && b.pendingExtension != null) ...[
-            const Divider(height: 16),
-            _row(context, 'Extension (Pending)', '${b.pendingExtension!.summaryLabel} • +${l10n.amountRs(formatRs(b.pendingExtension!.extraAmountPkr))}'),
-          ],
-          if (b.extensions.isNotEmpty) ...[
-            const Divider(height: 16),
-            _row(context, 'Extensions Applied', '${b.extensions.length} (${b.extensions.last.summaryLabel})'),
-          ],
-        ],
-      ),
-    );
-  }
+    final isTerminal = b.status == 'cancelled' || b.status == 'rejected';
+    final effectiveTotal = b.hasPendingOffer ? b.offeredPricePkr! : b.totalAmount;
+    final effectiveRemaining = b.hasPendingOffer
+        ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30)
+        : b.remainingBalance;
 
-  Widget _row(BuildContext context, String label, String value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // CU-m5: Flexible + ellipsis — a long label or value wraps
-          // instead of overflowing at large text scale.
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              // CU-m1: the hardcoded 13px drifted from the type scale.
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cs.surface,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: AppCardDecoration.shadow(context),
           ),
-          const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.end,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    fontWeight: bold ? FontWeight.w500 : FontWeight.w400,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: cs.primaryContainer.withValues(alpha: 0.45),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.directions_car_filled_rounded,
+                        size: 22, color: cs.primary),
                   ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          b.vehicleName ?? '—',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if ((b.shopName ?? '').trim().isNotEmpty)
+                          Text(
+                            b.shopName!.trim(),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: cs.onSurfaceVariant),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if ((b.vehiclePlate ?? '').trim().isNotEmpty)
+                    BookingSpecChip(
+                      icon: Icons.confirmation_number_outlined,
+                      label: b.vehiclePlate!.trim(),
+                    ),
+                  BookingSpecChip(
+                    icon: Icons.inventory_2_outlined,
+                    label: b.packageType,
+                  ),
+                  BookingSpecChip(
+                    icon: b.isWithDriver
+                        ? Icons.person_pin_rounded
+                        : Icons.drive_eta_rounded,
+                    label: b.isWithDriver
+                        ? l10n.summaryWithDriver
+                        : l10n.summarySelfDrive,
+                  ),
+                  BookingSpecChip(
+                    icon: b.isOutOfCity
+                        ? Icons.alt_route_rounded
+                        : Icons.location_city_rounded,
+                    label: b.isOutOfCity ? l10n.outOfCity : l10n.inCity,
+                  ),
+                  if ((b.destinationSummary ?? '').trim().isNotEmpty)
+                    BookingSpecChip(
+                      icon: Icons.place_outlined,
+                      label: b.destinationSummary!.trim(),
+                    ),
+                  if (b.kmLimit != null)
+                    BookingSpecChip(
+                      icon: Icons.speed_rounded,
+                      label: '${b.kmLimit} km',
+                    ),
+                  if (b.odometerStart != null)
+                    BookingSpecChip(
+                      icon: Icons.speed_rounded,
+                      label: 'Start: ${formatRs(b.odometerStart!)} km',
+                    ),
+                  if (b.odometerEnd != null)
+                    BookingSpecChip(
+                      icon: Icons.flag_circle_outlined,
+                      label: 'Return: ${formatRs(b.odometerEnd!)} km',
+                    ),
+                  if (b.mileageDrivenKm != null)
+                    BookingSpecChip(
+                      icon: Icons.route_rounded,
+                      label: 'Driven: ${formatRs(b.mileageDrivenKm!)} km',
+                      tint: AppColors.successTextFor(theme.brightness),
+                      backgroundColor:
+                          AppColors.successContainerFor(theme.brightness),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        BookingScheduleTimelineStrip(
+          pickupTime: b.pickupTime,
+          returnTime: b.returnTime,
+        ),
+        const SizedBox(height: 12),
+        if (b.hasPendingOffer) ...[
+          BookingStatusBanner.warning(
+            context,
+            icon: Icons.local_offer_outlined,
+            title: 'Your Offer (Pending)',
+            message:
+                'Offered ${l10n.amountRs(formatRs(b.offeredPricePkr!))} vs showroom rate ${l10n.amountRs(formatRs(b.totalAmount))}',
+          ),
+          const SizedBox(height: 10),
+        ] else if (b.offerStatus == 'accepted' || b.offerStatus == 'rejected') ...[
+          BookingStatusBanner.info(
+            context,
+            icon: Icons.local_offer_outlined,
+            message: b.offerStatus == 'accepted'
+                ? 'Your custom rate offer was accepted.'
+                : 'Offer declined — showroom rate applies.',
+          ),
+          const SizedBox(height: 10),
+        ],
+        if (isTerminal)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cs.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: AppCardDecoration.shadow(context),
             ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(l10n.summaryTotal, style: theme.textTheme.bodyMedium),
+                Text(
+                  l10n.amountRs(formatRs(b.totalAmount)),
+                  style: theme.textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          )
+        else
+          BookingFareMetricStrip(
+            totalAmount: effectiveTotal,
+            paidOrAdvanceAmount: b.status == 'requested' || b.status == 'approved'
+                ? b.advanceRequired
+                : b.advancePaid,
+            middleLabel: b.status == 'requested' || b.status == 'approved'
+                ? l10n.summaryAdvanceRequired
+                : l10n.summaryAdvancePaid,
+            remainingAmount: effectiveRemaining,
+          ),
+        if ((b.discountAmountPkr ?? 0) > 0 || (b.depositAmountPkr ?? 0) > 0) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if ((b.discountAmountPkr ?? 0) > 0)
+                BookingSpecChip(
+                  icon: Icons.discount_outlined,
+                  label:
+                      '${l10n.manualBookingDiscountLine}: − ${l10n.amountRs(formatRs(b.discountAmountPkr!.round()))}',
+                  tint: AppColors.successTextFor(theme.brightness),
+                  backgroundColor:
+                      AppColors.successContainerFor(theme.brightness),
+                ),
+              if ((b.depositAmountPkr ?? 0) > 0)
+                BookingSpecChip(
+                  icon: Icons.shield_outlined,
+                  label:
+                      '${l10n.summarySecurityDeposit}: ${l10n.amountRs(formatRs(b.depositAmountPkr!.round()))}',
+                ),
+            ],
           ),
         ],
-      ),
+      ],
     );
   }
 }
 
-/// The shop's rejection reason, shown on the detail screen when the
-/// request was rejected — or when a payment proof was rejected (the
-/// booking then sits back at 'approved' with the reason attached, and
-/// the customer needs to know why before uploading again).
+/// Tinted rejection/cancellation banner with leading icon.
 class BookingDetailRejectionCard extends StatelessWidget {
   const BookingDetailRejectionCard({
     super.key,
@@ -160,23 +232,14 @@ class BookingDetailRejectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.accentDanger.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.accentDanger.withValues(alpha: 0.3)),
-      ),
-      child: Text(
-        '${prefix ?? l10n.summaryDeclinedPrefix}$reason',
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
+    return BookingStatusBanner.danger(
+      context,
+      message: '${prefix ?? l10n.summaryDeclinedPrefix}$reason',
     );
   }
 }
 
-/// A plain informational note (for example: proof submitted, waiting for
-/// the shop to verify).
+/// Tinted informational banner with leading icon.
 class BookingDetailInfoCard extends StatelessWidget {
   const BookingDetailInfoCard({super.key, required this.text});
 
@@ -184,17 +247,10 @@ class BookingDetailInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.warning.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
+    return BookingStatusBanner.warning(
+      context,
+      icon: Icons.hourglass_top_rounded,
+      message: text,
     );
   }
 }

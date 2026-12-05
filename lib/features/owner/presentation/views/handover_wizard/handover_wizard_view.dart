@@ -188,17 +188,9 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
                 onBack: widget.onBack,
               ),
               BlocBuilder<HandoverWizardCubit, HandoverWizardState>(
-                builder: (context, state) =>
-                    HandoverWizardStepperBar(currentStep: state.step + 1),
+                builder: (context, state) => HandoverWizardStepperBar(currentStep: state.step + 1, skipVerify: widget.booking.origin == 'walk_in'),
               ),
-              // A failed shop/vehicle load shows a visible inline
-              // error with a retry instead of silently certifying
-              // against the 'RentalHub' / Rs. 0 fallbacks (audit C4).
-              if (_loadError != null)
-                HandoverWizardLoadErrorBanner(
-                  error: _loadError!,
-                  onRetry: _load,
-                ),
+              if (_loadError != null) HandoverWizardLoadErrorBanner(error: _loadError!, onRetry: _load),
               if (_isLoading)
                 const Expanded(child: AppLoadingState())
               else
@@ -239,6 +231,7 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
                 balanceDue: _balanceDue,
                 securityDeposit: _securityDeposit,
                 onFinalize: _finalize,
+                minStep: widget.booking.origin == 'walk_in' ? 1 : 0,
               ),
             ],
           ),

@@ -1,27 +1,31 @@
 import '../../fleet/domain/entities/vehicle_entity.dart';
+import '../domain/entities/booking_settings_entity.dart';
 import '../presentation/widgets/package_tier_list.dart';
 
 /// Phase B (B3): the pricing rules of the booking picker, shared by
 /// the picker and its tests. Extracted from [RentPackagePickerView]
 /// so the view stays under the 250-line cap.
 class PackagePricing {
-  /// With-driver surcharge for a tier: full daily surcharge per day
-  /// (24h: one day, Weekly: seven), prorated for hourly tiers.
-  /// Worker A (2026-11-21): the rate comes from the shop's booking
-  /// settings ([driverRatePerDayPkr]); the per-vehicle
-  /// `withDriverSurchargePkr` is no longer read by pricing. Null
-  /// (unset) charges Rs. 0.
+  /// With-driver surcharge for a tier: uses the shop's tier-specific driver
+  /// rate (1h, 3h, 6h, 12h, 24h — same for In-City and Out-of-City) from
+  /// [driverSettings] when present, falling back to prorated
+  /// [driverRatePerDayPkr]. Null (unset) charges Rs. 0.
   static int driverSurchargeFor({
     required VehicleEntity? vehicle,
     required PackageTierOption tier,
     required bool isWithDriver,
     int? driverRatePerDayPkr,
+    BookingSettingsEntity? driverSettings,
   }) {
     if (!isWithDriver || vehicle == null) return 0;
-    final perDay = driverRatePerDayPkr ?? 0;
-    if (perDay <= 0) return 0;
-    if (tier.hours >= 24) return perDay * (tier.hours ~/ 24);
-    return (perDay * tier.hours / 24).round();
+    return BookingSettingsEntity.computeDriverFeeForHours(
+      hours: tier.hours,
+      rate1h: driverSettings?.driverRate1hPkr,
+      rate3h: driverSettings?.driverRate3hPkr,
+      rate6h: driverSettings?.driverRate6hPkr,
+      rate12h: driverSettings?.driverRate12hPkr,
+      rate24h: driverRatePerDayPkr ?? driverSettings?.driverRatePerDayPkr,
+    );
   }
 
   /// The total for a tier: the package price plus the driver
@@ -33,9 +37,16 @@ class PackagePricing {
     required int durationDays,
     required bool isWithDriver,
     int? driverRatePerDayPkr,
+    BookingSettingsEntity? driverSettings,
   }) {
-    final unit =
-        tier.price + driverSurchargeFor(vehicle: vehicle, tier: tier, isWithDriver: isWithDriver, driverRatePerDayPkr: driverRatePerDayPkr);
+    final unit = tier.price +
+        driverSurchargeFor(
+          vehicle: vehicle,
+          tier: tier,
+          isWithDriver: isWithDriver,
+          driverRatePerDayPkr: driverRatePerDayPkr,
+          driverSettings: driverSettings,
+        );
     if (vehicle != null) {
       if (tier.label == '24h') return unit * durationDays;
       if (tier.label == 'Weekly') {

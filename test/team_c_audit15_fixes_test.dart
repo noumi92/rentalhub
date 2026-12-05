@@ -195,22 +195,24 @@ void main() {
     });
   });
 
-  group('Team C — PW-11 driver night stay', () {
-    testWidgets('with-driver notice uses the verified Rs. 2,000 default',
+  group('Team C — PW-11 driver notice (no separate night stay)', () {
+    testWidgets('with-driver notice states driver charges are covered in rate',
         (tester) async {
       await _pump(
           tester, const AdvanceDepositNoticeCard(isWithDriver: true));
-      expect(find.textContaining('2,000/night'), findsOneWidget);
+      expect(find.textContaining('Driver charges are included'), findsOneWidget);
+      expect(find.textContaining('2,000/night'), findsNothing);
       expect(find.textContaining('1,500/night'), findsNothing);
     });
 
-    testWidgets('with-driver notice uses the vehicle rate when set',
+    testWidgets('with-driver notice does not show separate night stay even if legacy rate passed',
         (tester) async {
       await _pump(
           tester,
           const AdvanceDepositNoticeCard(
               isWithDriver: true, driverNightStayPkr: 1500));
-      expect(find.textContaining('1,500/night'), findsOneWidget);
+      expect(find.textContaining('Driver charges are included'), findsOneWidget);
+      expect(find.textContaining('1,500/night'), findsNothing);
     });
   });
 

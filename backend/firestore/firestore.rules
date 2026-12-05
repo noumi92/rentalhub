@@ -375,7 +375,11 @@ service cloud.firestore {
           // Customer marks completed trip as rated
           (resource.data.get('status', '') == 'completed' &&
             request.resource.data.get('status', '') == 'completed' &&
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerRated', 'updatedAt']))
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerRated', 'updatedAt'])) ||
+          // Customer requests a booking extension on an active trip
+          (resource.data.get('status', '') == 'active' &&
+            request.resource.data.get('status', '') == 'active' &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pendingExtension', 'updatedAt']))
         ))
       );
       allow delete: if isSignedIn() && (
@@ -759,6 +763,7 @@ service cloud.firestore {
     // Arbitration Disputes
     match /disputes/{disputeId} {
       allow read: if isUser(resource.data.get('complainant_uid', '')) ||
+        isUser(resource.data.get('customerId', '')) ||
         isShopOwner(resource.data.get('shop_id', '')) ||
         isShopOwner(resource.data.get('shopId', '')) ||
         adminRole();
@@ -805,6 +810,7 @@ service cloud.firestore {
 
     match /support_tickets/{ticketId} {
       allow read: if isUser(resource.data.get('customer_id', '')) ||
+        isUser(resource.data.get('customerId', '')) ||
         isUser(resource.data.get('userId', '')) ||
         adminRole();
       allow create: if isSignedIn();

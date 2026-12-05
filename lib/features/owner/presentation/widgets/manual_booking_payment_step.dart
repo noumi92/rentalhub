@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/payment_method_icon.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 
 /// O23: step 3 — payment + deposit. Money lines Rent / Driver /
 /// Discount / Total (total is net of the discount); the amount paid
@@ -91,8 +93,10 @@ class ManualBookingPaymentStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final brightness = theme.brightness;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Card(
           child: Padding(
@@ -102,51 +106,121 @@ class ManualBookingPaymentStep extends StatelessWidget {
                 _row(context, l10n, l10n.manualBookingRentLine, rentAmount),
                 _row(context, l10n, l10n.manualBookingDriverLine, driverAmount),
                 _discountRow(context, l10n),
-                const Divider(height: 20),
+                const Divider(height: 18),
                 _row(context, l10n, l10n.bookingFareTotal, _total, bold: true),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Text(l10n.manualBookingPaidNow, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Text('${l10n.bookingFareAdvanceRequired}: ${l10n.amountRs(formatRs(advanceRequired))}', style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 8),
-        _amountField(context, controller: advancePercentController, label: l10n.pricingAdvanceRequired, suffix: '%', onChanged: (_) => onAdvancePercentChanged()),
-        const SizedBox(height: 8),
-        _amountField(context, controller: advanceController, label: l10n.bookingCheckAdvance, errorText: advanceError, onChanged: (_) => onAdvanceChanged()),
-        const SizedBox(height: 10),
-        _methodChips(context, l10n, selected: paymentMethod, onChanged: onPaymentMethodChanged),
-        const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(child: Text(l10n.manualBookingDepositReceived, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
-            Switch(value: depositReceived, onChanged: onDepositReceivedChanged),
-          ],
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.payments_rounded,
+                        size: 18, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.manualBookingPaidNow,
+                        style: theme.textTheme.titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    BookingSpecChip(
+                      icon: Icons.info_outline_rounded,
+                      label:
+                          '${l10n.bookingFareAdvanceRequired}: ${l10n.amountRs(formatRs(advanceRequired))}',
+                      tint: AppColors.orangeTextFor(brightness),
+                      backgroundColor: AppColors.orangeContainerFor(brightness),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _amountField(context, controller: advancePercentController, label: l10n.pricingAdvanceRequired, suffix: '%', onChanged: (_) => onAdvancePercentChanged()),
+                const SizedBox(height: 8),
+                _amountField(context, controller: advanceController, label: l10n.bookingCheckAdvance, errorText: advanceError, onChanged: (_) => onAdvanceChanged()),
+                const SizedBox(height: 10),
+                _methodChips(context, l10n, selected: paymentMethod, onChanged: onPaymentMethodChanged),
+              ],
+            ),
+          ),
         ),
-        if (depositReceived) ...[
-          _amountField(context, controller: depositController, label: l10n.manualBookingDepositLabel, onChanged: (_) {}),
-          const SizedBox(height: 10),
-          Text(l10n.manualBookingDepositMethod, style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
-          const SizedBox(height: 6),
-          _methodChips(context, l10n, selected: depositMethod, onChanged: onDepositMethodChanged),
-        ],
-        const SizedBox(height: 18),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(child: Text(l10n.manualBookingRemainingDues, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
-            Text(l10n.amountRs(formatRs(remainingDues)), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-          ],
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(child: Text(l10n.manualBookingAddToDues, style: Theme.of(context).textTheme.bodyMedium)),
-            Switch(value: addToDues, onChanged: onAddToDuesChanged),
-          ],
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(Icons.shield_outlined,
+                        size: 18, color: theme.colorScheme.primary),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(l10n.manualBookingDepositReceived, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600))),
+                    Switch(value: depositReceived, onChanged: onDepositReceivedChanged),
+                  ],
+                ),
+                if (depositReceived) ...[
+                  const SizedBox(height: 8),
+                  _amountField(context, controller: depositController, label: l10n.manualBookingDepositLabel, onChanged: (_) {}),
+                  const SizedBox(height: 10),
+                  Text(l10n.manualBookingDepositMethod, style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500)),
+                  const SizedBox(height: 6),
+                  _methodChips(context, l10n, selected: depositMethod, onChanged: onDepositMethodChanged),
+                ],
+                const Divider(height: 22),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: remainingDues > 0
+                        ? AppColors.orangeContainerFor(brightness)
+                        : AppColors.successContainerFor(brightness),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.manualBookingRemainingDues,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: remainingDues > 0
+                                ? AppColors.orangeTextFor(brightness)
+                                : AppColors.successTextFor(brightness),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        l10n.amountRs(formatRs(remainingDues)),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: remainingDues > 0
+                              ? AppColors.orangeTextFor(brightness)
+                              : AppColors.successTextFor(brightness),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Text(l10n.manualBookingAddToDues, style: theme.textTheme.bodyMedium)),
+                    Switch(value: addToDues, onChanged: onAddToDuesChanged),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );

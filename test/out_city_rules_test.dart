@@ -102,20 +102,15 @@ void main() {
       expect(find.byTooltip('Add city rate'), findsOneWidget);
     });
 
-    testWidgets('night stay defaults to Rs 2,000 and tolls to Paid by customer', (tester) async {
+    testWidgets('night stay field is removed and tolls defaults to Paid by customer', (tester) async {
       await pumpRules(tester);
-      expect(find.text('Driver night stay (per night)'), findsOneWidget);
-      expect(find.text('Charged for each night away from the home city'), findsOneWidget);
-      // 2026-12-03: the advance is a percent now (25% default), so
-      // only the night stay still defaults to 2000.
+      expect(find.text('Driver night stay (per night)'), findsNothing);
       expect(find.text('Paid by customer'), findsOneWidget);
-      final nightStay = tester.widgetList<TextField>(find.byType(TextField)).where((f) => f.controller?.text == '2000');
-      expect(nightStay.length, 1);
       final advance = tester.widgetList<TextField>(find.byType(TextField)).where((f) => f.controller?.text == '25');
       expect(advance.length, 1);
     });
 
-    testWidgets('stored night stay and tolls choice render instead of the defaults', (tester) async {
+    testWidgets('stored tolls choice renders instead of the default', (tester) async {
       const stored = VehicleEntity(
         vehicleId: 'veh-rules-10b',
         shopId: 'shop-1',
@@ -130,7 +125,7 @@ void main() {
       await pumpRules(tester, vehicle: stored);
       expect(find.text('Included in rent'), findsOneWidget);
       expect(find.text('Paid by customer'), findsNothing);
-      expect(find.byWidget(fieldWithText(tester, '2500')), findsOneWidget);
+      expect(find.text('Driver night stay (per night)'), findsNothing);
     });
 
     testWidgets('Edit dialog changes the boundary and Save rules persists it', (tester) async {
@@ -164,8 +159,7 @@ void main() {
       expect(stored.rates.daily24, 7000);
     });
 
-    testWidgets('edit night stay + tolls and Save rules persists them', (tester) async {
-      // Distinct advance (3000) so the 2000 night-stay field is unique.
+    testWidgets('edit tolls and Save rules persists it with night stay zeroed', (tester) async {
       const nightVehicle = VehicleEntity(
         vehicleId: 'veh-rules-night',
         shopId: 'shop-1',
@@ -183,7 +177,6 @@ void main() {
       await pumpRules(tester, vehicle: nightVehicle);
       expect(find.text('Paid by customer'), findsOneWidget);
 
-      await tester.enterText(find.byWidget(fieldWithText(tester, '2000')), '2500');
       await tester.ensureVisible(find.text('Paid by customer'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Paid by customer'));
@@ -195,13 +188,11 @@ void main() {
 
       final cars = await repo.getShopVehicles('shop-1');
       final stored = cars.firstWhere((c) => c.vehicleId == 'veh-rules-night');
-      expect(stored.driverNightStayPkr, 2500);
+      expect(stored.driverNightStayPkr, 0);
       expect(stored.tollsPaidBy, 'included');
       // Pricing the editor does not own is untouched.
       expect(stored.securityDepositPkr, 25000);
       expect(stored.advanceRequiredPkr, 3000);
-      // 2026-12-03: saving writes the advance percent (25% default);
-      // the legacy fixed amount stays stored but the percent wins.
       expect(stored.advancePercent, 25);
     });
 

@@ -20,7 +20,8 @@ class OwnerBookingListTile extends StatelessWidget {
     required this.onTap,
   });
 
-  String _statusLabel(AppLocalizations l10n, String status) => {
+  String _statusLabel(AppLocalizations l10n, String status) =>
+      {
         'requested': l10n.requestsStatusRequested,
         'payment_submitted': l10n.statusProofSubmitted,
         'approved': l10n.statusApproved,
@@ -156,15 +157,13 @@ class OwnerBookingListTile extends StatelessWidget {
                           isOfferDifferent
                               ? 'Offer: ${l10n.amountRs(formatRs(effectiveTotal))}'
                               : l10n.amountRs(formatRs(effectiveTotal)),
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
-                              ?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isOfferDifferent
-                                    ? Theme.of(context).colorScheme.primary
-                                    : null,
-                              ),
+                          style:
+                              Theme.of(context).textTheme.labelLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: isOfferDifferent
+                                        ? Theme.of(context).colorScheme.primary
+                                        : null,
+                                  ),
                         ),
                         if (isOfferDifferent)
                           Text(
@@ -203,16 +202,25 @@ class OwnerBookingListTile extends StatelessWidget {
                             ),
                           ),
                         if (hasDues)
-                          Text(
-                            '${l10n.bookingFareRemaining}: ${l10n.amountRs(formatRs(effectiveRemaining))}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: AppColors.orangeTextFor(
-                                      Theme.of(context).brightness),
-                                  fontWeight: FontWeight.w600,
-                                ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.orangeContainerFor(
+                                  Theme.of(context).brightness),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${l10n.bookingFareRemaining}: ${l10n.amountRs(formatRs(effectiveRemaining))}',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: AppColors.orangeTextFor(
+                                        Theme.of(context).brightness),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
                           ),
                       ],
                     ),

@@ -388,8 +388,7 @@ void main() {
         ),
         18000,
       );
-      // With a driver: flat + 3 days of driver surcharge + the
-      // 2-night stay at the default Rs. 2,000/night.
+      // With a driver: flat + 3 days of driver surcharge (no separate night stay).
       expect(
         ManualBookingPackageSelector.totalFor(
           vehicle: v,
@@ -401,7 +400,7 @@ void main() {
           cityRate: islamabad,
           driverRatePerDayPkr: 1500,
         ),
-        18000 + 4500 + 4000,
+        18000 + 4500,
       );
     });
 

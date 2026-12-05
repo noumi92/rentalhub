@@ -11,11 +11,11 @@ import '../../../../core/widgets/debounced_button.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../fleet/data/models/vehicle_model.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
-import '../../../owner/presentation/widgets/fleet/pricing_trip_charges.dart';
 import '../../data/datasources/booking_remote_data_source.dart';
 import '../../data/datasources/booking_settings_data_source.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../domain/entities/booking_extension_entity.dart';
+import '../../domain/entities/booking_settings_entity.dart';
 import '../../utils/booking_extension_calculator.dart';
 
 /// Opens the Booking Extension bottom sheet with **In-City** and
@@ -65,7 +65,8 @@ class _BookingExtensionSheetState extends State<_BookingExtensionSheet> {
   VehiclePackageEntity? _selectedPackage;
   List<CityRateEntity> _shopDefaultCityRates = const [];
   CityRateEntity? _selectedCityRate;
-  int? _driverRatePerDayPkr;
+  BookingSettingsEntity? _bookingSettings;
+  int? get _driverRatePerDayPkr => _bookingSettings?.driverRatePerDayPkr;
   final _extraFareCtrl = TextEditingController();
   final _paidNowCtrl = TextEditingController(text: '0');
   final _noteCtrl = TextEditingController();
@@ -105,7 +106,7 @@ class _BookingExtensionSheetState extends State<_BookingExtensionSheet> {
     try {
       final settings =
           await BookingSettingsDataSource().getSettings(widget.booking.shopId);
-      _driverRatePerDayPkr = settings.driverRatePerDayPkr;
+      _bookingSettings = settings;
       _shopDefaultCityRates = settings.defaultCityRates;
     } catch (_) {}
 
@@ -162,6 +163,7 @@ class _BookingExtensionSheetState extends State<_BookingExtensionSheet> {
         cityRate: _isOutOfCity ? _selectedCityRate : null,
         isOutOfCityOverride: _isOutOfCity,
         driverRatePerDayPkr: _driverRatePerDayPkr,
+        driverSettings: _bookingSettings,
       );
 
   void _syncCalculatedFare() {
@@ -283,13 +285,19 @@ class _BookingExtensionSheetState extends State<_BookingExtensionSheet> {
         : (!_isOutOfCity && (v.extraDayPkr ?? 0) > 0
             ? v.extraDayPkr!
             : v.rates.daily24);
+    final s = _bookingSettings;
+    final driverTiers = <String>[
+      if ((s?.driverRate1hPkr ?? 0) > 0) 'Rs. ${formatRs(s!.driverRate1hPkr!)}/1h',
+      if ((s?.driverRate3hPkr ?? 0) > 0) 'Rs. ${formatRs(s!.driverRate3hPkr!)}/3h',
+      if ((s?.driverRate6hPkr ?? 0) > 0) 'Rs. ${formatRs(s!.driverRate6hPkr!)}/6h',
+      if ((s?.driverRate12hPkr ?? 0) > 0) 'Rs. ${formatRs(s!.driverRate12hPkr!)}/12h',
+      if ((_driverRatePerDayPkr ?? 0) > 0) 'Rs. ${formatRs(_driverRatePerDayPkr!)}/24h',
+    ];
     final chips = <String>[
       'Extra Hr: Rs. ${formatRs(hr)}',
       'Extra Day: Rs. ${formatRs(day)}',
-      if (widget.booking.isWithDriver && (_driverRatePerDayPkr ?? 0) > 0)
-        'Driver: Rs. ${formatRs(_driverRatePerDayPkr!)}/day',
-      if (_isOutOfCity && widget.booking.isWithDriver)
-        'Night Stay: Rs. ${formatRs(v.driverNightStayPkr ?? kDefaultDriverNightStayPkr)}/night',
+      if (widget.booking.isWithDriver && driverTiers.isNotEmpty)
+        'Driver: ${driverTiers.join(' • ')}',
     ];
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -300,14 +308,28 @@ class _BookingExtensionSheetState extends State<_BookingExtensionSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            _isOutOfCity
-                ? 'Out-of-City Late / Extra Rules'
-                : 'In-City Late / Extra Rules',
-            style: tt.labelSmall?.copyWith(
-              color: cs.primary,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isOutOfCity
+                      ? 'Out-of-City Late / Extra Rules'
+                      : 'In-City Late / Extra Rules',
+                  style: tt.labelSmall?.copyWith(
+                    color: cs.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                widget.booking.isWithDriver ? 'With Driver' : 'Self-Drive',
+                key: const ValueKey('ext_driver_mode_label'),
+                style: tt.labelSmall?.copyWith(
+                  color: cs.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Wrap(

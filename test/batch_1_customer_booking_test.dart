@@ -248,7 +248,7 @@ supportedLocales: AppLocalizations.supportedLocales,
       expect(find.text('Reference: RH-849201'), findsOneWidget);
       expect(find.text('Message Showroom on WhatsApp'), findsOneWidget);
 
-      await tester.tap(find.text('View Payment Details / Status'));
+      await tester.tap(find.text('Track Request Status'));
       await tester.pumpAndSettle();
 
       expect(proceededToPayment, isTrue);

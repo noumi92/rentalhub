@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/app_feedback.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
+import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../bookings/utils/picker_availability.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
-import '../../../owner/presentation/widgets/operations/booking_fare_breakdown.dart' show nightStayTotalFor;
 import '../widgets/booking_draft.dart';
 import '../widgets/driver_mode_toggle.dart';
 import '../widgets/duration_calendar_picker.dart';
@@ -60,15 +60,15 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   CityRateEntity? _selectedCityRate;
   List<CityRateEntity> _shopDefaults = [];
   PickerAvailabilityFeed? _availability;
-  int? _driverRatePerDayPkr;
-  int? get _driverRate => widget.driverRatePerDayPkr ?? _driverRatePerDayPkr ?? (widget.dailyWithDriverRate > widget.dailySelfDriveRate ? widget.dailyWithDriverRate - widget.dailySelfDriveRate : null);
+  BookingSettingsEntity? _bookingSettings;
+  int? get _driverRate => widget.driverRatePerDayPkr ?? _bookingSettings?.driverRatePerDayPkr ?? (widget.dailyWithDriverRate > widget.dailySelfDriveRate ? widget.dailyWithDriverRate - widget.dailySelfDriveRate : null);
 
   @override
   void initState() {
     super.initState();
     _isWithDriver = widget.initialWithDriver;
-    // Shop settings (driver rate + default out-of-city packages) load lazily; pricing resolves the defaults at booking time, so a price edit flows live.
-    BookingSettingsDataSource().getSettings(widget.shopId).then((s) { if (mounted) setState(() { _shopDefaults = s.defaultCityRates; _driverRatePerDayPkr ??= s.driverRatePerDayPkr; }); });
+    // Shop settings (driver rates + default out-of-city packages) load lazily; pricing resolves the defaults at booking time, so a price edit flows live.
+    BookingSettingsDataSource().getSettings(widget.shopId).then((s) { if (mounted) setState(() { _bookingSettings = s; _shopDefaults = s.defaultCityRates; }); });
     final vehicle = widget.vehicle;
     if (vehicle != null) {
       _selectedPackage = PackageTierList.defaultSelection(vehicle);
@@ -99,9 +99,9 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
   /// no rate the total is 0 and [_continue] blocks the booking.
   int get _calculatedRate {
     final flat = OutCityPricing.flatPriceFor(vehicle: widget.vehicle, destinationCity: _selectedCityRate?.city, selectedCityRate: _selectedCityRate, shopDefaults: _shopDefaults, selectedShopDefaultIds: _selectedShopDefaultIds, tripHours: _tripHours);
-    if (flat != null) return flat + (_isWithDriver ? (_driverRate ?? 0) * _durationDays : 0) + nightStayTotalFor(vehicle: widget.vehicle, isWithDriver: _isWithDriver, isOutOfCity: _isOutOfCity, pickup: _pickupDateTime, returnTime: _returnDateTime);
+    if (flat != null) return flat + (_isWithDriver ? BookingSettingsEntity.computeDriverFeeForHours(hours: _tripHours, rate1h: _bookingSettings?.driverRate1hPkr, rate3h: _bookingSettings?.driverRate3hPkr, rate6h: _bookingSettings?.driverRate6hPkr, rate12h: _bookingSettings?.driverRate12hPkr, rate24h: _driverRate) : 0);
     if (_isOutOfCity) return 0;
-    return PackagePricing.rateFor(vehicle: widget.vehicle, tier: _selectedTier, durationDays: _durationDays, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate);
+    return PackagePricing.rateFor(vehicle: widget.vehicle, tier: _selectedTier, durationDays: _durationDays, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate, driverSettings: _bookingSettings);
   }
 
   int get _tripHours => OutCityPricing.tripHoursBetween(_pickupDateTime, _returnDateTime);
@@ -221,7 +221,7 @@ class _RentPackagePickerViewState extends State<RentPackagePickerView> {
                       PackageTierList(
                         options: tiers, selectedLabel: _selectedPackage,
                         onSelect: (label) => setState(() { _selectedPackage = label; _selectedCityRate = null; }),
-                        surchargeFor: (o) => PackagePricing.driverSurchargeFor(vehicle: widget.vehicle, tier: o, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate),
+                        surchargeFor: (o) => PackagePricing.driverSurchargeFor(vehicle: widget.vehicle, tier: o, isWithDriver: _isWithDriver, driverRatePerDayPkr: _driverRate, driverSettings: _bookingSettings),
                         advanceFor: (p) => PackagePricing.advanceFor(vehicle: widget.vehicle, total: p),
                       ),
                     ],

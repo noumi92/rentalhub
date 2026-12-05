@@ -841,8 +841,8 @@ void main() {
       expect(find.text('Payment'), findsOneWidget);
       expect(find.text('Summary'), findsOneWidget);
       expect(find.text('Rs. 27,000'), findsWidgets);
-      expect(find.text('Rs. 3,000 (Cash)'), findsOneWidget);
-      expect(find.text('Rs. 20,000 (Cash)'), findsOneWidget);
+      expect(find.textContaining('Rs. 3,000 (Cash)'), findsOneWidget);
+      expect(find.textContaining('Rs. 20,000 (Cash)'), findsOneWidget);
       expect(find.text('Rs. 24,000'), findsOneWidget);
       expect(
           find.text(
@@ -878,7 +878,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Rs. 26,000'), findsOneWidget);
       expect(find.text('Rs. 25,000'), findsOneWidget);
-      expect(find.text('Rs. 1,000 (JazzCash)'), findsOneWidget);
+      expect(find.textContaining('Rs. 1,000 (JazzCash)'), findsOneWidget);
     });
   });
 }

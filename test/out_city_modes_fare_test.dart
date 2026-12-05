@@ -96,7 +96,7 @@ void main() {
 
     test('total is the flat rate plus driver per day — never x days', () {
       final v = vehicleFor(cityRates: [islamabadDay]);
-      // 18000 + 1500 x 3 days + 2 nights x 2000 stay — NOT 18000 x 3.
+      // 18000 + 1500 x 3 days = 22500 (no separate night stay charge) — NOT 18000 x 3.
       expect(
         ManualBookingPackageSelector.totalFor(
             vehicle: v,
@@ -107,7 +107,7 @@ void main() {
             returnTime: threeDays,
             cityRate: islamabadDay,
             driverRatePerDayPkr: 1500),
-        26500,
+        22500,
       );
       expect(
         ManualBookingPackageSelector.totalFor(

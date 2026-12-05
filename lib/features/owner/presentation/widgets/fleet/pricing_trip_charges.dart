@@ -5,17 +5,15 @@ import '../../../../../l10n/app_localizations.dart';
 import '../../constants/owner_vehicle_constants.dart';
 import 'rate_matrix_field_widget.dart';
 
-/// Deck default (024b): Rs 2,000 per night when the vehicle has no
-/// stored night-stay rate. Single source of truth — the fare
-/// breakdown and the PDF use this same default.
-const int kDefaultDriverNightStayPkr = 2000;
+/// Legacy constant kept only for backward-compatibility with old docs/tests.
+/// Separate driver night-stay charges are no longer applied (covered by
+/// hourly, daily, and package driver rates).
+const int kDefaultDriverNightStayPkr = 0;
 
 /// 010b "Out-of-city rules": the whole Trip charges section,
 /// extracted from [OwnerOutCityRulesView] so the view stays under
-/// the 250-line cap — deposit, advance, driver night stay
-/// (per night, away from the home city) and the fuel-policy and
-/// tolls & parking choices. All fields are owned by the view's
-/// dirty snapshot; this widget only renders them.
+/// the 250-line cap — deposit, advance, extra hour/day rates, and
+/// the fuel-policy and tolls & parking choices.
 class PricingTripCharges extends StatelessWidget {
   const PricingTripCharges({
     super.key,
@@ -23,7 +21,7 @@ class PricingTripCharges extends StatelessWidget {
     required this.enableSecurityDeposit,
     required this.onToggleSecurityDeposit,
     required this.advancePercentController,
-    required this.nightStayController,
+    this.nightStayController,
     this.outCityExtraHourController,
     this.outCityExtraDayController,
     required this.fuelPolicy,
@@ -40,7 +38,7 @@ class PricingTripCharges extends StatelessWidget {
   // 2026-12-03: the advance is a percentage (0–100) of the booking
   // total, not a fixed Rs. amount.
   final TextEditingController advancePercentController;
-  final TextEditingController nightStayController;
+  final TextEditingController? nightStayController;
   final TextEditingController? outCityExtraHourController;
   final TextEditingController? outCityExtraDayController;
   final String fuelPolicy;
@@ -84,12 +82,6 @@ class PricingTripCharges extends StatelessWidget {
             kmCap: l10n.pricingAdvanceCap,
             suffix: '%',
             showCurrencyPrefix: false),
-        const SizedBox(height: 10),
-        RateMatrixFieldWidget(
-            controller: nightStayController,
-            label: l10n.outCityNightStay,
-            hint: l10n.amountRs(formatRs(2000)),
-            kmCap: l10n.outCityNightStayCap),
         if (outCityExtraHourController != null) ...[
           const SizedBox(height: 10),
           RateMatrixFieldWidget(

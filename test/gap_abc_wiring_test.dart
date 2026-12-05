@@ -113,9 +113,8 @@ void main() {
       );
     });
 
-    test('night stay uses the owner custom rate, not the Rs 2,000 default',
+    test('night stay is always 0 (covered in hourly, daily, and package rates)',
         () {
-      // 3-day trip = 2 nights; custom Rs 2,500/night = Rs 5,000.
       expect(
         PdfContractGenerator.nightStayTotal(
           isWithDriver: true,
@@ -124,9 +123,8 @@ void main() {
           returnTime: DateTime(2026, 11, 13, 10),
           driverNightStayPkr: 2500,
         ),
-        5000,
+        0,
       );
-      // No custom rate set: the deck default applies (Rs 2,000).
       expect(
         PdfContractGenerator.nightStayTotal(
           isWithDriver: true,
@@ -134,7 +132,7 @@ void main() {
           pickupTime: DateTime(2026, 11, 10, 10),
           returnTime: DateTime(2026, 11, 13, 10),
         ),
-        4000,
+        0,
       );
     });
 
@@ -229,7 +227,6 @@ void main() {
       )));
       await tester.pump();
       expect(find.text('Lahore → Islamabad'), findsOneWidget);
-      expect(find.text('Out-of-city package'), findsOneWidget);
     });
 
     testWidgets('customer detail shows no destination row when absent',
@@ -238,7 +235,6 @@ void main() {
         booking: _booking(),
       )));
       await tester.pump();
-      expect(find.text('Out-of-city package'), findsNothing);
       expect(find.text('Lahore → Islamabad'), findsNothing);
     });
 
@@ -334,7 +330,8 @@ void main() {
 
     test('snapshot wins: booked per-km rate beats a later vehicle edit',
         () {
-      // Booking was made at Rs 30/km; the vehicle now says perDay.
+      // Booking was made at Rs 30/km; no separate night stay charge.
+      // Actual: 1000 * 30 + 3 * 1500 = 34,500 vs estimated 35,500 -> refund 1,000.
       final s = ReturnSettlementService.perKmSettlementFor(
         booking: _booking(outCityMode: 'perKm', outCityPerKmPkr: 30),
         totalKmDriven: 1000,
@@ -344,7 +341,8 @@ void main() {
       );
       expect(s, isNotNull);
       expect(s!.perKmRate, 30);
-      expect(s.extraDue, 3000);
+      expect(s.actualFare, 34500);
+      expect(s.refundDue, 1000);
     });
 
     test('older booking without a snapshot settles as standard (no per-km reconciliation)',

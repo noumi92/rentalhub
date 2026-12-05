@@ -1,6 +1,6 @@
 import '../../fleet/domain/entities/vehicle_entity.dart';
-import '../../owner/presentation/widgets/fleet/pricing_trip_charges.dart';
 import '../domain/entities/booking_entity.dart';
+import '../domain/entities/booking_settings_entity.dart';
 
 /// Pure pricing & availability helper for booking extensions (Online + Walk-In).
 ///
@@ -10,10 +10,11 @@ import '../domain/entities/booking_entity.dart';
 ///   fraction added on top).
 /// - `'days'`: adds [quantity] days at the car's In-City (`extraDayPkr ?? daily24`)
 ///   or Out-of-City (`outCityExtraDayPkr ?? daily24`) daily rate plus shop
-///   `driverRatePerDayPkr` when `isWithDriver`, plus night stay when
-///   `isOutOfCity && isWithDriver`.
+///   driver rate when `isWithDriver` (same rate for In-City and Out-of-City;
+///   no separate night-stay charge).
 /// - `'package'`: adds an In-City [package] or Out-of-City [cityRate] package
-///   plus driver/night-stay when `isWithDriver`.
+///   plus tier-matched shop driver rate when `isWithDriver` (no separate
+///   night-stay charge).
 class BookingExtensionCalculator {
   static ({
     int addedHours,
@@ -32,52 +33,49 @@ class BookingExtensionCalculator {
     CityRateEntity? cityRate,
     bool? isOutOfCityOverride,
     int? driverRatePerDayPkr,
+    BookingSettingsEntity? driverSettings,
   }) {
     final qty = quantity.clamp(1, 365);
     final isOutCity = isOutOfCityOverride ?? booking.isOutOfCity;
     final baseDaily = vehicle?.rates.daily24 ?? _fallbackDailyRate(booking);
-    final driverPerDay =
-        booking.isWithDriver ? (driverRatePerDayPkr ?? 0) : 0;
+
+    int driverFeeFor(int hours) {
+      if (!booking.isWithDriver) return 0;
+      return BookingSettingsEntity.computeDriverFeeForHours(
+        hours: hours,
+        rate1h: driverSettings?.driverRate1hPkr,
+        rate3h: driverSettings?.driverRate3hPkr,
+        rate6h: driverSettings?.driverRate6hPkr,
+        rate12h: driverSettings?.driverRate12hPkr,
+        rate24h: driverRatePerDayPkr ?? driverSettings?.driverRatePerDayPkr,
+      );
+    }
 
     if (mode == 'package' && isOutCity && cityRate != null) {
       final hours = (cityRate.durationHours ?? 24).clamp(1, 24 * 365);
-      final days = (hours / 24).ceil();
-      final driverFee = hours >= 24
-          ? driverPerDay * days
-          : (driverPerDay * hours / 24).round();
-      final nightStay = (booking.isWithDriver && days > 0)
-          ? days * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
-          : 0;
+      final driverFee = driverFeeFor(hours);
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
-        extraAmountPkr:
-            (cityRate.pricePkr + driverFee + nightStay).clamp(0, 1 << 30),
+        extraAmountPkr: (cityRate.pricePkr + driverFee).clamp(0, 1 << 30),
         label: '${cityRate.city} (+${hours}h)',
         unitRatePkr: cityRate.pricePkr,
         driverFeePkr: driverFee,
-        nightStayFeePkr: nightStay,
+        nightStayFeePkr: 0,
       );
     }
 
     if (mode == 'package' && package != null) {
       final hours = package.hours.clamp(1, 24 * 365);
-      final days = (hours / 24).ceil();
-      final driverFee = hours >= 24
-          ? driverPerDay * days
-          : (driverPerDay * hours / 24).round();
-      final nightStay = (isOutCity && booking.isWithDriver && days > 0)
-          ? days * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
-          : 0;
+      final driverFee = driverFeeFor(hours);
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
-        extraAmountPkr:
-            (package.pricePkr + driverFee + nightStay).clamp(0, 1 << 30),
+        extraAmountPkr: (package.pricePkr + driverFee).clamp(0, 1 << 30),
         label: '${package.label} (+${hours}h)',
         unitRatePkr: package.pricePkr,
         driverFeePkr: driverFee,
-        nightStayFeePkr: nightStay,
+        nightStayFeePkr: 0,
       );
     }
 
@@ -88,11 +86,8 @@ class BookingExtensionCalculator {
           : (!isOutCity && (vehicle?.extraDayPkr ?? 0) > 0
               ? vehicle!.extraDayPkr!
               : baseDaily);
-      final driverFee = qty * driverPerDay;
-      final nightStay = (isOutCity && booking.isWithDriver)
-          ? qty * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
-          : 0;
-      final extra = qty * extraDayRate + driverFee + nightStay;
+      final driverFee = driverFeeFor(hours);
+      final extra = qty * extraDayRate + driverFee;
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
@@ -100,24 +95,38 @@ class BookingExtensionCalculator {
         label: '+$qty ${qty == 1 ? 'day' : 'days'}',
         unitRatePkr: extraDayRate,
         driverFeePkr: driverFee,
-        nightStayFeePkr: nightStay,
+        nightStayFeePkr: 0,
       );
     }
 
-    // Default: 'hours' — flat owner-defined extra hour rate (no hidden driver fraction).
+    // Default: 'hours' — owner-defined extra hour rate. Continues the original
+    // booking's driver mode using tier-wise driver rates (1h/3h/6h/12h/24h)
+    // without silently dividing daily rate by 24 when sub-day tiers are unset.
     final hourlyRate = isOutCity && (vehicle?.outCityExtraHourPkr ?? 0) > 0
         ? vehicle!.outCityExtraHourPkr!
         : (vehicle?.extraHourPkr != null && vehicle!.extraHourPkr! > 0)
             ? vehicle.extraHourPkr!
             : (baseDaily / 24).round();
-    final extra = qty * hourlyRate;
+    final driverFee = booking.isWithDriver
+        ? BookingSettingsEntity.computeDriverFeeForHours(
+            hours: qty,
+            rate1h: driverSettings?.driverRate1hPkr,
+            rate3h: driverSettings?.driverRate3hPkr,
+            rate6h: driverSettings?.driverRate6hPkr,
+            rate12h: driverSettings?.driverRate12hPkr,
+            rate24h:
+                driverRatePerDayPkr ?? driverSettings?.driverRatePerDayPkr,
+            allowProrateFrom24h: false,
+          )
+        : 0;
+    final extra = qty * hourlyRate + driverFee;
     return (
       addedHours: qty,
       newReturnTime: booking.returnTime.add(Duration(hours: qty)),
       extraAmountPkr: extra.clamp(0, 1 << 30),
       label: '+$qty ${qty == 1 ? 'hour' : 'hours'}',
       unitRatePkr: hourlyRate,
-      driverFeePkr: 0,
+      driverFeePkr: driverFee,
       nightStayFeePkr: 0,
     );
   }

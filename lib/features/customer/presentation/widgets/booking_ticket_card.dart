@@ -33,8 +33,8 @@ class BookingTicketCard extends StatelessWidget {
 
   /// Phase B (E1): once the booking is paid, the customer shows
   /// this QR at the counter and the owner scans it to open handover.
-  bool get _showQr =>
-      booking.status == 'paid' || booking.status == 'active';
+  /// Hidden once the car is already active (on trip).
+  bool get _showQr => booking.status == 'paid';
 
   @override
   Widget build(BuildContext context) {
@@ -98,8 +98,10 @@ class BookingTicketCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            l10n.ticketPickupDate(
-                                formatDateTime(context, booking.pickupTime)),
+                            booking.status == 'active'
+                                ? '${l10n.returnDue}: ${formatDateTime(context, booking.returnTime)}'
+                                : l10n.ticketPickupDate(
+                                    formatDateTime(context, booking.pickupTime)),
                             style: tt.labelMedium?.copyWith(
                               fontWeight: FontWeight.w500,
                               color: cs.onSurface,

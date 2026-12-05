@@ -187,15 +187,16 @@ class OwnerBookingOverviewCard extends StatelessWidget {
                 ],
               ),
             ),
-            if ((b.advancePaymentMethod ?? '').trim().isNotEmpty ||
-                (b.selectedPaymentAccount ?? '').trim().isNotEmpty) ...[
+            if (const {'approved', 'payment_submitted', 'paid'}
+                    .contains(b.status) &&
+                ((b.advancePaymentMethod ?? '').trim().isNotEmpty ||
+                    (b.selectedPaymentAccount ?? '').trim().isNotEmpty)) ...[
               const SizedBox(height: 10),
               _assignedPaymentStrip(context, b),
             ],
             if (b.odometerStart != null ||
                 b.odometerEnd != null ||
-                !const {'completed', 'cancelled', 'rejected'}
-                    .contains(b.status)) ...[
+                b.status == 'active') ...[
               const SizedBox(height: 10),
               _odometerStrip(context, b),
             ],

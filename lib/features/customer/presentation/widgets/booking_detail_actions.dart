@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/widgets/debounced_button.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import '../../../../l10n/app_localizations.dart';
 
@@ -140,12 +141,10 @@ class BookingDetailActions extends StatelessWidget {
 
     // `requested`: no primary — the ball is in the shop's court.
     if (booking.status == 'requested') {
-      widgets.add(Text(
-        l10n.nextStepWaitingApproval,
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+      widgets.add(BookingStatusBanner.info(
+        context,
+        icon: Icons.hourglass_top_rounded,
+        message: l10n.nextStepWaitingApproval,
       ));
     }
 
@@ -155,17 +154,11 @@ class BookingDetailActions extends StatelessWidget {
       if (onCancel != null) {
         if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 10));
         widgets.add(
-          booking.status == 'requested'
-              ? DebouncedButton(
-                  text: l10n.cancelBooking,
-                  icon: Icons.cancel_outlined,
-                  onPressed: () async => onCancel!.call(),
-                )
-              : OutlinedButton.icon(
-                  onPressed: onCancel,
-                  icon: const Icon(Icons.cancel_outlined),
-                  label: Text(l10n.cancelBooking),
-                ),
+          OutlinedButton.icon(
+            onPressed: onCancel,
+            icon: const Icon(Icons.cancel_outlined),
+            label: Text(l10n.cancelBooking),
+          ),
         );
       }
     }

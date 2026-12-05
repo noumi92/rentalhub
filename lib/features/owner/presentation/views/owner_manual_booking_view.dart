@@ -9,6 +9,7 @@ import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
+import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/fleet/fleet_helpers.dart';
@@ -54,10 +55,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
   List<VehicleEntity> _vehicles = [];
   bool _isLoadingVehicles = true;
   String? _vehiclesError;
-  // Worker A (2026-11-21): the shop's booking-settings driver rate
-  // (Rs/day) — the only source for the driver surcharge in step 2
-  // and in the draft's money math. Loaded once; null charges Rs. 0.
-  int? _driverRatePerDayPkr;
+  BookingSettingsEntity? _bookingSettings;
   List<CityRateEntity> _shopDefaults = [];
 
   @override
@@ -69,7 +67,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       isOutOfCity: widget.prefilledTripType == 'out_of_city',
     )..returnEdited = widget.prefilledReturnTime != null;
     _loadVehicles();
-    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; _shopDefaults = s.defaultCityRates; _draft.shopDefaults = s.defaultCityRates; }); });
+    BookingSettingsDataSource().getSettings(currentShopId()).then((s) { if (mounted) setState(() { _bookingSettings = s; _draft.driverRatePerDayPkr = s.driverRatePerDayPkr; _draft.driverSettings = s; _shopDefaults = s.defaultCityRates; _draft.shopDefaults = s.defaultCityRates; }); });
     WidgetsBinding.instance.addPostFrameCallback((_) async { if (!mounted) return; final ok = await FleetAddGate.ensureApproved(context, currentShopId()); if (!ok && mounted) { if (widget.onBack != null) { widget.onBack!(); } else if (context.canPop()) { context.pop(); } else { context.go(RouteNames.ownerRequests); } } });
   }
 
@@ -226,7 +224,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
           selectedCityRate: _draft.selectedCityRate, onCityRateChanged: (c) => setState(() => _draft.selectedCityRate = c),
           onCityRatePicked: (r) => setState(() => _draft.selectCityRate(r)),
           onAvailabilityChanged: (free) => _draft.carFree = free,
-          driverRatePerDayPkr: _driverRatePerDayPkr, shopDefaults: _shopDefaults, odometerController: _draft.odometerController,
+          driverRatePerDayPkr: _bookingSettings?.driverRatePerDayPkr, driverSettings: _bookingSettings, shopDefaults: _shopDefaults, odometerController: _draft.odometerController,
         );
       default:
         return ManualBookingPaymentStep(

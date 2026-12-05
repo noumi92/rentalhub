@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/utils/money_format.dart';
@@ -8,6 +7,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/debounced_button.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../l10n/app_localizations.dart';
+import '../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../services/walk_in_booking_service.dart';
@@ -174,7 +174,8 @@ class _OwnerManualBookingConfirmViewState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final dateFormat = DateFormat('d MMM yyyy, h:mm a');
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     return Scaffold(
       body: SafeArea(
         top: false,
@@ -186,38 +187,43 @@ class _OwnerManualBookingConfirmViewState
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
-                        child: Column(children: [
-                            _row(context, l10n.requestsCustomerFallback, widget.customerName),
-                            _row(context, l10n.summaryVehicle, '${widget.vehicle.make} ${widget.vehicle.model}'),
-                            _row(context, l10n.packageLabel, widget.isOutOfCity ? '${widget.package.label} • ${l10n.outOfCityHyphen}' : '${widget.package.label} • ${l10n.inCityHyphen}'),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Row(children: [
+                            CircleAvatar(radius: 18, backgroundColor: cs.primaryContainer, child: Icon(Icons.person_rounded, size: 18, color: cs.primary)),
+                            const SizedBox(width: 10),
+                            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(widget.customerName, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                              Text('${widget.vehicle.make} ${widget.vehicle.model}', style: theme.textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant)),
+                            ])),
+                          ]),
+                          const SizedBox(height: 12),
+                          Wrap(spacing: 8, runSpacing: 8, children: [
+                            BookingSpecChip(icon: Icons.inventory_2_outlined, label: widget.isOutOfCity ? '${widget.package.label} • ${l10n.outOfCityHyphen}' : '${widget.package.label} • ${l10n.inCityHyphen}'),
                             if (widget.isOutOfCity && widget.cityRate != null)
-                              _row(context, l10n.outCityFixedRouteLabel, '${widget.cityRate!.city} — ${l10n.amountRs(formatRs(widget.cityRate!.pricePkr))}'),
-                            _row(context, l10n.bookingFarePickup, dateFormat.format(widget.pickupTime)),
-                            _row(context, l10n.bookingFareReturn, dateFormat.format(widget.returnTime)),
-                            const Divider(height: 20),
-                            _moneyRow(context, l10n, l10n.manualBookingRentLine, widget.rentAmount),
-                            _moneyRow(context, l10n, l10n.manualBookingDriverLine, widget.driverAmount),
-                            if (widget.nightStayAmount > 0) _moneyRow(context, l10n, 'Driver night stay ($_nights ${_nights == 1 ? 'night' : 'nights'})', widget.nightStayAmount),
-                            _moneyRow(context, l10n, l10n.manualBookingDiscountLine, -_discount),
-                            const Divider(height: 20),
-                            _moneyRow(context, l10n, l10n.bookingFareTotal, _total, bold: true),
-                            _row(context, l10n.bookingCheckAdvance, '${l10n.amountRs(formatRs(widget.advanceReceived))} (${_methodLabel(l10n, widget.paymentMethod)})'),
-                            _row(context, l10n.manualBookingDepositReceived, widget.depositAmountPkr == null ? l10n.handoverBalanceNotYet : '${l10n.amountRs(formatRs(widget.depositAmountPkr!))} (${_methodLabel(l10n, widget.depositMethod)})'),
-                            _row(context, l10n.manualBookingRemainingDues, l10n.amountRs(formatRs(_remaining)), bold: true),
+                              BookingSpecChip(icon: Icons.place_outlined, label: '${widget.cityRate!.city} — ${l10n.amountRs(formatRs(widget.cityRate!.pricePkr))}'),
+                            BookingSpecChip(icon: Icons.payments_outlined, label: '${l10n.bookingCheckAdvance}: ${l10n.amountRs(formatRs(widget.advanceReceived))} (${_methodLabel(l10n, widget.paymentMethod)})'),
+                            BookingSpecChip(icon: Icons.shield_outlined, label: '${l10n.manualBookingDepositReceived}: ${widget.depositAmountPkr == null ? l10n.handoverBalanceNotYet : '${l10n.amountRs(formatRs(widget.depositAmountPkr!))} (${_methodLabel(l10n, widget.depositMethod)})'}'),
+                            if (widget.driverAmount > 0) BookingSpecChip(icon: Icons.person_pin_rounded, label: '${l10n.manualBookingDriverLine}: ${l10n.amountRs(formatRs(widget.driverAmount))}'),
+                            if (_discount > 0) BookingSpecChip(icon: Icons.discount_outlined, label: '${l10n.manualBookingDiscountLine}: − ${l10n.amountRs(formatRs(_discount))}'),
+                          ]),
                         ]),
                       ),
                     ),
+                    const SizedBox(height: 12),
+                    BookingScheduleTimelineStrip(pickupTime: widget.pickupTime, returnTime: widget.returnTime),
+                    const SizedBox(height: 12),
+                    BookingFareMetricStrip(totalAmount: _total, paidOrAdvanceAmount: widget.advanceReceived, remainingAmount: _remaining),
                     if (widget.isOutOfCity) ...[
                       const SizedBox(height: 12),
                       ManualBookingOutCityExtras(nights: _nights, nightStay: _nightStay, tollsIncluded: widget.vehicle.tollsPaidBy == 'included'),
                     ],
                     const SizedBox(height: 12),
-                    Text(l10n.manualBookingAgreementNote, style: Theme.of(context).textTheme.bodySmall),
+                    BookingStatusBanner.info(context, icon: Icons.description_outlined, message: l10n.manualBookingAgreementNote),
                     const SizedBox(height: 20),
                     DebouncedButton(
                       text: _isCreating ? l10n.manualBookingCreating : l10n.manualBookingConfirmBooking,
@@ -232,16 +238,4 @@ class _OwnerManualBookingConfirmViewState
       ),
     );
   }
-
-  Widget _row(BuildContext context, String label, String value, {bool bold = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 6),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Flexible(child: Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
-          const SizedBox(width: 8),
-          Flexible(child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(fontWeight: bold ? FontWeight.w500 : FontWeight.w400))),
-        ]),
-      );
-
-  Widget _moneyRow(BuildContext context, AppLocalizations l10n, String label, int amount, {bool bold = false}) =>
-      _row(context, label, '${amount < 0 ? '− ' : ''}${l10n.amountRs(formatRs(amount.abs()))}', bold: bold);
 }

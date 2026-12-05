@@ -4,6 +4,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/widgets/city_rate_duration_list.dart';
+import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../bookings/utils/out_city_pricing.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import 'operations/booking_fare_breakdown.dart';
@@ -76,6 +77,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
     this.onCityRatePicked,
     this.shopDefaults = const [],
     this.driverRatePerDayPkr,
+    this.driverSettings,
   });
 
   final VehicleEntity? vehicle;
@@ -110,6 +112,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
   /// the vehicle's `withDriverSurchargePkr` is never read here.
   /// Null (unset) charges Rs. 0.
   final int? driverRatePerDayPkr;
+  final BookingSettingsEntity? driverSettings;
 
   @override
   State<ManualBookingPackageSelector> createState() =>
@@ -127,6 +130,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
     bool isOutOfCity = false,
     CityRateEntity? cityRate,
     int? driverRatePerDayPkr,
+    BookingSettingsEntity? driverSettings,
   }) {
     if (vehicle == null || package == null) return 0;
     var unit = package.pricePkr;
@@ -140,23 +144,19 @@ class ManualBookingPackageSelector extends StatefulWidget {
       }
     }
     if (!isWithDriver) return unit;
-    final perDay = driverRatePerDayPkr ?? 0;
-    final surcharge = package.hours >= 24
-        ? perDay * (package.hours ~/ 24)
-        : (perDay * package.hours / 24).round();
+    final surcharge = BookingSettingsEntity.computeDriverFeeForHours(
+      hours: package.hours,
+      rate1h: driverSettings?.driverRate1hPkr,
+      rate3h: driverSettings?.driverRate3hPkr,
+      rate6h: driverSettings?.driverRate6hPkr,
+      rate12h: driverSettings?.driverRate12hPkr,
+      rate24h: driverRatePerDayPkr ?? driverSettings?.driverRatePerDayPkr,
+    );
     return unit + surcharge;
   }
 
   /// The counter total for a package, shared with the view that creates
   /// the booking so the displayed total and the booked total never drift.
-  /// Audit §5 item 1: with pickup/return dates the total is day-aware
-  /// — a 24h package costs the unit price per day, a Weekly package
-  /// per week; hourly packages stay a single unit. Without dates the
-  /// old single-unit total is returned, so existing callers are
-  /// unaffected. A city rate is one flat trip price plus the driver
-  /// surcharge per day — the rate price is NEVER multiplied by days.
-  /// No city rate, no price (2026-12-04): an out-of-city trip with
-  /// no picked rate totals 0, and the wizard blocks the booking.
   static int totalFor({
     required VehicleEntity? vehicle,
     required VehiclePackageEntity? package,
@@ -167,6 +167,7 @@ class ManualBookingPackageSelector extends StatefulWidget {
     CityRateEntity? cityRate,
     List<CityRateEntity> shopDefaults = const [],
     int? driverRatePerDayPkr,
+    BookingSettingsEntity? driverSettings,
   }) {
     final v = vehicle;
     final selectedIds = v?.selectedShopDefaultIds.toSet() ?? const <String>{};
@@ -196,22 +197,22 @@ class ManualBookingPackageSelector extends StatefulWidget {
           isOutOfCity: isOutOfCity,
           cityRate: cityRate,
           driverRatePerDayPkr: driverRatePerDayPkr,
+          driverSettings: driverSettings,
         );
       }
-      final days = dayCountBetween(pickup, returnTime);
-      final driver =
-          isWithDriver ? (driverRatePerDayPkr ?? 0) * days : 0;
-      // Night stay (010b): out-of-city with-driver trips add nights ×
-      // the vehicle's per-night rate; 0 otherwise.
-      return flatPrice +
-          driver +
-          nightStayTotalFor(
-            vehicle: vehicle,
-            isWithDriver: isWithDriver,
-            isOutOfCity: isOutOfCity,
-            pickup: pickup,
-            returnTime: returnTime,
-          );
+      final tripHours = OutCityPricing.tripHoursBetween(pickup, returnTime);
+      final driver = isWithDriver
+          ? BookingSettingsEntity.computeDriverFeeForHours(
+              hours: tripHours,
+              rate1h: driverSettings?.driverRate1hPkr,
+              rate3h: driverSettings?.driverRate3hPkr,
+              rate6h: driverSettings?.driverRate6hPkr,
+              rate12h: driverSettings?.driverRate12hPkr,
+              rate24h:
+                  driverRatePerDayPkr ?? driverSettings?.driverRatePerDayPkr,
+            )
+          : 0;
+      return flatPrice + driver;
     }
     final unit = unitFor(
       vehicle: vehicle,
@@ -220,32 +221,16 @@ class ManualBookingPackageSelector extends StatefulWidget {
       isOutOfCity: isOutOfCity,
       cityRate: cityRate,
       driverRatePerDayPkr: driverRatePerDayPkr,
+      driverSettings: driverSettings,
     );
     if (unit == 0 || package == null || pickup == null || returnTime == null) {
       return unit;
     }
     final days = dayCountBetween(pickup, returnTime);
-    final int base;
-    if (package.label == '24h') {
-      base = unit * days;
-    } else if (package.label == 'Weekly') {
-      base = unit * ((days + 6) ~/ 7);
-    } else if (package.label == 'Monthly') {
-      // Audit §5 (Monthly): one unit per 30-day block, like Weekly.
-      base = unit * ((days + 29) ~/ 30);
-    } else {
-      base = unit;
-    }
-    // Night stay (010b): out-of-city with-driver trips add nights ×
-    // the vehicle's per-night rate; 0 otherwise.
-    return base +
-        nightStayTotalFor(
-          vehicle: vehicle,
-          isWithDriver: isWithDriver,
-          isOutOfCity: isOutOfCity,
-          pickup: pickup,
-          returnTime: returnTime,
-        );
+    if (package.label == '24h') return unit * days;
+    if (package.label == 'Weekly') return unit * ((days + 6) ~/ 7);
+    if (package.label == 'Monthly') return unit * ((days + 29) ~/ 30);
+    return unit;
   }
 
   /// Phase B (D2): the return time follows the chosen package — a
@@ -459,6 +444,7 @@ class _ManualBookingPackageSelectorState
         cityRate: widget.selectedCityRate,
         shopDefaults: widget.shopDefaults,
         driverRatePerDayPkr: widget.driverRatePerDayPkr,
+        driverSettings: widget.driverSettings,
       );
 
   /// The no-rate note: an out-of-city trip with no city rate in

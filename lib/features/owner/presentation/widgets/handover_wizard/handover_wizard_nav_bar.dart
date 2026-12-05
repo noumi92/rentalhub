@@ -14,12 +14,14 @@ class HandoverWizardNavBar extends StatelessWidget {
   final int balanceDue;
   final int securityDeposit;
   final VoidCallback onFinalize;
+  final int minStep;
 
   const HandoverWizardNavBar({
     super.key,
     required this.balanceDue,
     required this.securityDeposit,
     required this.onFinalize,
+    this.minStep = 0,
   });
 
   @override
@@ -32,7 +34,7 @@ class HandoverWizardNavBar extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Row(
             children: [
-              if (state.step > 0)
+              if (state.step > minStep)
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => context
@@ -41,7 +43,7 @@ class HandoverWizardNavBar extends StatelessWidget {
                     child: Text(l10n.commonGoBack),
                   ),
                 ),
-              if (state.step > 0) const SizedBox(width: 12),
+              if (state.step > minStep) const SizedBox(width: 12),
               Expanded(
                 flex: 2,
                 child: DebouncedButton(

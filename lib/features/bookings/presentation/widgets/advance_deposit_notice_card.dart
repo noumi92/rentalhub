@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_colors.dart';
-import '../../../../core/utils/money_format.dart';
 import '../../../../l10n/app_localizations.dart';
-import '../../../owner/presentation/widgets/fleet/pricing_trip_charges.dart';
 
 class AdvanceDepositNoticeCard extends StatelessWidget {
   final bool isWithDriver;
 
-  /// PW-11: the vehicle's own per-night driver stay rate. Null means
-  /// the caller has no vehicle rate — the verified code default
-  /// ([kDefaultDriverNightStayPkr], Rs. 2,000: the same fallback the
-  /// agreement PDF and the return settlement use) applies, never the
-  /// old hardcoded Rs. 1,500 figure.
+  /// Legacy optional parameter kept for caller compatibility.
+  /// Driver night stay is covered in hourly, daily, and package rates.
   final int? driverNightStayPkr;
   final String? tripType;
 
@@ -24,16 +19,7 @@ class AdvanceDepositNoticeCard extends StatelessWidget {
 
   String _bodyText(AppLocalizations l10n) {
     if (!isWithDriver) return l10n.advanceNoticeSelfDrive;
-    if (tripType == 'in_city') {
-      return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.';
-    }
-    if ((tripType == 'out_of_city' || tripType == 'out_city') &&
-        (driverNightStayPkr == null || driverNightStayPkr! <= 0)) {
-      return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Outstation overnight driver stay charges apply as agreed with the showroom.';
-    }
-    return l10n.advanceNoticeWithDriver(
-      l10n.amountRs(formatRs(driverNightStayPkr ?? kDefaultDriverNightStayPkr)),
-    );
+    return '• Confirm pickup time and location directly with the showroom.\n• Advance payment confirms your booking once verified by the showroom.\n• Driver charges are included as per the selected hourly, daily, or package rate.';
   }
 
   @override

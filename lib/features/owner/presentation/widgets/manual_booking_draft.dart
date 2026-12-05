@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../l10n/app_localizations.dart';
+import '../../../bookings/domain/entities/booking_settings_entity.dart';
 import '../../../bookings/utils/package_pricing.dart';
 import '../../../customer/domain/entities/customer_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
@@ -42,6 +43,7 @@ class ManualBookingDraft {
   /// booking settings. The ONLY source for the driver surcharge —
   /// null (unset) charges Rs. 0, whatever the vehicle stores.
   int? driverRatePerDayPkr;
+  BookingSettingsEntity? driverSettings;
   List<CityRateEntity> shopDefaults = const [];
 
   DateTime _pickupTime;
@@ -78,7 +80,7 @@ class ManualBookingDraft {
 
   int get rentAmount => ManualBookingPackageSelector.totalFor(
       vehicle: selectedVehicle, package: selectedPackage, isWithDriver: false,
-      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr);
+      isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr, driverSettings: driverSettings);
 
   int get nightStayAmount => nightStayTotalFor(
         vehicle: selectedVehicle,
@@ -91,7 +93,7 @@ class ManualBookingDraft {
   int get driverAmount {
     if (!isWithDriver) return 0;
     return (ManualBookingPackageSelector.totalFor(vehicle: selectedVehicle, package: selectedPackage, isWithDriver: true,
-            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr) -
+            isOutOfCity: isOutOfCity, pickup: _pickupTime, returnTime: _returnTime, cityRate: selectedCityRate, shopDefaults: shopDefaults, driverRatePerDayPkr: driverRatePerDayPkr, driverSettings: driverSettings) -
         rentAmount -
         nightStayAmount)
         .clamp(0, 1 << 30);

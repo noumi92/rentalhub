@@ -30,7 +30,7 @@ class PerKmPricing {
 
   const PerKmPricing({
     this.driverAllowancePerDay = 0,
-    this.driverNightStayPkr = 2000,
+    this.driverNightStayPkr = 0,
   });
 }
 
@@ -137,7 +137,7 @@ class ReturnSettlementService {
         }
         perKmPricing = PerKmPricing(
           driverAllowancePerDay: v.withDriverSurchargePkr ?? 0,
-          driverNightStayPkr: v.driverNightStayPkr ?? 2000,
+          driverNightStayPkr: 0,
         );
       }
       if (depositRecord != null) deposit = depositRecord.amount;

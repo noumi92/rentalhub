@@ -444,6 +444,8 @@ void main() {
       await tester.enterText(dialogFields.at(1), '18000');
       await tester.tap(find.text('Save Package'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Booking settings saved.'), findsOneWidget);

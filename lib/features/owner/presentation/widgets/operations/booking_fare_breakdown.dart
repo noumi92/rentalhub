@@ -7,9 +7,9 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/presentation/widgets/booking_visual_kit.dart';
 import '../../../../bookings/utils/booking_offer.dart';
 import '../../../../fleet/domain/entities/vehicle_entity.dart';
-import '../fleet/pricing_trip_charges.dart';
 
 /// Whole days between two moments, rounded up, at least 1 — the day
 /// count the deck shows on request cards and in fare breakdowns
@@ -29,22 +29,17 @@ int bookingDayCount(BookingEntity booking) =>
 int nightStayNightsFor(DateTime pickup, DateTime returnTime) =>
     math.max(0, dayCountBetween(pickup, returnTime) - 1);
 
-/// The night-stay charge for a trip: nights × the vehicle's
-/// per-night rate ([kDefaultDriverNightStayPkr] when unset).
-/// Only out-of-city WITH-DRIVER trips — no driver, no night stay;
-/// in-city and 1-day trips are always 0.
+/// Driver night stay is no longer charged separately: overnight driver
+/// costs are covered in hourly, daily, and package driver rates (which are
+/// identical for In-City and Out-of-City trips). Always returns 0.
 int nightStayTotalFor({
   required VehicleEntity? vehicle,
   required bool isWithDriver,
   required bool isOutOfCity,
   required DateTime pickup,
   required DateTime returnTime,
-}) {
-  if (!isOutOfCity || !isWithDriver) return 0;
-  final nights = nightStayNightsFor(pickup, returnTime);
-  if (nights == 0) return 0;
-  return nights * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr);
-}
+}) =>
+    0;
 
 /// Audit §5 item 2 (O15): the fare breakdown the owner booking detail
 /// was missing — pickup/return dates + times, day count, the In-City /
@@ -260,21 +255,19 @@ class BookingFareBreakdown extends StatelessWidget {
                 bold: true,
               ),
             ] else ...[
-              _row(
-                context,
-                booking.offerStatus == 'accepted'
-                    ? '${l10n.bookingFareTotal} (Offer Accepted)'
-                    : l10n.bookingFareTotal,
-                l10n.amountRs(formatRs(booking.totalAmount)),
-                bold: true,
+              BookingFareMetricStrip(
+                totalAmount: booking.totalAmount,
+                paidOrAdvanceAmount: booking.advancePaid,
+                remainingAmount: booking.remainingBalance,
+                elevated: false,
               ),
-              _row(context, l10n.bookingFareAdvanceRequired,
-                  l10n.amountRs(formatRs(booking.advanceRequired))),
-              _row(context, l10n.bookingFareAdvancePaid,
-                  l10n.amountRs(formatRs(booking.advancePaid))),
-              _row(context, l10n.bookingFareRemaining,
-                  l10n.amountRs(formatRs(booking.remainingBalance)),
-                  bold: true),
+              if (booking.offerStatus == 'accepted') ...[
+                const SizedBox(height: 8),
+                BookingSpecChip(
+                  icon: Icons.local_offer_outlined,
+                  label: '${l10n.bookingFareTotal} (Offer Accepted)',
+                ),
+              ],
             ],
           ],
         ),
@@ -314,14 +307,13 @@ class BookingFareBreakdown extends StatelessWidget {
     );
   }
 
-  /// A full-width note row (no amount): the tolls & parking note is
-  /// "Paid by customer" / "Included in rent", never a charge.
   Widget _note(BuildContext context, String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: Text(text,
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      child: BookingSpecChip(
+        icon: Icons.toll_rounded,
+        label: text,
+      ),
     );
   }
 }

@@ -471,7 +471,7 @@ class AppRouter {
                         .replaceFirst(':id', booking.bookingId),
                   ),
                   onPayAdvance: (booking) => context.push(
-                    RouteNames.customerBookingApproved
+                    RouteNames.customerPaymentProofUpload
                         .replaceFirst(':id', booking.bookingId),
                   ),
                   onViewPass: (booking) => context.push(
@@ -499,7 +499,7 @@ class AppRouter {
                   builder: (context, booking) => CustomerBookingDetailView(
                     booking: booking,
                     onPayAdvance: () => context.push(
-                      RouteNames.customerBookingApproved
+                      RouteNames.customerPaymentProofUpload
                           .replaceFirst(':id', booking.bookingId),
                     ),
                     onViewPass: () => context.push(
@@ -1083,7 +1083,7 @@ class AppRouter {
                     depositMethod:
                         extra?['depositMethod'] as String? ?? 'cash',
                     onBack: () =>
-                        context.go('${RouteNames.ownerRequests}?tab=all'),
+                        context.go('${RouteNames.ownerRequests}?filter=all'),
                   );
                 },
               ),
@@ -1095,7 +1095,7 @@ class AppRouter {
                   builder: (context, booking) => OwnerBookingConfirmedView(
                     booking: booking,
                     onBack: () =>
-                        context.go('${RouteNames.ownerRequests}?tab=all'),
+                        context.go('${RouteNames.ownerRequests}?filter=all'),
                   ),
                 ),
               ),
@@ -1123,7 +1123,7 @@ class AppRouter {
                   builder: (context, booking) => OwnerRentalStartedView(
                     booking: booking,
                     onBack: () =>
-                        context.go('${RouteNames.ownerRequests}?tab=all'),
+                        context.go('${RouteNames.ownerRequests}?filter=all'),
                   ),
                 ),
               ),
