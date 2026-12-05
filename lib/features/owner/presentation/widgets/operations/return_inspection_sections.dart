@@ -187,15 +187,18 @@ class ReturnConditionSelector extends StatelessWidget {
           ],
           if (onHoldForMaintenanceChanged != null) ...[
             const Divider(height: 16),
-            SwitchListTile(
-              key: const ValueKey('return_hold_for_maintenance_switch'),
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Hold car for repair / maintenance'),
-              subtitle: const Text(
-                'Keeps car in Maintenance & logs a repair work order instead of marking Available',
+            Material(
+              type: MaterialType.transparency,
+              child: SwitchListTile(
+                key: const ValueKey('return_hold_for_maintenance_switch'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Hold car for repair / maintenance'),
+                subtitle: const Text(
+                  'Keeps car in Maintenance & logs a repair work order instead of marking Available',
+                ),
+                value: holdForMaintenance,
+                onChanged: onHoldForMaintenanceChanged,
               ),
-              value: holdForMaintenance,
-              onChanged: onHoldForMaintenanceChanged,
             ),
           ],
         ],

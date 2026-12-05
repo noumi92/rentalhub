@@ -76,7 +76,7 @@ class BookingTicketCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const Divider(height: 18),
+              const Divider(height: 12),
               Builder(builder: (context) {
                 final cs = Theme.of(context).colorScheme;
                 final tt = Theme.of(context).textTheme;
@@ -166,13 +166,13 @@ class BookingTicketCard extends StatelessWidget {
                   ],
                 );
               }),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
               if (_showQr)
                 Row(
                   children: [
                     QrImageView(
                       data: booking.bookingId,
-                      size: 84,
+                      size: 60,
                       eyeStyle: QrEyeStyle(
                         eyeShape: QrEyeShape.square,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -192,7 +192,7 @@ class BookingTicketCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              if (_showQr) const SizedBox(height: 10),
+              if (_showQr) const SizedBox(height: 6),
               // CU-M5: the status is a human label from
               // [BookingStatusChip], never the raw enum — and the row
               // wraps instead of ellipsizing the status at 200%

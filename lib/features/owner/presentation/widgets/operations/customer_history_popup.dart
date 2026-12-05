@@ -558,7 +558,6 @@ class _CustomerHistoryPopupState extends State<CustomerHistoryPopup> {
                   overflow: TextOverflow.ellipsis,
                   style: tt.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
-                    fontSize: 14,
                   ),
                 ),
                 Text(
@@ -567,7 +566,6 @@ class _CustomerHistoryPopupState extends State<CustomerHistoryPopup> {
                   overflow: TextOverflow.ellipsis,
                   style: tt.labelSmall?.copyWith(
                     color: cs.onSurfaceVariant,
-                    fontSize: 10.5,
                   ),
                 ),
               ],
@@ -600,17 +598,15 @@ class _CustomerHistoryPopupState extends State<CustomerHistoryPopup> {
         Expanded(
           child: Text(
             title,
-            style: tt.labelSmall?.copyWith(
+            style: tt.labelMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              fontSize: 12,
             ),
           ),
         ),
         Text(
           trailing,
-          style: tt.labelSmall?.copyWith(
+          style: tt.labelMedium?.copyWith(
             fontWeight: FontWeight.w800,
-            fontSize: 12,
             color: color,
           ),
         ),

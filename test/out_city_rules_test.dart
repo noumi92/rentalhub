@@ -90,7 +90,7 @@ void main() {
       await pumpRules(tester, vehicle: stored);
       expect(find.text('Out-of-city rates by city'), findsOneWidget);
       expect(find.text('Islamabad'), findsOneWidget);
-      expect(find.byWidget(fieldWithText(tester, '18000')), findsOneWidget);
+      expect(find.textContaining('18,000'), findsOneWidget);
     });
 
     testWidgets('no city rates: the editor is empty but addable',

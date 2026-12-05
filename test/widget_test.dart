@@ -485,10 +485,13 @@ void main() {
     expect(find.text('ABS Brakes'), findsOneWidget);
     expect(find.text('GPS Tracking'), findsOneWidget);
 
-    // Step 1 -> Step 2: audit §5 requires a valid plate before step 1
-    // passes (it used to ship prefilled with the sample plate).
-    await tester.ensureVisible(find.byType(TextField).last);
-    await tester.enterText(find.byType(TextField).last, 'LEA-23-4567');
+    // Step 1 -> Step 2 requires both a valid plate and current odometer.
+    final plateField = find.byType(TextField).at(2);
+    await tester.ensureVisible(plateField);
+    await tester.enterText(plateField, 'LEA-23-4567');
+    final odoField = find.byKey(const ValueKey('add_vehicle_odometer_field'));
+    await tester.ensureVisible(odoField);
+    await tester.enterText(odoField, '42500');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Next Step'));
     await tester.pumpAndSettle();

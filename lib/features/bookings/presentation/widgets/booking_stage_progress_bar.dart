@@ -109,10 +109,14 @@ class BookingStageProgressBar extends StatelessWidget {
                   color: cs.primary,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  'Booking Progress',
-                  style: theme.textTheme.labelLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
+                Expanded(
+                  child: Text(
+                    'Booking Progress',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ],
             ),
@@ -270,7 +274,6 @@ class _CheckpointNode extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: 9.5,
                 fontWeight:
                     isCurrent || isDone ? FontWeight.w700 : FontWeight.w400,
                 color: isCurrent

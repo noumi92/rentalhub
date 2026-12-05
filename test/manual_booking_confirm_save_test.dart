@@ -606,7 +606,10 @@ void main() {
       // (the toggle stays off).
       await tester.tap(find.text('LEA-1002'));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('24h').first);
+      final pkg24h = find.textContaining('24h').first;
+      await tester.ensureVisible(pkg24h);
+      await tester.pumpAndSettle();
+      await tester.tap(pkg24h);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();

@@ -118,16 +118,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Vehicle Maintenance'), findsOneWidget);
-      expect(find.textContaining('DUE SOON'), findsOneWidget);
+      expect(find.textContaining('Due in'), findsOneWidget);
       expect(find.text('Oil Change'), findsOneWidget);
       expect(find.text('Engine Tuning'), findsOneWidget);
 
-      await tester.tap(find.text('Oil Change'));
+      await tester.tap(find.text('Set / Log').first);
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('maint_oil_interval_field')),
-          findsOneWidget);
-      expect(find.textContaining('Next Oil Due at: 55,000 km'), findsOneWidget);
+      expect(find.text('Log Oil Change'), findsOneWidget);
+      expect(find.textContaining('Next due at 55,000 km'), findsOneWidget);
     });
   });
 }

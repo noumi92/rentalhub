@@ -493,8 +493,7 @@ class HandoverWizardStepVerify extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: tt.labelSmall
-                ?.copyWith(color: cs.onSurfaceVariant, fontSize: 10.5),
+            style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
           ),
           const SizedBox(height: 2),
           FittedBox(
