@@ -153,7 +153,7 @@ class _OwnerManualBookingConfirmViewState
         name: widget.customerName, phone: widget.customerPhone, cnic: widget.customerCnic, guarantor: widget.guarantor,
         vehicle: widget.vehicle, package: widget.package, isWithDriver: widget.isWithDriver, rentAmount: _total,
         advanceRequired: _advanceRequired, pickupTime: widget.pickupTime, returnTime: widget.returnTime,
-        tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', cityRateSummary: widget.cityRate?.summary(formatRs(widget.cityRate!.pricePkr)), advanceReceived: widget.advanceReceived,
+        tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', cityRateSummary: widget.isOutOfCity ? widget.cityRate?.summary(formatRs(widget.cityRate!.pricePkr)) : null, advanceReceived: widget.advanceReceived,
         customerId: widget.customerId, depositAmountPkr: widget.depositAmountPkr, discountAmountPkr: widget.discountAmountPkr,
         paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod, odometerStart: widget.odometerStart,
       );

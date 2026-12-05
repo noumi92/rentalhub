@@ -376,10 +376,12 @@ class _ManualBookingPackageSelectorState
   /// from the wizard's selection — the dates changed, the city
   /// changed, or a picked option's duration rounded the trip up.
   void _reportAutoMatch() {
-    if (_explicitLegacy || _userCleared) return;
+    if (!widget.isOutOfCity || _explicitLegacy || _userCleared) return;
     if (_matchedCityRate == widget.selectedCityRate) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _explicitLegacy || _userCleared) return;
+      if (!mounted || !widget.isOutOfCity || _explicitLegacy || _userCleared) {
+        return;
+      }
       final now = _matchedCityRate;
       if (now != widget.selectedCityRate) {
         widget.onCityRateChanged?.call(now);

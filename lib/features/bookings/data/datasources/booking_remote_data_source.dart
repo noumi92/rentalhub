@@ -992,6 +992,9 @@ class BookingRemoteDataSource {
   Future<BookingEntity> recordBalanceCollected({
     required String bookingId,
     required int amount,
+    String? transactionId,
+    String? paymentProofUrl,
+    String? paymentMethod,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -999,8 +1002,19 @@ class BookingRemoteDataSource {
     }
     final collected = amount.clamp(0, existing.remainingBalance);
     if (collected <= 0) return existing;
+    final cleanTid = transactionId?.trim();
+    final cleanProof = paymentProofUrl?.trim();
     final updated = existing.copyWith(
       advancePaid: existing.advancePaid + collected,
+      transactionId: (cleanTid != null && cleanTid.isNotEmpty)
+          ? cleanTid
+          : existing.transactionId,
+      paymentProofUrl: (cleanProof != null && cleanProof.isNotEmpty)
+          ? cleanProof
+          : existing.paymentProofUrl,
+      advancePaymentMethod: (paymentMethod != null && paymentMethod.isNotEmpty)
+          ? paymentMethod
+          : existing.advancePaymentMethod,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -1009,6 +1023,11 @@ class BookingRemoteDataSource {
       'totalAmount': updated.totalAmount,
       'advancePaid': updated.advancePaid,
       'remainingBalance': updated.remainingBalance,
+      if (cleanTid != null && cleanTid.isNotEmpty) 'transactionId': cleanTid,
+      if (cleanProof != null && cleanProof.isNotEmpty)
+        'paymentProofUrl': cleanProof,
+      if (paymentMethod != null && paymentMethod.isNotEmpty)
+        'advancePaymentMethod': paymentMethod,
     };
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {

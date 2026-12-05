@@ -278,13 +278,19 @@ class WalkInBookingService {
     required BookingEntity booking,
     required int amount,
     required String paymentMethod,
+    String? transactionId,
+    String? paymentProofUrl,
   }) async {
     final ds = sl<BookingRemoteDataSource>();
     final collected = amount.clamp(0, booking.remainingBalance);
     if (collected <= 0) return booking;
+    final cleanTid = transactionId?.trim();
     var updated = await ds.recordBalanceCollected(
       bookingId: booking.bookingId,
       amount: collected,
+      transactionId: cleanTid,
+      paymentProofUrl: paymentProofUrl,
+      paymentMethod: paymentMethod,
     );
     if (updated.status == 'approved' &&
         (updated.advancePaid >= updated.advanceRequired ||
@@ -303,7 +309,9 @@ class WalkInBookingService {
           category: 'rent',
           amount: collected,
           paymentMethod: paymentMethod,
-          note: 'Walk-in payment for ${booking.bookingId}',
+          note: (cleanTid != null && cleanTid.isNotEmpty)
+              ? 'Walk-in payment for ${booking.bookingId} (TID: $cleanTid)'
+              : 'Walk-in payment for ${booking.bookingId}',
         );
       }
     } catch (_) {}

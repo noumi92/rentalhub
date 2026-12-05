@@ -155,13 +155,15 @@ class BookingFareBreakdown extends StatelessWidget {
             // when the trip was priced by a city rate — absent on
             // older bookings and on non-city-rate trips, so no row
             // renders then.
-            if (booking.destinationSummary != null &&
+            if (isOutOfCity &&
+                booking.destinationSummary != null &&
                 booking.destinationSummary!.isNotEmpty)
               _row(context, l10n.outCityFixedRouteLabel,
                   booking.destinationSummary!),
             if (const {'1h', '3h', '6h', '12h', 'weekly', 'monthly'}
                     .contains(booking.packageType.toLowerCase()) ||
-                (booking.destinationSummary != null &&
+                (isOutOfCity &&
+                    booking.destinationSummary != null &&
                     booking.destinationSummary!.isNotEmpty))
               _row(
                 context,

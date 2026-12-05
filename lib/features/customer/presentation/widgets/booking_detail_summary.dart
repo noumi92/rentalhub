@@ -100,7 +100,7 @@ class BookingDetailSummary extends StatelessWidget {
                         : Icons.location_city_rounded,
                     label: b.isOutOfCity ? l10n.outOfCity : l10n.inCity,
                   ),
-                  if ((b.destinationSummary ?? '').trim().isNotEmpty)
+                  if (b.isOutOfCity && (b.destinationSummary ?? '').trim().isNotEmpty)
                     BookingSpecChip(
                       icon: Icons.place_outlined,
                       label: b.destinationSummary!.trim(),

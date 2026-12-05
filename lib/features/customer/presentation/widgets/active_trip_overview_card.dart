@@ -109,7 +109,7 @@ class ActiveTripOverviewCard extends StatelessWidget {
                         : Icons.location_city_rounded,
                     label: b.isOutOfCity ? l10n.outOfCity : l10n.inCity,
                   ),
-                  if ((b.destinationSummary ?? '').trim().isNotEmpty)
+                  if (b.isOutOfCity && (b.destinationSummary ?? '').trim().isNotEmpty)
                     _specChip(
                       context,
                       icon: Icons.place_outlined,
