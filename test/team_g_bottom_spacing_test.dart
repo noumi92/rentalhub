@@ -31,7 +31,6 @@ import 'package:rentalhub/features/owner/presentation/views/owner_customer_added
 import 'package:rentalhub/features/owner/presentation/views/owner_fleet_calendar_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_out_city_rules_view.dart';
 import 'package:rentalhub/features/owner/presentation/views/owner_rate_matrix_view.dart';
-import 'package:rentalhub/features/owner/presentation/widgets/city_rates_editor.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/rate_matrix_field_widget.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/dispute_detail_sheet.dart';
 import 'package:rentalhub/features/owner/presentation/widgets/fleet/fleet_list_section.dart';
