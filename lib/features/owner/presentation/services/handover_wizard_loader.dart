@@ -8,6 +8,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/services/signature_profile_service.dart';
 import '../../../../core/utils/shop_id_resolution.dart';
 import '../../../../core/utils/shop_name.dart';
+import '../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../customer/data/datasources/customer_remote_data_source.dart';
 import '../../../finance/data/datasources/security_deposit_data_source.dart';
@@ -35,6 +36,7 @@ class HandoverWizardLoader {
     String? vehicleColour,
     String? vehicleFuel,
     String? kycPhotoUrl,
+    BookingEntity? activeConflictBooking,
   })> load({
     required BookingEntity booking,
     required HandoverWizardCubit wizard,
@@ -141,6 +143,21 @@ class HandoverWizardLoader {
         );
       }
     } catch (_) {}
+    BookingEntity? activeConflictBooking;
+    try {
+      if (sl.isRegistered<BookingRemoteDataSource>() && shopId.isNotEmpty) {
+        final shopBookings =
+            await sl<BookingRemoteDataSource>().getShopBookings(shopId);
+        for (final other in shopBookings) {
+          if (other.bookingId != booking.bookingId &&
+              other.vehicleId == booking.vehicleId &&
+              other.status == 'active') {
+            activeConflictBooking = other;
+            break;
+          }
+        }
+      }
+    } catch (_) {}
     return (
       shopName: shopName,
       securityDeposit: securityDeposit,
@@ -149,6 +166,7 @@ class HandoverWizardLoader {
       vehicleColour: vehicleColour,
       vehicleFuel: vehicleFuel,
       kycPhotoUrl: kycPhotoUrl,
+      activeConflictBooking: activeConflictBooking,
     );
   }
 

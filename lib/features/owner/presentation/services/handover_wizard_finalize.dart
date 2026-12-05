@@ -23,6 +23,30 @@ import 'contract_pdf_actions.dart';
 /// — the trip timer on Rental Started counts from
 /// [HandoverEntity.tripStartAt].
 class HandoverWizardFinalize {
+  /// Computes the actual pickup & recalculated return times when handing over
+  /// a vehicle at [now], preserving the original booked rental duration.
+  static ({
+    DateTime actualPickup,
+    DateTime adjustedReturn,
+    Duration bookedDuration,
+    bool isShifted,
+  }) adjustedTripTimes(BookingEntity booking, {DateTime? now}) {
+    final actualPickup = now ?? DateTime.now();
+    final rawDuration = booking.returnTime.difference(booking.pickupTime);
+    final bookedDuration = rawDuration.inMinutes > 0
+        ? rawDuration
+        : const Duration(hours: 24);
+    final adjustedReturn = actualPickup.add(bookedDuration);
+    final isShifted =
+        actualPickup.difference(booking.pickupTime).abs().inMinutes >= 15;
+    return (
+      actualPickup: actualPickup,
+      adjustedReturn: adjustedReturn,
+      bookedDuration: bookedDuration,
+      isShifted: isShifted,
+    );
+  }
+
   static Future<({HandoverEntity entity, Uint8List? pdfBytes})> run({
     required BookingEntity booking,
     required String shopName,
@@ -41,6 +65,7 @@ class HandoverWizardFinalize {
         .exportSignatures()
         .timeout(const Duration(seconds: 10));
     final now = DateTime.now();
+    final times = adjustedTripTimes(booking, now: now);
     final remainingBeforeHandover =
         (booking.totalAmount - booking.advancePaid).clamp(0, 1 << 30);
     final collectedAtHandover =
@@ -57,8 +82,8 @@ class HandoverWizardFinalize {
       vehicleDetails: booking.vehicleName ?? vehicleFallback,
       packageType: booking.packageType,
       isWithDriver: booking.isWithDriver,
-      pickupTime: booking.pickupTime,
-      returnTime: booking.returnTime,
+      pickupTime: times.actualPickup,
+      returnTime: times.adjustedReturn,
       totalAmount: booking.totalAmount,
       advancePaid: booking.advancePaid,
       securityDeposit: securityDeposit,
@@ -122,7 +147,12 @@ class HandoverWizardFinalize {
       agreementPdfB64: pdfBytes,
     ).timeout(const Duration(seconds: 10), onTimeout: () => false);
     await sl<BookingRemoteDataSource>()
-        .updateBookingStatus(bookingId: booking.bookingId, status: 'active')
+        .updateBookingStatus(
+          bookingId: booking.bookingId,
+          status: 'active',
+          pickupTime: times.actualPickup,
+          returnTime: times.adjustedReturn,
+        )
         .timeout(const Duration(seconds: 12));
     if (state.odometer > 0) {
       try {

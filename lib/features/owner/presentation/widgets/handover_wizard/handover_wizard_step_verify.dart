@@ -8,6 +8,7 @@ import '../../../../../core/utils/money_format.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../../../handover/presentation/cubit/handover_wizard_cubit.dart';
+import '../../services/handover_wizard_finalize.dart';
 import '../operations/booking_fare_breakdown.dart' show bookingDayCount;
 
 /// Item 9 (O26): Scan QR & Verify — rich matched-booking overview (vehicle,
@@ -20,10 +21,14 @@ class HandoverWizardStepVerify extends StatelessWidget {
   /// null when the customer has no photo on file.
   final String? kycPhotoUrl;
 
+  /// Non-null when this same vehicle is already out on another active rental.
+  final BookingEntity? activeConflictBooking;
+
   const HandoverWizardStepVerify({
     super.key,
     required this.booking,
     this.kycPhotoUrl,
+    this.activeConflictBooking,
   });
 
   @override
@@ -41,10 +46,57 @@ class HandoverWizardStepVerify extends StatelessWidget {
     final fmt = DateFormat('d MMM, h:mm a');
     final days = bookingDayCount(b);
     final balanceDue = (b.totalAmount - b.advancePaid).clamp(0, 1 << 30);
+    final adjustedTimes = HandoverWizardFinalize.adjustedTripTimes(b);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (activeConflictBooking != null) ...[
+          Container(
+            key: const ValueKey('handover_active_rental_warning'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.errorContainerFor(brightness),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.dangerTextFor(brightness).withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.warning_amber_rounded,
+                    color: AppColors.dangerTextFor(brightness), size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Car Already Out on Active Rental',
+                        style: tt.titleSmall?.copyWith(
+                          color: AppColors.dangerTextFor(brightness),
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Currently rented on #${activeConflictBooking!.bookingId} '
+                        '(${activeConflictBooking!.customerName ?? 'Customer'}), '
+                        'est. return ${fmt.format(activeConflictBooking!.returnTime)}. '
+                        'Complete that return before handing over this car.',
+                        style: tt.bodySmall?.copyWith(
+                          color: AppColors.dangerTextFor(brightness),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         // 1. Matched Booking & Trip Overview Card
         Container(
           padding: const EdgeInsets.all(16),
@@ -205,6 +257,40 @@ class HandoverWizardStepVerify extends StatelessWidget {
                   ],
                 ),
               ),
+              if (adjustedTimes.isShifted) ...[
+                const SizedBox(height: 8),
+                Container(
+                  key: const ValueKey('handover_adjusted_time_banner'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: AppColors.orangeContainerFor(brightness),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: orange.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.schedule_send_rounded,
+                          size: 16, color: orange),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Handover now adjusts trip times:\n'
+                          'Pickup ${fmt.format(adjustedTimes.actualPickup)} → '
+                          'Return ${fmt.format(adjustedTimes.adjustedReturn)}',
+                          style: tt.labelSmall?.copyWith(
+                            color: orange,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               // Payment Breakdown Strip (Total / Advance Paid / Balance Due)

@@ -4,32 +4,61 @@ import '../domain/entities/booking_entity.dart';
 
 /// Pure pricing & availability helper for booking extensions (Online + Walk-In).
 ///
-/// Supports three extension modes:
-/// - `'hours'`: adds [quantity] hours at `vehicle.extraHourPkr` (or pro-rata
-///   daily rate / 24 when hourly rate is unset).
-/// - `'days'`: adds [quantity] days at `vehicle.rates.daily24` (or pro-rata
-///   booking daily rate) plus shop `driverRatePerDayPkr` when `isWithDriver`,
-///   plus night stay when `isOutOfCity && isWithDriver`.
-/// - `'package'`: adds [package.hours] at `package.price` plus driver surcharge
-///   when `isWithDriver`.
+/// Supports both In-City and Out-of-City scopes across three extension modes:
+/// - `'hours'`: adds [quantity] hours at the car's flat In-City (`extraHourPkr`)
+///   or Out-of-City (`outCityExtraHourPkr`) hourly rate (no hidden driver
+///   fraction added on top).
+/// - `'days'`: adds [quantity] days at the car's In-City (`extraDayPkr ?? daily24`)
+///   or Out-of-City (`outCityExtraDayPkr ?? daily24`) daily rate plus shop
+///   `driverRatePerDayPkr` when `isWithDriver`, plus night stay when
+///   `isOutOfCity && isWithDriver`.
+/// - `'package'`: adds an In-City [package] or Out-of-City [cityRate] package
+///   plus driver/night-stay when `isWithDriver`.
 class BookingExtensionCalculator {
   static ({
     int addedHours,
     DateTime newReturnTime,
     int extraAmountPkr,
     String label,
+    int unitRatePkr,
+    int driverFeePkr,
+    int nightStayFeePkr,
   }) calculate({
     required BookingEntity booking,
     required String mode,
     required int quantity,
     VehicleEntity? vehicle,
     VehiclePackageEntity? package,
+    CityRateEntity? cityRate,
+    bool? isOutOfCityOverride,
     int? driverRatePerDayPkr,
   }) {
     final qty = quantity.clamp(1, 365);
+    final isOutCity = isOutOfCityOverride ?? booking.isOutOfCity;
     final baseDaily = vehicle?.rates.daily24 ?? _fallbackDailyRate(booking);
     final driverPerDay =
         booking.isWithDriver ? (driverRatePerDayPkr ?? 0) : 0;
+
+    if (mode == 'package' && isOutCity && cityRate != null) {
+      final hours = (cityRate.durationHours ?? 24).clamp(1, 24 * 365);
+      final days = (hours / 24).ceil();
+      final driverFee = hours >= 24
+          ? driverPerDay * days
+          : (driverPerDay * hours / 24).round();
+      final nightStay = (booking.isWithDriver && days > 0)
+          ? days * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
+          : 0;
+      return (
+        addedHours: hours,
+        newReturnTime: booking.returnTime.add(Duration(hours: hours)),
+        extraAmountPkr:
+            (cityRate.pricePkr + driverFee + nightStay).clamp(0, 1 << 30),
+        label: '${cityRate.city} (+${hours}h)',
+        unitRatePkr: cityRate.pricePkr,
+        driverFeePkr: driverFee,
+        nightStayFeePkr: nightStay,
+      );
+    }
 
     if (mode == 'package' && package != null) {
       final hours = package.hours.clamp(1, 24 * 365);
@@ -37,50 +66,59 @@ class BookingExtensionCalculator {
       final driverFee = hours >= 24
           ? driverPerDay * days
           : (driverPerDay * hours / 24).round();
-      final nightStay = (booking.isOutOfCity && booking.isWithDriver && days > 0)
+      final nightStay = (isOutCity && booking.isWithDriver && days > 0)
           ? days * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
           : 0;
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
-        extraAmountPkr: (package.pricePkr + driverFee + nightStay).clamp(0, 1 << 30),
+        extraAmountPkr:
+            (package.pricePkr + driverFee + nightStay).clamp(0, 1 << 30),
         label: '${package.label} (+${hours}h)',
+        unitRatePkr: package.pricePkr,
+        driverFeePkr: driverFee,
+        nightStayFeePkr: nightStay,
       );
     }
 
     if (mode == 'days') {
       final hours = qty * 24;
-      final extraDayRate = booking.isOutOfCity && (vehicle?.outCityExtraDayPkr ?? 0) > 0
+      final extraDayRate = isOutCity && (vehicle?.outCityExtraDayPkr ?? 0) > 0
           ? vehicle!.outCityExtraDayPkr!
-          : (!booking.isOutOfCity && (vehicle?.extraDayPkr ?? 0) > 0
+          : (!isOutCity && (vehicle?.extraDayPkr ?? 0) > 0
               ? vehicle!.extraDayPkr!
               : baseDaily);
-      final nightStay = (booking.isOutOfCity && booking.isWithDriver)
+      final driverFee = qty * driverPerDay;
+      final nightStay = (isOutCity && booking.isWithDriver)
           ? qty * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
           : 0;
-      final extra = qty * (extraDayRate + driverPerDay) + nightStay;
+      final extra = qty * extraDayRate + driverFee + nightStay;
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
         extraAmountPkr: extra.clamp(0, 1 << 30),
         label: '+$qty ${qty == 1 ? 'day' : 'days'}',
+        unitRatePkr: extraDayRate,
+        driverFeePkr: driverFee,
+        nightStayFeePkr: nightStay,
       );
     }
 
-    // Default: 'hours'
-    final hourlyRate = booking.isOutOfCity && (vehicle?.outCityExtraHourPkr ?? 0) > 0
+    // Default: 'hours' — flat owner-defined extra hour rate (no hidden driver fraction).
+    final hourlyRate = isOutCity && (vehicle?.outCityExtraHourPkr ?? 0) > 0
         ? vehicle!.outCityExtraHourPkr!
         : (vehicle?.extraHourPkr != null && vehicle!.extraHourPkr! > 0)
             ? vehicle.extraHourPkr!
             : (baseDaily / 24).round();
-    final driverHourly =
-        driverPerDay > 0 ? (driverPerDay / 24).round() : 0;
-    final extra = qty * (hourlyRate + driverHourly);
+    final extra = qty * hourlyRate;
     return (
       addedHours: qty,
       newReturnTime: booking.returnTime.add(Duration(hours: qty)),
       extraAmountPkr: extra.clamp(0, 1 << 30),
       label: '+$qty ${qty == 1 ? 'hour' : 'hours'}',
+      unitRatePkr: hourlyRate,
+      driverFeePkr: 0,
+      nightStayFeePkr: 0,
     );
   }
 
@@ -102,8 +140,6 @@ class BookingExtensionCalculator {
       if (other.bookingId == current.bookingId) continue;
       if (other.vehicleId != current.vehicleId) continue;
       if (!liveStatuses.contains(other.status)) continue;
-      // Overlap between (current.returnTime, newReturnTime) and
-      // (other.pickupTime, other.returnTime).
       if (current.returnTime.isBefore(other.returnTime) &&
           newReturnTime.isAfter(other.pickupTime)) {
         return other;

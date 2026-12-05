@@ -196,6 +196,7 @@ class BookingEntity extends Equatable {
 
   BookingEntity copyWith({
     String? status,
+    DateTime? pickupTime,
     DateTime? returnTime,
     int? totalAmount,
     int? advanceRequired,
@@ -245,7 +246,7 @@ class BookingEntity extends Equatable {
       vehicleId: vehicleId,
       packageType: packageType,
       isWithDriver: isWithDriver,
-      pickupTime: pickupTime,
+      pickupTime: pickupTime ?? this.pickupTime,
       returnTime: returnTime ?? this.returnTime,
       totalAmount: totalAmount ?? this.totalAmount,
       advanceRequired: advanceRequired ?? this.advanceRequired,

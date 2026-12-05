@@ -622,6 +622,8 @@ class BookingRemoteDataSource {
     int? totalAmount,
     String? offerStatus,
     String? advancePaymentMethod,
+    DateTime? pickupTime,
+    DateTime? returnTime,
   }) async {
     final existing = await getBookingById(bookingId);
     if (existing == null) {
@@ -637,6 +639,8 @@ class BookingRemoteDataSource {
     }
     final updated = existing.copyWith(
       status: status,
+      pickupTime: pickupTime,
+      returnTime: returnTime,
       rejectionReason: rejectionReason,
       selectedPaymentAccount: selectedPaymentAccount,
       paymentDeadline: paymentDeadline,
@@ -651,6 +655,12 @@ class BookingRemoteDataSource {
     _inMemoryFallback[bookingId] = model;
 
     final fields = <String, dynamic>{'status': status};
+    if (pickupTime != null) {
+      fields['pickupTime'] = pickupTime.toIso8601String();
+    }
+    if (returnTime != null) {
+      fields['returnTime'] = returnTime.toIso8601String();
+    }
     if (rejectionReason != null) {
       fields['rejectionReason'] = rejectionReason;
     }

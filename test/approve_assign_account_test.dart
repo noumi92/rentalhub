@@ -454,6 +454,8 @@ class _FakeBookingDataSource extends BookingRemoteDataSource {
     int? totalAmount,
     String? offerStatus,
     String? advancePaymentMethod,
+    DateTime? pickupTime,
+    DateTime? returnTime,
   }) async {
     calls++;
     lastStatus = status;

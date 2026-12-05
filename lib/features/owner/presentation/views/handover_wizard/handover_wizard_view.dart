@@ -78,7 +78,7 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
   String? _vehiclePlate;
   String? _vehicleColour;
   String? _vehicleFuel;
-  String? _kycPhotoUrl;
+  String? _kycPhotoUrl; BookingEntity? _activeConflictBooking;
 
   @override
   void initState() {
@@ -106,7 +106,7 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
         _vehiclePlate = loaded.vehiclePlate;
         _vehicleColour = loaded.vehicleColour;
         _vehicleFuel = loaded.vehicleFuel;
-        _kycPhotoUrl = loaded.kycPhotoUrl;
+        _kycPhotoUrl = loaded.kycPhotoUrl; _activeConflictBooking = loaded.activeConflictBooking;
       });
     } catch (e) {
       error = e.toString();
@@ -213,7 +213,7 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
                           case 0:
                             return HandoverWizardStepVerify(
                                 booking: widget.booking,
-                                kycPhotoUrl: _kycPhotoUrl);
+                                kycPhotoUrl: _kycPhotoUrl, activeConflictBooking: _activeConflictBooking);
                           case 1:
                             return HandoverWizardStepPayment(
                                 booking: widget.booking,

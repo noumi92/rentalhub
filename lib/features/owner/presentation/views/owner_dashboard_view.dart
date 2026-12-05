@@ -13,6 +13,7 @@ import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../bookings/utils/booking_request_time.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
 import '../../../notifications/data/datasources/notification_data_source.dart';
+import '../widgets/dashboard/dashboard_active_rentals_section.dart';
 import '../widgets/dashboard/dashboard_app_bar.dart';
 import '../widgets/dashboard/dashboard_body.dart';
 import '../widgets/dashboard/dashboard_booking_stats.dart';
@@ -182,7 +183,9 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
       DashboardQuickActions(waitingCount: _waitingCount),
       const SizedBox(height: 16),
       ActiveRentalsTodayCard(activeCount: _activeCount),
-      const SizedBox(height: 20),
+      const SizedBox(height: 14),
+      DashboardActiveRentalsSection(bookings: _allBookings),
+      const SizedBox(height: 16),
       DashboardScheduleSection(bookings: _allBookings),
     ];
     final ledger = DashboardLedgerSection(

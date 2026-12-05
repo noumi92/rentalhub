@@ -96,6 +96,43 @@ void main() {
       expect(res.extraAmountPkr, 27000);
     });
 
+    test('hours mode uses flat extraHourPkr without adding hidden driver fraction',
+        () {
+      final b = _booking(isWithDriver: true);
+      final car = _vehicle().copyWith(extraHourPkr: 200);
+      final res = BookingExtensionCalculator.calculate(
+        booking: b,
+        mode: 'hours',
+        quantity: 1,
+        vehicle: car,
+        driverRatePerDayPkr: 1000,
+      );
+      expect(res.addedHours, 1);
+      expect(res.extraAmountPkr, 200);
+      expect(res.driverFeePkr, 0);
+    });
+
+    test('out-of-city package mode uses cityRate price and duration', () {
+      final b = _booking(tripType: 'in_city');
+      final city = CityRateEntity(
+        id: 'isl-1d',
+        city: 'Islamabad',
+        durationHours: 24,
+        pricePkr: 18000,
+      );
+      final res = BookingExtensionCalculator.calculate(
+        booking: b,
+        mode: 'package',
+        quantity: 1,
+        vehicle: _vehicle(),
+        cityRate: city,
+        isOutOfCityOverride: true,
+      );
+      expect(res.addedHours, 24);
+      expect(res.extraAmountPkr, 18000);
+      expect(res.label, 'Islamabad (+24h)');
+    });
+
     test('package mode uses package price and hours', () {
       final b = _booking();
       final pkg = _vehicle().packages.first;
