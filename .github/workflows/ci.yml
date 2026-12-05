@@ -362,7 +362,6 @@ jobs:
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
-          mkdir -p release
           cd release
           rm -f app-release.apk
           put -c app-release.apk
@@ -384,7 +383,6 @@ jobs:
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
-          mkdir -p release
           cd release
           rm -f app-release.apk
           put -c app-release.apk
