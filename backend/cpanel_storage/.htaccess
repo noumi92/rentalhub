@@ -19,8 +19,8 @@ Options -Indexes
     Deny from all
 </FilesMatch>
 
-# Allow access to upload.php and media.php explicitly
-<FilesMatch "^(upload|media)\.php$">
+# Allow access to upload.php, upload_chunk.php, and media.php explicitly
+<FilesMatch "^(upload|upload_chunk|media)\.php$">
     Order Allow,Deny
     Allow from all
 </FilesMatch>
@@ -28,6 +28,6 @@ Options -Indexes
 # Set CORS headers for authorized clients
 <IfModule mod_headers.c>
     Header set Access-Control-Allow-Origin "*"
-    Header set Access-Control-Allow-Methods "POST, GET, OPTIONS"
+    Header set Access-Control-Allow-Methods "POST, GET, DELETE, OPTIONS"
     Header set Access-Control-Allow-Headers "Authorization, Content-Type, Origin, Accept"
 </IfModule>
