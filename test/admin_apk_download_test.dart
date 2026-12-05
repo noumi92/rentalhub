@@ -182,8 +182,9 @@ void main() {
       expect(find.text('Android app (APK)'), findsOneWidget);
       expect(find.text('1.0.0 (code 1)'), findsOneWidget);
       expect(find.text('68'), findsOneWidget);
-      expect(find.text('2026-11-13 17:30 UTC'), findsOneWidget);
+      expect(find.text('13 Nov 2026, 10:30 PM PKT'), findsOneWidget);
       expect(find.text('Download APK'), findsOneWidget);
+      expect(find.text('Build #68 • 13 Nov 2026, 10:30 PM PKT'), findsOneWidget);
       expect(
         find.byWidgetPredicate(
           (w) =>

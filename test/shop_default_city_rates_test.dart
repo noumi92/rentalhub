@@ -434,22 +434,21 @@ void main() {
       expect(find.byTooltip('Add city rate'), findsOneWidget);
       await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
-      // First TextField is the driver rate; the editor's city and
-      // price fields follow it.
-      final fields = find.byType(TextField);
-      expect(fields, findsNWidgets(3));
-      await tester.enterText(fields.at(1), 'Islamabad');
-      await tester.enterText(fields.at(2), '18000');
-      await tester.pump();
+      // Dialog has City and Flat Fare TextFields.
+      final dialogFields = find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      );
+      expect(dialogFields, findsNWidgets(2));
+      await tester.enterText(dialogFields.at(0), 'Islamabad');
+      await tester.enterText(dialogFields.at(1), '18000');
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Save Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Booking settings saved.'), findsOneWidget);
-      // The added default is still in the editor after the save.
-      expect(
-          tester
-              .widgetList<TextField>(find.byType(TextField))
-              .any((f) => f.controller?.text == 'Islamabad'),
-          isTrue);
+      // The added default card is still in the editor after the save.
+      expect(find.text('Islamabad'), findsOneWidget);
     });
 
     testWidgets('CityRatesEditor shows shop defaults with checkboxes',
@@ -474,31 +473,27 @@ void main() {
       )));
       await tester.pumpAndSettle();
       expect(find.text('Shop default out-of-city packages'), findsOneWidget);
-      expect(find.byType(CheckboxListTile), findsNWidgets(2));
-      var tiles =
-          tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
-      expect(tiles[0].value, isTrue);
-      expect(tiles[1].value, isFalse);
+      expect(find.byType(Checkbox), findsNWidgets(2));
+      var boxes =
+          tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes[0].value, isTrue);
+      expect(boxes[1].value, isFalse);
       // Ticking Lahore reports both ids.
-      await tester.tap(find.byType(CheckboxListTile).at(1));
+      await tester.tap(find.byType(Checkbox).at(1));
       await tester.pumpAndSettle();
       expect(latest, {'def-isb-24', 'def-lhr-24'});
-      tiles =
-          tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
-      expect(tiles[1].value, isTrue);
+      boxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes[1].value, isTrue);
       // Unticking Islamabad reports only Lahore.
-      await tester.tap(find.byType(CheckboxListTile).at(0));
+      await tester.tap(find.byType(Checkbox).at(0));
       await tester.pumpAndSettle();
       expect(latest, {'def-lhr-24'});
-      tiles =
-          tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
-      expect(tiles[0].value, isFalse);
+      boxes = tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes[0].value, isFalse);
     });
 
     testWidgets('a new car starts with ALL shop defaults selected',
         (tester) async {
-      // The exact set OwnerAddVehicleView stores for a new car:
-      // every current shop-default id.
       final allIds = {defIsbDay.id, defLhrDay.id};
       await tester.pumpWidget(appFor(Scaffold(
         body: ShopDefaultRatesSection(
@@ -508,16 +503,14 @@ void main() {
         ),
       )));
       await tester.pumpAndSettle();
-      final tiles =
-          tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
-      expect(tiles.length, 2);
-      expect(tiles.every((c) => c.value == true), isTrue);
+      final boxes =
+          tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes.length, 2);
+      expect(boxes.every((c) => c.value == true), isTrue);
     });
 
     testWidgets('a default added after the car was created appears unchecked',
         (tester) async {
-      // The car was created before Lahore existed as a default, so
-      // only Islamabad is linked — Lahore shows unchecked.
       await tester.pumpWidget(appFor(Scaffold(
         body: ShopDefaultRatesSection(
           shopDefaults: [defIsbDay, defLhrDay],
@@ -526,10 +519,10 @@ void main() {
         ),
       )));
       await tester.pumpAndSettle();
-      final tiles =
-          tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
-      expect(tiles[0].value, isTrue);
-      expect(tiles[1].value, isFalse);
+      final boxes =
+          tester.widgetList<Checkbox>(find.byType(Checkbox)).toList();
+      expect(boxes[0].value, isTrue);
+      expect(boxes[1].value, isFalse);
     });
   });
 

@@ -161,8 +161,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
       advancePercent: _draft.advancePercent,
       paymentMethod: _draft.paymentMethod,
       depositAmountPkr: _draft.depositAmount,
-      depositMethod: _draft.depositMethod,
-      addRemainingToDues: _draft.addToDues,
+      depositMethod: _draft.depositMethod, addRemainingToDues: _draft.addToDues, odometerStart: _draft.odometerStart,
     );
   }
 
@@ -227,8 +226,7 @@ class _OwnerManualBookingViewState extends State<OwnerManualBookingView> {
           selectedCityRate: _draft.selectedCityRate, onCityRateChanged: (c) => setState(() => _draft.selectedCityRate = c),
           onCityRatePicked: (r) => setState(() => _draft.selectCityRate(r)),
           onAvailabilityChanged: (free) => _draft.carFree = free,
-          driverRatePerDayPkr: _driverRatePerDayPkr,
-          shopDefaults: _shopDefaults,
+          driverRatePerDayPkr: _driverRatePerDayPkr, shopDefaults: _shopDefaults, odometerController: _draft.odometerController,
         );
       default:
         return ManualBookingPaymentStep(

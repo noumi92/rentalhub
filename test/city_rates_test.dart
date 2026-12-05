@@ -31,17 +31,20 @@ void main() {
   const packages = [
     VehiclePackageEntity(label: '1h', hours: 1, pricePkr: 1000, kmIncluded: 15),
     VehiclePackageEntity(label: '6h', hours: 6, pricePkr: 4000, kmIncluded: 80),
-    VehiclePackageEntity(label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250),
-    VehiclePackageEntity(label: 'Weekly', hours: 168, pricePkr: 42000, kmIncluded: 1750),
-    VehiclePackageEntity(label: 'Monthly', hours: 720, pricePkr: 168000, kmIncluded: 7500),
+    VehiclePackageEntity(
+        label: '24h', hours: 24, pricePkr: 7000, kmIncluded: 250),
+    VehiclePackageEntity(
+        label: 'Weekly', hours: 168, pricePkr: 42000, kmIncluded: 1750),
+    VehiclePackageEntity(
+        label: 'Monthly', hours: 720, pricePkr: 168000, kmIncluded: 7500),
   ];
 
   final islamabad = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
   final lahore = CityRateEntity(city: 'Lahore', pricePkr: 15000);
   final hyderabadDay =
       CityRateEntity(city: 'Hyderabad', durationHours: 24, pricePkr: 5000);
-  final hyderabadWeek = CityRateEntity(
-      city: 'Hyderabad', durationHours: 168, pricePkr: 30000);
+  final hyderabadWeek =
+      CityRateEntity(city: 'Hyderabad', durationHours: 168, pricePkr: 30000);
   final hyderabadHour =
       CityRateEntity(city: 'Hyderabad', durationHours: 1, pricePkr: 800);
 
@@ -102,7 +105,8 @@ void main() {
       expect(v.cityRateFor('ISLAMABAD'), 18000);
     });
 
-    test('returns null for an unmatched city, a null city, or a zero price', () {
+    test('returns null for an unmatched city, a null city, or a zero price',
+        () {
       final v = vehicleFor(cityRates: [
         islamabad,
         CityRateEntity(city: 'Murree', pricePkr: 0),
@@ -122,7 +126,8 @@ void main() {
       expect(v.cityRateFor('Hyderabad', tripHours: 1), 5000);
     });
 
-    test('the smallest covering duration wins when nothing matches exactly', () {
+    test('the smallest covering duration wins when nothing matches exactly',
+        () {
       final v = vehicleFor(cityRates: [hyderabadWeek, hyderabadDay]);
       expect(v.cityRateFor('Hyderabad', tripHours: 48), 30000);
       expect(v.cityRateFor('Hyderabad', tripHours: 100), 30000);
@@ -140,8 +145,8 @@ void main() {
       expect(v.cityRateFor('Islamabad', tripHours: 168), 18000);
       // … and it loses to an exact or covering duration rate, but
       // wins back when the trip outlasts every duration option.
-      final islamabadDay = CityRateEntity(
-          city: 'Islamabad', durationHours: 24, pricePkr: 12000);
+      final islamabadDay =
+          CityRateEntity(city: 'Islamabad', durationHours: 24, pricePkr: 12000);
       final v2 = vehicleFor(cityRates: [islamabad, islamabadDay]);
       expect(v2.cityRateFor('Islamabad', tripHours: 24), 12000);
       expect(v2.cityRateFor('Islamabad', tripHours: 48), 18000);
@@ -149,22 +154,40 @@ void main() {
   });
 
   group('model round-trip — city_rates', () {
-    test('toMap writes city_rates with duration_hours and fromMap restores them', () {
-      final model = VehicleModel.fromEntity(vehicleFor(
-          cityRates: [hyderabadDay, hyderabadWeek, islamabad]));
+    test(
+        'toMap writes city_rates with duration_hours and fromMap restores them',
+        () {
+      final model = VehicleModel.fromEntity(
+          vehicleFor(cityRates: [hyderabadDay, hyderabadWeek, islamabad]));
       final map = model.toMap();
       // toMap writes the stable id (derived 'city|duration' for
       // these legacy rows) alongside the rate.
       expect(map['city_rates'], [
-        {'id': 'hyderabad|24', 'city': 'Hyderabad', 'duration_hours': 24, 'price_pkr': 5000},
-        {'id': 'hyderabad|168', 'city': 'Hyderabad', 'duration_hours': 168, 'price_pkr': 30000},
-        {'id': 'islamabad|any', 'city': 'Islamabad', 'duration_hours': null, 'price_pkr': 18000},
+        {
+          'id': 'hyderabad|24',
+          'city': 'Hyderabad',
+          'duration_hours': 24,
+          'price_pkr': 5000
+        },
+        {
+          'id': 'hyderabad|168',
+          'city': 'Hyderabad',
+          'duration_hours': 168,
+          'price_pkr': 30000
+        },
+        {
+          'id': 'islamabad|any',
+          'city': 'Islamabad',
+          'duration_hours': null,
+          'price_pkr': 18000
+        },
       ]);
       final restored = VehicleModel.fromMap(map, 'veh-city');
       expect(restored.cityRates, [hyderabadDay, hyderabadWeek, islamabad]);
     });
 
-    test('a stored rate without duration_hours reads back as a legacy rate', () {
+    test('a stored rate without duration_hours reads back as a legacy rate',
+        () {
       final base = VehicleModel.fromEntity(vehicleFor()).toMap();
       final restored = VehicleModel.fromMap({
         ...base,
@@ -172,15 +195,14 @@ void main() {
           {'city': 'Murree', 'price_pkr': 9000},
         ],
       }, 'veh-city');
-      expect(restored.cityRates,
-          [CityRateEntity(city: 'Murree', pricePkr: 9000)]);
+      expect(
+          restored.cityRates, [CityRateEntity(city: 'Murree', pricePkr: 9000)]);
     });
 
     test('missing city_rates reads back as empty and is not written', () {
       final model = VehicleModel.fromEntity(vehicleFor());
       expect(model.toMap().containsKey('city_rates'), isFalse);
-      final restored =
-          VehicleModel.fromMap(model.toMap(), 'veh-city');
+      final restored = VehicleModel.fromMap(model.toMap(), 'veh-city');
       expect(restored.cityRates, isEmpty);
     });
   });
@@ -567,11 +589,10 @@ void main() {
           findsOneWidget);
     });
 
-    testWidgets('a legacy pick sticks until the dates change',
-        (tester) async {
+    testWidgets('a legacy pick sticks until the dates change', (tester) async {
       final legacy = CityRateEntity(city: 'Islamabad', pricePkr: 18000);
-      final islamabadDay = CityRateEntity(
-          city: 'Islamabad', durationHours: 24, pricePkr: 12000);
+      final islamabadDay =
+          CityRateEntity(city: 'Islamabad', durationHours: 24, pricePkr: 12000);
       final islamabadWeek = CityRateEntity(
           city: 'Islamabad', durationHours: 168, pricePkr: 60000);
       final reported = <CityRateEntity?>[];
@@ -606,21 +627,19 @@ void main() {
       // The parent stores the legacy pick; the auto-match must not
       // overwrite it while the dates stay the same.
       await pumpIslamabad(
-          returnTime: pickup.add(const Duration(hours: 24)),
-          selected: legacy);
+          returnTime: pickup.add(const Duration(hours: 24)), selected: legacy);
       expect(reported, [islamabadDay]);
       // Stretch the trip to 2 days: the match re-runs and the
       // 7-day option covers it.
       await pumpIslamabad(
-          returnTime: pickup.add(const Duration(hours: 48)),
-          selected: legacy);
+          returnTime: pickup.add(const Duration(hours: 48)), selected: legacy);
       expect(reported, [islamabadDay, islamabadWeek]);
     });
 
     testWidgets('hourly rates are hidden from customers, shown as a list',
         (tester) async {
-      final hyderabad6h = CityRateEntity(
-          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      final hyderabad6h =
+          CityRateEntity(city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
       final reported = <CityRateEntity?>[];
       final pickup = DateTime(2026, 12, 10, 10);
       await tester.pumpWidget(
@@ -649,10 +668,9 @@ void main() {
       expect(find.byType(ChoiceChip), findsNothing);
     });
 
-    testWidgets('a city with only hourly rates is not offered',
-        (tester) async {
-      final hyderabad6h = CityRateEntity(
-          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+    testWidgets('a city with only hourly rates is not offered', (tester) async {
+      final hyderabad6h =
+          CityRateEntity(city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
       final pickup = DateTime(2026, 12, 10, 10);
       await tester.pumpWidget(
         MaterialApp(
@@ -675,8 +693,8 @@ void main() {
 
     testWidgets('the auto-match never picks a hidden hourly rate',
         (tester) async {
-      final hyderabad6h = CityRateEntity(
-          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+      final hyderabad6h =
+          CityRateEntity(city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
       final reported = <CityRateEntity?>[];
       final pickup = DateTime(2026, 12, 10, 10);
       await tester.pumpWidget(
@@ -719,8 +737,7 @@ void main() {
             dailySelfDriveRate: 7000,
             dailyWithDriverRate: 8500,
             hourlyRate: 1000,
-            vehicle:
-                vehicleFor(cityRates: [hyderabadDay, hyderabadWeek]),
+            vehicle: vehicleFor(cityRates: [hyderabadDay, hyderabadWeek]),
             driverRatePerDayPkr: 1500,
             onProceedToReview: (draft) => submittedDraft = draft,
           ),
@@ -748,8 +765,8 @@ void main() {
               .difference(submittedDraft!['pickupTime'] as DateTime),
           const Duration(days: 7));
       expect(submittedDraft!['totalAmount'], 30000);
-      expect(submittedDraft!['destinationSummary'],
-          'Hyderabad — 7 days — 30,000');
+      expect(
+          submittedDraft!['destinationSummary'], 'Hyderabad — 7 days — 30,000');
     });
 
     testWidgets('an unmatched trip has no price and Continue is blocked',
@@ -780,8 +797,7 @@ void main() {
       // The 1-day trip matches the 1-day rate; stretch it to 2
       // days with the stepper and the 1-day rate stops covering
       // it, so the trip has no price at all.
-      await tester.ensureVisible(
-          find.byIcon(Icons.add_circle_outline_rounded));
+      await tester.ensureVisible(find.byIcon(Icons.add_circle_outline_rounded));
       await tester.tap(find.byIcon(Icons.add_circle_outline_rounded));
       await tester.pumpAndSettle();
       expect(find.text('2 Days'), findsOneWidget);
@@ -816,8 +832,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ManualBookingPackageSelector(
-              vehicle: vehicleFor(
-                  cityRates: [hyderabadDay, hyderabadWeek]),
+              vehicle: vehicleFor(cityRates: [hyderabadDay, hyderabadWeek]),
               selectedPackage: day,
               onPackageChanged: (_) {},
               isWithDriver: false,
@@ -839,9 +854,7 @@ void main() {
         (tester) async {
       CityRateEntity? selected;
       await pumpSelector(tester,
-          selected: selected,
-          onChanged: (r) => selected = r,
-          onPicked: (_) {});
+          selected: selected, onChanged: (r) => selected = r, onPicked: (_) {});
       // The auto-match covers the 2-day trip with the 7-day option.
       expect(
           find.text(
@@ -870,10 +883,9 @@ void main() {
       expect(find.text('Total: Rs. 5,000'), findsOneWidget);
     });
 
-    testWidgets('hourly rates are hidden in walk-in too',
-        (tester) async {
-      final hyderabad6h = CityRateEntity(
-          city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
+    testWidgets('hourly rates are hidden in walk-in too', (tester) async {
+      final hyderabad6h =
+          CityRateEntity(city: 'Hyderabad', durationHours: 6, pricePkr: 2000);
       CityRateEntity? picked;
       await tester.pumpWidget(
         MaterialApp(
@@ -881,8 +893,7 @@ void main() {
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: ManualBookingPackageSelector(
-              vehicle: vehicleFor(
-                  cityRates: [hyderabad6h, hyderabadDay]),
+              vehicle: vehicleFor(cityRates: [hyderabad6h, hyderabadDay]),
               selectedPackage: day,
               onPackageChanged: (_) {},
               isWithDriver: false,
@@ -916,8 +927,8 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: OwnerFareTableView(
-            vehicle: vehicleFor(
-                cityRates: [islamabad, hyderabadDay, hyderabadWeek]),
+            vehicle:
+                vehicleFor(cityRates: [islamabad, hyderabadDay, hyderabadWeek]),
           ),
         ),
       );
@@ -948,16 +959,14 @@ void main() {
       final fake = FakeFirebaseFirestore();
       final ds = FleetRemoteDataSource(firestore: fake);
       await fake.collection('vehicles').doc('veh-city').set(
-          VehicleModel.fromEntity(
-                  vehicleFor(cityRates: [hyderabadDay]))
+          VehicleModel.fromEntity(vehicleFor(cityRates: [hyderabadDay]))
               .toMap());
       // Editing the rates (as the out-of-city rules screen and the
       // rate matrix do) must land on the vehicle doc — the pricing
       // write used to omit city_rates, so edits only lived in memory.
       await ds.updateVehiclePricing(
           vehicleId: 'veh-city',
-          vehicle: vehicleFor(
-              cityRates: [hyderabadDay, hyderabadWeek]));
+          vehicle: vehicleFor(cityRates: [hyderabadDay, hyderabadWeek]));
       var doc = await fake.collection('vehicles').doc('veh-city').get();
       expect((doc.data()?['city_rates'] as List).length, 2);
       // Removing all rows clears the field instead of leaving stale
@@ -970,7 +979,8 @@ void main() {
   });
 
   group('CityRatesEditor — add / remove / durations', () {
-    testWidgets('typing a city and price reports the rate; removing clears it',
+    testWidgets(
+        'adding a city and price via popup reports the rate; removing clears it',
         (tester) async {
       List<CityRateEntity> latest = [];
       await tester.pumpWidget(
@@ -989,35 +999,33 @@ void main() {
       final fields = find.byType(TextField);
       expect(fields, findsNWidgets(2));
       await tester.enterText(fields.at(0), 'Islamabad');
+      await tester.tap(find.text('Save Package'));
       await tester.pump();
-      // No price yet: nothing valid to report.
+      // No price yet: popup validates and does not report invalid rate.
       expect(latest, isEmpty);
       await tester.enterText(fields.at(1), '18000');
-      await tester.pump();
-      // New rows default to a 1-day rate. (New rows get a fresh
-      // random id, so compare fields, not whole entities.)
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
+      // New packages default to a 1-day rate.
       expect(latest.length, 1);
       expect(latest.single.city, 'Islamabad');
       expect(latest.single.durationHours, 24);
       expect(latest.single.pricePkr, 18000);
+      expect(find.text('Islamabad'), findsOneWidget);
       // A duplicate city + duration (different case) is dropped,
-      // first row wins.
+      // first package wins.
       await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(2), 'ISLAMABAD');
-      await tester.enterText(find.byType(TextField).at(3), '99999');
-      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(0), 'ISLAMABAD');
+      await tester.enterText(find.byType(TextField).at(1), '99999');
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
       expect(latest.length, 1);
       expect(latest.single.city, 'Islamabad');
       expect(latest.single.pricePkr, 18000);
-      // Removing the duplicate row leaves the first row untouched.
-      await tester.tap(find.byTooltip('Remove city rate').at(1));
-      await tester.pump();
-      expect(latest.length, 1);
-      expect(latest.single.city, 'Islamabad');
-      expect(latest.single.pricePkr, 18000);
+      // Removing the card clears the list.
       await tester.tap(find.byTooltip('Remove city rate').first);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(latest, isEmpty);
     });
 
@@ -1039,13 +1047,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '30000');
-      await tester.pump();
-      expect(latest.single.durationHours, 24);
-      // New rows default to 1 day; open the dropdown and pick 7 days.
+      // New packages default to 1 day; open the dropdown and pick 7 days.
       await tester.tap(find.text('1 day'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('7 days'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
       expect(latest.length, 1);
       expect(latest.single.city, 'Hyderabad');
       expect(latest.single.durationHours, 168);
@@ -1053,17 +1061,15 @@ void main() {
       // Same city, different duration: a separate rate.
       await tester.tap(find.byTooltip('Add city rate'));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).at(2), 'Hyderabad');
-      await tester.enterText(find.byType(TextField).at(3), '5000');
-      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
+      await tester.enterText(find.byType(TextField).at(1), '5000');
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
       expect(
-          latest
-              .map((r) => (r.city, r.durationHours, r.pricePkr))
-              .toList(),
-          [
-            ('Hyderabad', 168, 30000),
-            ('Hyderabad', 24, 5000),
-          ]);
+          latest.map((r) => (r.city, r.durationHours, r.pricePkr)).toList(), [
+        ('Hyderabad', 168, 30000),
+        ('Hyderabad', 24, 5000),
+      ]);
     });
 
     testWidgets('the duration dropdown offers day presets only',
@@ -1084,13 +1090,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '30000');
-      await tester.pump();
       // Open the dropdown: day presets and Custom are offered,
       // hourly durations are not.
       await tester.tap(find.text('1 day'));
       await tester.pumpAndSettle();
-      // '1 day' shows twice while the menu is open (button +
-      // menu item); the other presets show once each.
       expect(find.text('1 day'), findsWidgets);
       for (final label in ['2 days', '7 days', '30 days', 'Custom']) {
         expect(find.text(label), findsOneWidget);
@@ -1098,14 +1101,14 @@ void main() {
       for (final label in ['1 hour', '3 hours', '6 hours', '12 hours']) {
         expect(find.text(label), findsNothing);
       }
-      // Picking 2 days from the menu closes it and updates the rate.
       await tester.tap(find.text('2 days'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Package'));
       await tester.pumpAndSettle();
       expect(latest.single.durationHours, 48);
     });
 
-    testWidgets('a custom duration in days is stored in hours',
-        (tester) async {
+    testWidgets('a custom duration in days is stored in hours', (tester) async {
       List<CityRateEntity> latest = [];
       await tester.pumpWidget(
         MaterialApp(
@@ -1122,19 +1125,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(0), 'Hyderabad');
       await tester.enterText(find.byType(TextField).at(1), '9000');
-      await tester.pump();
-      // Open the duration dropdown and pick Custom.
       await tester.tap(find.text('1 day'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Custom'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).at(2), '2');
-      await tester.pump();
-      expect(latest.single.durationHours, 2);
       await tester.tap(find.text('Hours'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Days'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save Package'));
+      await tester.pumpAndSettle();
       expect(latest.length, 1);
       expect(latest.single.city, 'Hyderabad');
       expect(latest.single.durationHours, 48);

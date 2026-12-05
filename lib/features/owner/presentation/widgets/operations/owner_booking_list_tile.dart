@@ -5,6 +5,7 @@ import '../../../../../core/utils/date_format.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/utils/booking_offer.dart';
 
 /// Compact, scannable booking list row. Shows essential info only
 /// (#ID, status badge, customer, vehicle, date, total & remaining dues)
@@ -59,7 +60,17 @@ class OwnerBookingListTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final b = booking;
     final (chipBg, chipFg) = _badgeColors(context, b.status);
-    final hasDues = b.remainingBalance > 0 &&
+    final effectiveTotal = BookingOffer.effectiveTotal(
+      shopTotal: b.totalAmount,
+      offeredPricePkr: b.offeredPricePkr,
+      offerStatus: b.offerStatus,
+    );
+    final isOfferDifferent =
+        b.hasPendingOffer && effectiveTotal != b.totalAmount;
+    final effectiveRemaining = b.hasPendingOffer
+        ? (effectiveTotal - b.advancePaid).clamp(0, effectiveTotal)
+        : b.remainingBalance;
+    final hasDues = effectiveRemaining > 0 &&
         b.status != 'cancelled' &&
         b.status != 'rejected';
 
@@ -137,20 +148,63 @@ class OwnerBookingListTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Wrap(
-                      spacing: 10,
+                      spacing: 8,
                       runSpacing: 2,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          l10n.amountRs(formatRs(b.totalAmount)),
+                          isOfferDifferent
+                              ? 'Offer: ${l10n.amountRs(formatRs(effectiveTotal))}'
+                              : l10n.amountRs(formatRs(effectiveTotal)),
                           style: Theme.of(context)
                               .textTheme
                               .labelLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: isOfferDifferent
+                                    ? Theme.of(context).colorScheme.primary
+                                    : null,
+                              ),
                         ),
+                        if (isOfferDifferent)
+                          Text(
+                            l10n.amountRs(formatRs(b.totalAmount)),
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  decoration: TextDecoration.lineThrough,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        if (b.mileageDrivenKm != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${formatRs(b.mileageDrivenKm!)} km',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSecondaryContainer,
+                                  ),
+                            ),
+                          ),
                         if (hasDues)
                           Text(
-                            '${l10n.bookingFareRemaining}: ${l10n.amountRs(formatRs(b.remainingBalance))}',
+                            '${l10n.bookingFareRemaining}: ${l10n.amountRs(formatRs(effectiveRemaining))}',
                             style: Theme.of(context)
                                 .textTheme
                                 .labelSmall

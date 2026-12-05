@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../bookings/presentation/widgets/booking_extension_sheet.dart';
+import '../../../bookings/presentation/widgets/booking_stage_progress_bar.dart';
+import '../../../bookings/presentation/widgets/submitted_payment_proof_card.dart';
 import '../widgets/booking_contact_share_card.dart';
 import '../widgets/booking_detail_actions.dart';
 import '../widgets/booking_detail_summary.dart';
@@ -105,6 +107,8 @@ class CustomerBookingDetailView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    BookingStageProgressBar(status: b.status, isOwner: false),
+                    const SizedBox(height: 12),
                     BookingTicketCard(
                       booking: b,
                       onTap: (b.status == 'paid' || b.status == 'active')
@@ -135,6 +139,12 @@ class CustomerBookingDetailView extends StatelessWidget {
                         reason: b.rejectionReason!,
                         prefix: l10n.cancellationReasonPrefix,
                       ),
+                    ],
+                    if (b.status == 'payment_submitted' ||
+                        (b.paymentProofUrl ?? '').trim().isNotEmpty ||
+                        (b.transactionId ?? '').trim().isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      SubmittedPaymentProofCard(booking: b),
                     ],
                     if (b.status == 'payment_submitted') ...[
                       const SizedBox(height: 14),

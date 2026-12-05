@@ -9,6 +9,8 @@ import '../../../finance/data/datasources/security_deposit_data_source.dart';
 import '../../../finance/data/services/booking_ledger_service.dart';
 import '../../../finance/utils/settlement_calculator.dart';
 import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
+import '../../../fleet/data/datasources/maintenance_data_source.dart';
+import '../../../fleet/domain/entities/maintenance_record_entity.dart';
 import '../../../handover/data/datasources/handover_local_data_source.dart';
 import '../../../notifications/data/datasources/notification_data_source.dart';
 import 'handover_photo_upload_service.dart' show ReturnRecordsService;
@@ -116,18 +118,26 @@ class ReturnSettlementService {
         if (remoteNotes is List) {
           handoverNotes = remoteNotes.map((e) => e.toString()).toList();
         }
+      } else if ((booking.odometerStart ?? 0) > 0) {
+        initialOdometer = booking.odometerStart!;
+      } else if (vehicle.isNotEmpty && (vehicle.first.mileageKm ?? 0) > 0) {
+        initialOdometer = vehicle.first.mileageKm!;
       }
       if (vehicle.isNotEmpty) {
+        final v = vehicle.first;
         extraKmPkr = 100;
-        extraHourPkr = vehicle.first.extraHourPkr ?? 0;
-        dailyRatePkr = vehicle.first.rates.daily24;
+        extraHourPkr = booking.isOutOfCity && (v.outCityExtraHourPkr ?? 0) > 0
+            ? v.outCityExtraHourPkr!
+            : (v.extraHourPkr ?? 0);
+        dailyRatePkr = booking.isOutOfCity && (v.outCityExtraDayPkr ?? 0) > 0
+            ? v.outCityExtraDayPkr!
+            : ((v.extraDayPkr ?? 0) > 0 ? v.extraDayPkr! : v.rates.daily24);
         if (booking.depositAmountPkr == null) {
-          deposit = vehicle.first.securityDepositPkr ?? deposit;
+          deposit = v.securityDepositPkr ?? deposit;
         }
         perKmPricing = PerKmPricing(
-          driverAllowancePerDay:
-              vehicle.first.withDriverSurchargePkr ?? 0,
-          driverNightStayPkr: vehicle.first.driverNightStayPkr ?? 2000,
+          driverAllowancePerDay: v.withDriverSurchargePkr ?? 0,
+          driverNightStayPkr: v.driverNightStayPkr ?? 2000,
         );
       }
       if (depositRecord != null) deposit = depositRecord.amount;
@@ -229,6 +239,7 @@ class ReturnSettlementService {
     String? extraFarePaymentMethod,
     int? overtimeFeeOverride,
     int? excessKmFeeOverride,
+    bool holdForMaintenance = false,
   }) async {
     final totalKmDriven = (returnOdometer - initialOdometer).clamp(0, 99999);
     final overtimeHours = _overtimeHours(booking.returnTime);
@@ -447,12 +458,49 @@ class ReturnSettlementService {
     final fleetDs = sl<FleetRemoteDataSource>();
     await fleetDs.updateVehicleStatus(
       vehicleId: booking.vehicleId,
-      status: 'available',
+      status: holdForMaintenance ? 'maintenance' : 'available',
     );
     await fleetDs.updateVehicleMileage(
       vehicleId: booking.vehicleId,
       mileageKm: returnOdometer,
     );
+    if (holdForMaintenance) {
+      try {
+        final vehicles = await fleetDs.getShopVehicles(booking.shopId);
+        final match =
+            vehicles.where((v) => v.vehicleId == booking.vehicleId).toList();
+        if (match.isNotEmpty) {
+          final maintDs = sl.isRegistered<MaintenanceDataSource>()
+              ? sl<MaintenanceDataSource>()
+              : MaintenanceDataSource();
+          await maintDs.logMaintenance(
+            vehicle: match.first,
+            taskType: MaintenanceTaskTypes.generalRepair,
+            customTitle: 'Post-Trip Repair (#${booking.bookingId})',
+            category: condition == 'minor_damage'
+                ? MaintenanceCategory.accidentDamage
+                : MaintenanceCategory.repair,
+            status: MaintenanceWorkOrderStatus.inProgress,
+            notes: returnDamageNotes.isNotEmpty
+                ? returnDamageNotes.join('; ')
+                : 'Flagged for maintenance at return inspection',
+            serviceDate: DateTime.now(),
+            scheduledStart: DateTime.now(),
+            estimatedCompletion: DateTime.now().add(const Duration(days: 1)),
+            odometerKm: returnOdometer,
+            locksAvailability: true,
+            markInMaintenance: true,
+          );
+        }
+      } catch (_) {}
+    }
+    try {
+      await sl<BookingRemoteDataSource>().updateBookingOdometer(
+        bookingId: booking.bookingId,
+        odometerStart: initialOdometer,
+        odometerEnd: returnOdometer,
+      );
+    } catch (_) {}
     return breakdown;
   }
 

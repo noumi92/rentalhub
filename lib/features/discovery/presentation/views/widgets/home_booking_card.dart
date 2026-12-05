@@ -7,6 +7,7 @@ import '../../../../../core/utils/date_format.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../core/widgets/pakistani_plate_widget.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/utils/booking_offer.dart';
 import '../../../../bookings/presentation/widgets/booking_status_chip.dart';
 import '../../../../bookings/presentation/widgets/digital_qr_pass_widget.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -107,40 +108,49 @@ class HomeBookingCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              // Audit 2026-11-15 DS-5: the key now
-                              // takes one localized date string, never
-                              // day/month/year parts.
-                              l10n.ticketPickupDate(formatDate(
-                                  context, booking.pickupTime)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(fontWeight: FontWeight.w500),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              l10n.bookingTotalAmount(
-                                  formatRs(booking.totalAmount)),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n.ticketPickupDate(
+                            formatDateTime(context, booking.pickupTime)),
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(fontWeight: FontWeight.w500),
                       ),
+                      const SizedBox(height: 4),
+                      Builder(builder: (context) {
+                        final cs = Theme.of(context).colorScheme;
+                        final tt = Theme.of(context).textTheme;
+                        final effectiveTotal = BookingOffer.effectiveTotal(
+                          shopTotal: booking.totalAmount,
+                          offeredPricePkr: booking.offeredPricePkr,
+                          offerStatus: booking.offerStatus,
+                        );
+                        final isOfferDifferent = booking.hasPendingOffer &&
+                            effectiveTotal != booking.totalAmount;
+                        return Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              l10n.bookingTotalAmount(formatRs(effectiveTotal)),
+                              style: tt.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: isOfferDifferent ? cs.primary : null,
+                              ),
+                            ),
+                            if (isOfferDifferent)
+                              Text(
+                                l10n.amountRs(formatRs(booking.totalAmount)),
+                                style: tt.labelSmall?.copyWith(
+                                  decoration: TextDecoration.lineThrough,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        );
+                      }),
                       const SizedBox(height: 8),
                       // CU-M5: the status/action row wraps instead of
                       // ellipsizing the status at 200% text scale, so

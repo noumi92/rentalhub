@@ -9,5 +9,15 @@ class ApiEndpoints {
   static const String folderPayments = 'payments';
   static const String folderHandovers = 'handovers';
   static const String folderAgreements = 'agreements';
+
+  // Public hPanel folder for remotely updatable Login Hero PNGs
+  // Upload `login-hero-1.png`, `login-hero-2.png`, `login-hero-3.png`
+  // to `public_html/login-hero/` in Hostinger hPanel.
+  static const String loginHeroFolder = 'login-hero';
+  static const List<String> loginHeroUrls = [
+    '$cpanelBaseUrl/$loginHeroFolder/login-hero-1.png',
+    '$cpanelBaseUrl/$loginHeroFolder/login-hero-2.png',
+    '$cpanelBaseUrl/$loginHeroFolder/login-hero-3.png',
+  ];
 }
 

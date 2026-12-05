@@ -8,6 +8,8 @@ import '../../../../core/utils/current_shop.dart';
 import '../../../customer/utils/save_walk_in_customer.dart';
 import '../../../finance/data/datasources/security_deposit_data_source.dart';
 import '../../../finance/data/services/booking_ledger_service.dart';
+import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
+import '../../../fleet/data/datasources/maintenance_data_source.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../widgets/fleet/fleet_helpers.dart';
 import '../widgets/guarantor_picker.dart';
@@ -74,6 +76,7 @@ class WalkInBookingService {
     // (kept for old bookings / tests). The manual-booking confirm
     // screen no longer passes one.
     int? kmLimit,
+    int? odometerStart,
   }) async {
     final ds = sl<BookingRemoteDataSource>();
     // Shop-id mismatch (2026-11-15, rulebook D12): the booking (and
@@ -133,7 +136,20 @@ class WalkInBookingService {
       discountAmountPkr: discountAmountPkr,
       advancePaymentMethod: paymentMethod,
       depositPaymentMethod: depositMethod,
+      odometerStart: odometerStart ?? vehicle.mileageKm,
     );
+    final resolvedOdo = odometerStart ?? vehicle.mileageKm;
+    if (resolvedOdo != null &&
+        resolvedOdo > 0 &&
+        resolvedOdo != vehicle.mileageKm &&
+        sl.isRegistered<FleetRemoteDataSource>()) {
+      try {
+        await sl<FleetRemoteDataSource>().updateVehicleMileage(
+          vehicleId: vehicle.vehicleId,
+          mileageKm: resolvedOdo,
+        );
+      } catch (_) {}
+    }
 
     // Phase B (C1): an UNREGISTERED walk-in customer is saved with
     // their CNIC, so they show up in the customers list. A registered
@@ -231,10 +247,22 @@ class WalkInBookingService {
     try {
       final bookings = existingBookings ??
           await sl<BookingRemoteDataSource>().getShopBookings(shopId);
-      return !bookings.any((b) =>
+      final booked = bookings.any((b) =>
           b.vehicleId == vehicleId &&
           bookingOverlaps(
               pickup: pickup, returnTime: returnTime, booking: b));
+      if (booked) return false;
+      if (existingBookings == null &&
+          sl.isRegistered<MaintenanceDataSource>()) {
+        final locked = await sl<MaintenanceDataSource>().hasOverlappingLock(
+          shopId: shopId,
+          vehicleId: vehicleId,
+          start: pickup,
+          end: returnTime,
+        );
+        if (locked) return false;
+      }
+      return true;
     } catch (_) {
       return true;
     }

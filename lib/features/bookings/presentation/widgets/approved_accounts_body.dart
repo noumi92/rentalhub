@@ -198,6 +198,7 @@ class ApprovedAccountsBody extends StatelessWidget {
         final accounts = ShopPaymentAccount.visible(
           snapshot.data ?? const [],
           booking.selectedPaymentAccount,
+          selectedPaymentType: booking.advancePaymentMethod,
         );
         if (accounts.isNotEmpty) {
           return Column(

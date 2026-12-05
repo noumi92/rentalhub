@@ -96,6 +96,7 @@ import '../../features/owner/presentation/views/owner_whatsapp_credits_added_vie
 import '../../features/owner/presentation/views/owner_whatsapp_history_view.dart';
 import '../../features/owner/presentation/views/owner_whatsapp_template_preview_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_calendar_view.dart';
+import '../../features/owner/presentation/views/owner_maintenance_dashboard_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_maintenance_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_detail_view.dart';
 import '../../features/owner/presentation/views/owner_vehicle_published_view.dart';
@@ -387,7 +388,7 @@ class AppRouter {
                   }
                   return ReviewBookingRequestView(
                     bookingDraft: draft,
-                    onRequestCreated: (booking) => context.pushReplacement(
+                    onRequestCreated: (booking) => context.go(
                       RouteNames.customerBookingSuccess
                           .replaceFirst(':id', booking.bookingId),
                     ),
@@ -402,7 +403,7 @@ class AppRouter {
                   bookingId: state.pathParameters['id']!,
                   builder: (context, booking) => BookingSuccessView(
                     booking: booking,
-                    onProceedToPayment: () => context.push(
+                    onProceedToPayment: () => context.go(
                       (booking.status == 'requested'
                               ? RouteNames.customerBookingDetail
                               : RouteNames.customerPaymentProof)
@@ -835,6 +836,13 @@ class AppRouter {
                   ),
                 ),
               ),
+              // Fleet: ownerMaintenanceDashboard
+              GoRoute(
+                path: RouteNames.ownerMaintenanceDashboard,
+                builder: (context, state) => OwnerMaintenanceDashboardView(
+                  onBack: () => context.pop(),
+                ),
+              ),
               // Fleet: ownerMaintenanceVehicle
               GoRoute(
                 path: RouteNames.ownerMaintenanceVehicle,
@@ -1038,6 +1046,7 @@ class AppRouter {
                     rentAmount: extra?['rentAmount'] as int? ?? 0,
                     driverAmount: extra?['driverAmount'] as int? ?? 0,
                     nightStayAmount: extra?['nightStayAmount'] as int? ?? 0,
+                    odometerStart: extra?['odometerStart'] as int?,
                     discountAmountPkr:
                         (extra?['discountAmountPkr'] as num?)?.toDouble(),
                     advanceReceived: extra?['advanceReceived'] as int? ?? 0,
@@ -1073,7 +1082,8 @@ class AppRouter {
                     driverAmount: extra?['driverAmount'] as int? ?? 0,
                     depositMethod:
                         extra?['depositMethod'] as String? ?? 'cash',
-                    onBack: () => context.pop(),
+                    onBack: () =>
+                        context.go('${RouteNames.ownerRequests}?tab=all'),
                   );
                 },
               ),
@@ -1084,7 +1094,8 @@ class AppRouter {
                   bookingId: state.pathParameters['id']!,
                   builder: (context, booking) => OwnerBookingConfirmedView(
                     booking: booking,
-                    onBack: () => context.pop(),
+                    onBack: () =>
+                        context.go('${RouteNames.ownerRequests}?tab=all'),
                   ),
                 ),
               ),
@@ -1111,7 +1122,8 @@ class AppRouter {
                   bookingId: state.pathParameters['id']!,
                   builder: (context, booking) => OwnerRentalStartedView(
                     booking: booking,
-                    onBack: () => context.pop(),
+                    onBack: () =>
+                        context.go('${RouteNames.ownerRequests}?tab=all'),
                   ),
                 ),
               ),

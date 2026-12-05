@@ -149,12 +149,14 @@ class SecurityTotals {
 class CustomerWalletSummary {
   const CustomerWalletSummary({
     required this.advancesPaid,
+    this.balancesPaid = 0,
     required this.escrowHeld,
     required this.entries,
     this.security = const SecurityTotals(),
   });
 
   final int advancesPaid;
+  final int balancesPaid;
   final int escrowHeld;
   final List<WalletLedgerEntry> entries; // newest first
 
@@ -162,7 +164,11 @@ class CustomerWalletSummary {
   /// as [entries] (see [SecurityTotals]).
   final SecurityTotals security;
 
-  int get total => advancesPaid + escrowHeld;
+  /// Total confirmed rent paid (advances + balance settlements).
+  int get totalRentPaid => advancesPaid + balancesPaid;
+
+  /// Total customer funds tracked: confirmed rent paid + currently held escrow.
+  int get total => advancesPaid + balancesPaid + escrowHeld;
 }
 
 class CustomerWalletService {
@@ -206,22 +212,56 @@ class CustomerWalletService {
   Future<CustomerWalletSummary> _build(
       List<BookingEntity> bookings) async {
     var advancesPaid = 0;
+    var balancesPaid = 0;
     var escrowHeld = 0;
     final entries = <WalletLedgerEntry>[];
     final deposits = <SecurityDepositEntity>[];
 
     for (final b in bookings) {
+      final vehicle = b.vehicleName ?? 'Rental Car';
+      final isUnverifiedOnline =
+          b.status == 'payment_submitted' || b.status == 'rejected';
       if (b.advancePaid > 0) {
-        advancesPaid += b.advancePaid;
-        entries.add(WalletLedgerEntry(
-          title: 'Advance paid — ${b.vehicleName ?? 'Rental Car'} '
-              '(${b.bookingId})',
-          date: b.pickupTime,
-          dateLabel: 'Pickup ${_shortDate(b.pickupTime)}',
-          amount: b.advancePaid,
-          isDebit: true,
-          status: b.status == 'completed' ? 'Completed' : 'Paid',
-        ));
+        if (!isUnverifiedOnline) {
+          advancesPaid += b.advancePaid;
+        }
+        if (b.status != 'rejected') {
+          entries.add(WalletLedgerEntry(
+            title: 'Advance paid — $vehicle (${b.bookingId})',
+            date: b.proofSubmittedAt ?? b.pickupTime,
+            dateLabel: b.proofSubmittedAt != null
+                ? 'Submitted ${_shortDate(b.proofSubmittedAt!)}'
+                : 'Pickup ${_shortDate(b.pickupTime)}',
+            amount: b.advancePaid,
+            isDebit: true,
+            status: b.status == 'payment_submitted'
+                ? 'Pending Verification'
+                : b.status == 'completed'
+                    ? 'Completed'
+                    : 'Paid',
+          ));
+        }
+      }
+      if (const {'paid', 'active', 'completed', 'disputed'}
+          .contains(b.status)) {
+        final balancePaid =
+            (b.totalAmount - b.advancePaid - b.remainingBalance)
+                .clamp(0, 1 << 30);
+        if (balancePaid > 0) {
+          balancesPaid += balancePaid;
+          final paidDate =
+              b.status == 'completed' ? b.returnTime : b.pickupTime;
+          entries.add(WalletLedgerEntry(
+            title: 'Balance paid — $vehicle (${b.bookingId})',
+            date: paidDate,
+            dateLabel: b.status == 'completed'
+                ? 'Settled ${_shortDate(b.returnTime)}'
+                : 'Pickup ${_shortDate(b.pickupTime)}',
+            amount: balancePaid,
+            isDebit: true,
+            status: b.status == 'completed' ? 'Completed' : 'Paid',
+          ));
+        }
       }
       final deposit = await _deposits.getByBookingId(b.bookingId);
       if (deposit == null) continue;
@@ -229,7 +269,7 @@ class CustomerWalletService {
       if (deposit.status == 'collected') escrowHeld += deposit.amount;
       entries.addAll(securityEntriesFor(
         deposit: deposit,
-        vehicle: b.vehicleName ?? 'Rental Car',
+        vehicle: vehicle,
         bookingId: b.bookingId,
         pickupTime: b.pickupTime,
         returnTime: b.returnTime,
@@ -240,6 +280,7 @@ class CustomerWalletService {
     entries.sort((a, b) => b.date.compareTo(a.date));
     return CustomerWalletSummary(
       advancesPaid: advancesPaid,
+      balancesPaid: balancesPaid,
       escrowHeld: escrowHeld,
       security: SecurityTotals.fromDeposits(deposits),
       entries: entries,

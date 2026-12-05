@@ -45,11 +45,9 @@ class CustomerHomeData {
 
   final bool bookingsFailed;
 
-  /// Paid or on the road — the bookings view's own "Active" tab uses
-  /// the same two statuses.
-  int get activeBookings => bookings
-      .where((b) => b.status == 'paid' || b.status == 'active')
-      .length;
+  /// Bookings where the car has actually been handed over to the customer.
+  int get activeBookings =>
+      bookings.where((b) => b.status == 'active').length;
 
   /// Trips actually taken.
   int get totalTrips =>

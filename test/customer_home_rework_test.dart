@@ -200,15 +200,15 @@ void main() {
       final bookingsDs = BookingRemoteDataSource();
       final depositsDs = SecurityDepositDataSource();
       final now = DateTime.now();
-      final paid = await _makeBooking(
+      final active = await _makeBooking(
         bookingsDs,
         vehicle: 'Honda Civic RS',
         pickup: now.add(const Duration(days: 1)),
-        status: 'paid',
+        status: 'active',
         advancePaid: 5000,
       );
       await depositsDs.collect(
-        bookingId: paid.bookingId,
+        bookingId: active.bookingId,
         customerId: 'cust-101',
         shopId: 'shop-gulberg',
         amount: 10000,

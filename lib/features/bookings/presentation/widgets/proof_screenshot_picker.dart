@@ -20,8 +20,9 @@ class ProofScreenshotPicker extends StatelessWidget {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: source,
-        maxWidth: 1600,
-        imageQuality: 85,
+        maxWidth: 1200,
+        maxHeight: 1600,
+        imageQuality: 70,
       );
       if (picked != null) {
         onFileSelected(File(picked.path));

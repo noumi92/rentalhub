@@ -188,6 +188,11 @@ class _OwnerFleetViewState extends State<OwnerFleetView> {
                             title: l10n.fleetTitle,
                             subtitle: l10n.fleetSubtitle,
                             actions: [
+                              IconButton(
+                                tooltip: 'Fleet Maintenance',
+                                icon: const Icon(Icons.build_circle_outlined, color: Colors.white),
+                                onPressed: () => _pushOnce(RouteNames.ownerMaintenanceDashboard),
+                              ),
                               FleetAddVehiclePill(onPressed: _openAddVehicle),
                             ],
                           ),

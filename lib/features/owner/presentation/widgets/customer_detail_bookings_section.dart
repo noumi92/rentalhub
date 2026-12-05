@@ -7,6 +7,7 @@ import '../../../../core/utils/date_format.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/utils/booking_offer.dart';
 import '../../../bookings/utils/booking_next_step.dart';
 import 'operations/owner_add_payment_sheet.dart';
 
@@ -217,7 +218,11 @@ class _CustomerDetailBookingsSectionState
                         ),
                   ),
                   Text(
-                    l10n.amountRs(formatRs(b.totalAmount)),
+                    l10n.amountRs(formatRs(BookingOffer.effectiveTotal(
+                      shopTotal: b.totalAmount,
+                      offeredPricePkr: b.offeredPricePkr,
+                      offerStatus: b.offerStatus,
+                    ))),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                       fontFeatures: const [FontFeature.tabularFigures()],

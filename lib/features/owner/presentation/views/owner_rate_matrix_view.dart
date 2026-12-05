@@ -39,7 +39,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
   late List<VehiclePackageEntity> _packages;
   final Map<String, TextEditingController> _priceControllers = {};
   String _selectedLabel = '24h';
-  late TextEditingController _extraHourController;
+  late TextEditingController _extraHourController, _extraDayController, _outCityExtraHourController, _outCityExtraDayController;
   late bool _isSelfDrive, _isWithDriver;
   final Map<String, GlobalKey> _chipKeys = {}; late List<CityRateEntity> _cityRates;
   late Set<String> _selectedShopDefaultIds;
@@ -61,6 +61,9 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     _cityRates = List.of(v.cityRates);
     _selectedShopDefaultIds = v.selectedShopDefaultIds.toSet();
     _extraHourController = TextEditingController(text: (v.extraHourPkr ?? 600).toString());
+    _extraDayController = TextEditingController(text: (v.extraDayPkr ?? 0) > 0 ? '${v.extraDayPkr}' : '');
+    _outCityExtraHourController = TextEditingController(text: (v.outCityExtraHourPkr ?? 0) > 0 ? '${v.outCityExtraHourPkr}' : '');
+    _outCityExtraDayController = TextEditingController(text: (v.outCityExtraDayPkr ?? 0) > 0 ? '${v.outCityExtraDayPkr}' : '');
     _isSelfDrive = v.isSelfDriveAvailable;
     _isWithDriver = v.isWithDriverAvailable;
     _initialSnapshot = _snapshot();
@@ -71,14 +74,14 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     for (final c in _priceControllers.values) {
       c.dispose();
     }
-    _extraHourController.dispose();
+    _extraHourController.dispose(); _extraDayController.dispose(); _outCityExtraHourController.dispose(); _outCityExtraDayController.dispose();
     super.dispose();
   }
 
   /// One string capturing every editable value, for the dirty check.
   /// The selected chip is UI state, not data — switching packages
   /// never marks the form dirty.
-  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _extraHourController.text, '$_isSelfDrive', '$_isWithDriver', _cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(','), _selectedShopDefaultIds.join(',')].join('|');
+  String _snapshot() => [..._priceControllers.values.map((c) => c.text), _extraHourController.text, _extraDayController.text, _outCityExtraHourController.text, _outCityExtraDayController.text, '$_isSelfDrive', '$_isWithDriver', _cityRates.map((r) => '${r.city}:${r.durationHours}:${r.pricePkr}').join(','), _selectedShopDefaultIds.join(',')].join('|');
 
   bool get _isDirty => _snapshot() != _initialSnapshot;
 
@@ -133,6 +136,8 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
     // fallback values pass through the save untouched, so there is
     // nothing out-of-city left to validate here.
     if (bad(l10n.pricingExtraHourCharge, _extraHourController.text)) return false;
+    bool badOpt(String label, String text) => text.trim().isNotEmpty && bad(label, text, allowZero: true);
+    if (badOpt('In-City Extra Day Charge', _extraDayController.text) || badOpt('Out-of-City Extra Hour Charge', _outCityExtraHourController.text) || badOpt('Out-of-City Extra Day Charge', _outCityExtraDayController.text)) return false;
     return true;
   }
 
@@ -144,6 +149,7 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
       // Enabled flags are preserved as stored — this screen has no toggles for them.
       final updatedPackages = _packages.map((p) => p.copyWith(pricePkr: _priceOf(p.label) ?? p.pricePkr)).toList();
       final r = widget.vehicle.rates;
+      int optInt(TextEditingController c) => c.text.trim().isEmpty ? 0 : int.parse(c.text.trim());
       final updated = widget.vehicle.copyWith(
         packages: updatedPackages,
         rates: VehicleRatesEntity(hourly1: _priceOf('1h') ?? r.hourly1, hourly3: _priceOf('3h') ?? r.hourly3, hourly6: _priceOf('6h') ?? r.hourly6, hourly12: _priceOf('12h') ?? r.hourly12, daily24: _priceOf('24h') ?? r.daily24),
@@ -151,6 +157,9 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
         monthlyRate: _priceOf('Monthly') ?? widget.vehicle.monthlyRate,
         isSelfDriveAvailable: _isSelfDrive, isWithDriverAvailable: _isWithDriver,
         extraHourPkr: int.parse(_extraHourController.text.trim()),
+        extraDayPkr: optInt(_extraDayController),
+        outCityExtraHourPkr: optInt(_outCityExtraHourController),
+        outCityExtraDayPkr: optInt(_outCityExtraDayController),
         // Deposit / advance / fuel policy / custom rates are edited
         // elsewhere (010b / legacy data) — pass them through untouched.
         customRates: widget.vehicle.customRates,
@@ -215,8 +224,14 @@ class _OwnerRateMatrixViewState extends State<OwnerRateMatrixView> {
                       RateMatrixFieldWidget(controller: _priceControllers[selected.label]!, label: _packageTitle(l10n, selected.label), hint: l10n.amountRs(formatRs(selected.pricePkr))),
                       const SizedBox(height: 10),
                       RateMatrixFieldWidget(controller: _extraHourController, label: l10n.pricingExtraHourCharge, hint: l10n.pricingHintPerHour(l10n.amountRs(formatRs(600))), kmCap: l10n.pricingExtraHourCap),
+                      const SizedBox(height: 10),
+                      RateMatrixFieldWidget(controller: _extraDayController, label: 'In-City Extra Day Charge', hint: '${l10n.amountRs(formatRs(selected.pricePkr))}/day', kmCap: 'Extra day rate for in-city trips (defaults to 24h rate if blank)'),
                       const SizedBox(height: 18),
                       CityRatesEditor(rates: _cityRates, onChanged: (v) => setState(() => _cityRates = v), shopId: v.shopId, selectedShopDefaultIds: _selectedShopDefaultIds, onSelectionChanged: (s) => setState(() => _selectedShopDefaultIds = s)),
+                      const SizedBox(height: 14),
+                      RateMatrixFieldWidget(controller: _outCityExtraHourController, label: 'Out-of-City Extra Hour Charge', hint: l10n.pricingHintPerHour(l10n.amountRs(formatRs(800))), kmCap: 'Separate hourly extra charge for out-of-city trips'),
+                      const SizedBox(height: 10),
+                      RateMatrixFieldWidget(controller: _outCityExtraDayController, label: 'Out-of-City Extra Day Charge', hint: '${l10n.amountRs(formatRs(8000))}/day', kmCap: 'Separate daily extra charge for out-of-city trips'),
                     ],
                   ),
                 ),

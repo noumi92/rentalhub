@@ -1,26 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/utils/money_format.dart';
+import '../../../../core/widgets/out_city_package_card.dart';
 import '../../../bookings/data/datasources/booking_settings_data_source.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 
 /// The shop-defaults picker inside a per-car out-of-city editor:
-/// one checkbox row per shop default rate (city + duration +
-/// CURRENT shop price), checked when this car offers it.
-///
-/// The link is by package id ([CityRateEntity.id]): checking a row
-/// stores the default's id on the car
-/// ([VehicleEntity.selectedShopDefaultIds]); editing the default's
-/// city, duration or price keeps its id, so the link survives —
-/// and a price edit flows live to every linked car, because the
-/// price is resolved at booking time, never copied onto the car.
-/// Unchecked rows are visible but not offered for this car, and
-/// invisible to pricing.
-///
-/// Loading: pass pre-loaded [shopDefaults] (Add Vehicle, whose view
-/// already loads the settings) or a [shopId] and this widget loads
-/// the settings itself (Manage Rates, Out-of-City Rules). With no
-/// defaults at all the section renders nothing.
+/// one attractive [OutCityPackageCard] with a checkbox per shop default
+/// rate (city + duration + CURRENT shop price), checked when this car
+/// offers it.
 class ShopDefaultRatesSection extends StatefulWidget {
   const ShopDefaultRatesSection({
     super.key,
@@ -93,18 +81,24 @@ class _ShopDefaultRatesSectionState extends State<ShopDefaultRatesSection> {
         Text(
             'Tick the shop rates this car offers — prices update automatically when the shop rate changes.',
             style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 6),
-        for (final rate in defaults)
-          CheckboxListTile(
+        const SizedBox(height: 10),
+        for (final rate in defaults) ...[
+          OutCityPackageCard(
             key: ValueKey(rate.id),
-            value: widget.selectedShopDefaultIds.contains(rate.id),
-            onChanged: (v) => _toggle(rate, v ?? false),
-            controlAffinity: ListTileControlAffinity.leading,
-            contentPadding: EdgeInsets.zero,
-            dense: true,
-            title: Text(rate.summary(formatRs(rate.pricePkr)),
-                style: Theme.of(context).textTheme.bodyMedium),
+            title: rate.summary(formatRs(rate.pricePkr)),
+            subtitle:
+                'Applies to ${rate.city} (${rate.durationLabel}) — auto-updates with shop rate',
+            badgeText: rate.durationLabel,
+            chips: const ['Shop Default', 'Flat Trip Fare'],
+            isSelected: widget.selectedShopDefaultIds.contains(rate.id),
+            showCheckbox: true,
+            onTap: () => _toggle(
+              rate,
+              !widget.selectedShopDefaultIds.contains(rate.id),
+            ),
           ),
+          const SizedBox(height: 8),
+        ],
       ],
     );
   }

@@ -49,7 +49,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required this.paymentMethod,
     this.depositAmountPkr,
     required this.depositMethod,
-    required this.addRemainingToDues,
+    required this.addRemainingToDues, this.odometerStart,
     this.onBack,
   });
 
@@ -77,7 +77,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
   final String paymentMethod;
   final double? depositAmountPkr;
   final String depositMethod;
-  final bool addRemainingToDues;
+  final bool addRemainingToDues; final int? odometerStart;
   final VoidCallback? onBack;
 
   /// Opens step 4 for a validated manual booking draft, routed
@@ -106,7 +106,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
     required String paymentMethod,
     double? depositAmountPkr,
     required String depositMethod,
-    required bool addRemainingToDues,
+    required bool addRemainingToDues, int? odometerStart,
   }) {
     context.push(RouteNames.ownerManualBookingConfirm, extra: <String, dynamic>{
       'customerId': customerId, 'customerName': customerName, 'customerPhone': customerPhone, 'customerCnic': customerCnic, 'guarantor': guarantor,
@@ -114,7 +114,7 @@ class OwnerManualBookingConfirmView extends StatefulWidget {
       'pickupTime': pickupTime, 'returnTime': returnTime, 'cityRate': cityRate,
       'rentAmount': rentAmount, 'driverAmount': driverAmount, 'nightStayAmount': nightStayAmount, 'discountAmountPkr': discountAmountPkr,
       'advanceReceived': advanceReceived, 'advancePercent': advancePercent, 'paymentMethod': paymentMethod,
-      'depositAmountPkr': depositAmountPkr, 'depositMethod': depositMethod, 'addRemainingToDues': addRemainingToDues,
+      'depositAmountPkr': depositAmountPkr, 'depositMethod': depositMethod, 'addRemainingToDues': addRemainingToDues, 'odometerStart': odometerStart,
     });
   }
 
@@ -155,7 +155,7 @@ class _OwnerManualBookingConfirmViewState
         advanceRequired: _advanceRequired, pickupTime: widget.pickupTime, returnTime: widget.returnTime,
         tripType: widget.isOutOfCity ? 'out_of_city' : 'in_city', cityRateSummary: widget.cityRate?.summary(formatRs(widget.cityRate!.pricePkr)), advanceReceived: widget.advanceReceived,
         customerId: widget.customerId, depositAmountPkr: widget.depositAmountPkr, discountAmountPkr: widget.discountAmountPkr,
-        paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod,
+        paymentMethod: widget.paymentMethod, depositMethod: widget.depositMethod, odometerStart: widget.odometerStart,
       );
       if (!mounted) return;
       AppFeedback.showSuccess(context, l10n.manualBookingRegistered(booking.bookingId));

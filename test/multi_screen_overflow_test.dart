@@ -259,10 +259,13 @@ void main() {
       expect(find.text('Add Vehicle - Specs'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // Audit §5: step 1 now requires a valid plate (it used to ship
-      // prefilled with the sample plate LEA-23-4567).
-      await tester.ensureVisible(find.byType(TextField).last);
-      await tester.enterText(find.byType(TextField).last, 'LEA-23-4567');
+      // Step 1 requires both a valid plate and a current odometer reading.
+      final plateField = find.byType(TextField).at(2);
+      await tester.ensureVisible(plateField);
+      await tester.enterText(plateField, 'LEA-23-4567');
+      final odoField = find.byKey(const ValueKey('add_vehicle_odometer_field'));
+      await tester.ensureVisible(odoField);
+      await tester.enterText(odoField, '42500');
       await tester.pumpAndSettle();
 
       // Step 2: Photos & Registration

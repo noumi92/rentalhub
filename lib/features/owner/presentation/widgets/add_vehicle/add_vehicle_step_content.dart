@@ -115,6 +115,7 @@ class AddVehicleSpecsStep extends StatelessWidget {
     required this.onCategoryChanged,
     required this.plateController,
     required this.onPlateChanged,
+    this.odometerController,
     required this.isAutomatic,
     required this.onTransmissionChanged,
     required this.fuelType,
@@ -137,6 +138,7 @@ class AddVehicleSpecsStep extends StatelessWidget {
   final ValueChanged<String> onCategoryChanged;
   final TextEditingController plateController;
   final VoidCallback onPlateChanged;
+  final TextEditingController? odometerController;
   final bool isAutomatic;
   final ValueChanged<bool> onTransmissionChanged;
   final String fuelType;
@@ -163,6 +165,7 @@ class AddVehicleSpecsStep extends StatelessWidget {
       categories: OwnerVehicleConstants.categories,
       plateController: plateController,
       onPlateChanged: onPlateChanged,
+      odometerController: odometerController,
       isAutomatic: isAutomatic,
       onTransmissionChanged: onTransmissionChanged,
       fuelType: fuelType,
@@ -389,6 +392,7 @@ class AddVehicleReviewStep extends StatelessWidget {
     required this.selectedYear,
     required this.color,
     required this.plateNumber,
+    this.odometerKm,
     required this.isAutomatic,
     required this.fuelType,
     required this.seats,
@@ -414,6 +418,7 @@ class AddVehicleReviewStep extends StatelessWidget {
   final int selectedYear;
   final String color;
   final String plateNumber;
+  final int? odometerKm;
   final bool isAutomatic;
   final String fuelType;
   final int seats;
@@ -438,6 +443,7 @@ class AddVehicleReviewStep extends StatelessWidget {
       selectedYear: selectedYear,
       color: color,
       plateNumber: plateNumber,
+      odometerKm: odometerKm,
       isAutomatic: isAutomatic,
       fuelType: fuelType,
       seats: seats,

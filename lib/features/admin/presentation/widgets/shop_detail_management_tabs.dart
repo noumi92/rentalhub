@@ -146,8 +146,8 @@ class _ShopDetailBookingsTabState extends State<ShopDetailBookingsTab> {
     final total = _bookings.length;
     final onlineCount = _bookings.where((b) => b.origin != 'walk_in').length;
     final walkInCount = total - onlineCount;
-    final pendingCount = _count({'requested', 'approved', 'payment_submitted'});
-    final activeCount = _count({'paid', 'active'});
+    final pendingCount = _count({'requested', 'approved', 'payment_submitted', 'paid'});
+    final activeCount = _count({'active'});
     final completedCount = _count({'completed'});
     final cancelledCount = _count({'cancelled', 'rejected'});
     final disputedCount = _count({'disputed'});
@@ -174,7 +174,7 @@ class _ShopDetailBookingsTabState extends State<ShopDetailBookingsTab> {
       AdminKpiCard(
         title: l10n.active,
         value: '$activeCount',
-        changeLabel: '${l10n.statusPaid} & ${l10n.active}',
+        changeLabel: l10n.active,
         icon: Icons.directions_car_rounded,
         accentColor: success,
       ),

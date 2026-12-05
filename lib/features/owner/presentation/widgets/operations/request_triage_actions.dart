@@ -123,20 +123,29 @@ class RequestTriageActions extends StatelessWidget {
     switch (step.kind) {
       case BookingNextStepKind.verifyProof:
         if (!showActions) return const SizedBox.shrink();
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: isProcessing ? null : onVerifyProof,
-            icon: const Icon(Icons.fact_check_rounded, size: 18),
-            label: Text(l10n.requestsVerifyProof),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
-              minimumSize: const Size(0, 48),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: isProcessing ? null : onVerifyProof,
+                icon: const Icon(Icons.fact_check_rounded, size: 18),
+                label: Text(l10n.requestsVerifyProof),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(0, 48),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
             ),
-          ),
+            if (_showCancel) ...[
+              const SizedBox(height: 10),
+              _cancelButton(context, l10n),
+            ],
+          ],
         );
       case BookingNextStepKind.approve:
         if (!showActions) return const SizedBox.shrink();

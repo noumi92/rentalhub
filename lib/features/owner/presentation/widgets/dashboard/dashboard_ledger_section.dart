@@ -5,6 +5,7 @@ import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/routing/route_names.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/utils/booking_offer.dart';
 import 'dashboard_ledger_item.dart';
 
 /// E1: the dashboard's "Completed Trip Ledger & Settlements" section,
@@ -49,7 +50,11 @@ class DashboardLedgerSection extends StatelessWidget {
                 bookingId: b.bookingId,
                 vehicleName: b.vehicleName ?? l10n.dashboardLedgerVehicle,
                 customerName: b.customerName ?? l10n.dashboardLedgerCustomer,
-                amount: b.totalAmount,
+                amount: BookingOffer.effectiveTotal(
+                  shopTotal: b.totalAmount,
+                  offeredPricePkr: b.offeredPricePkr,
+                  offerStatus: b.offerStatus,
+                ),
                 status: b.status,
               )),
         // Audit fix (§2): the ledger shows the newest 8 only — a

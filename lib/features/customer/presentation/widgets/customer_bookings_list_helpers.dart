@@ -49,9 +49,10 @@ List<String> customerBookingTabs(AppLocalizations l10n) => [
     ];
 
 /// The bookings shown under [tab]: Pending groups `requested` +
-/// `payment_submitted`, Active groups `paid` + `active`, Done
-/// groups `completed` + `cancelled` + `rejected`, Disputed is an
-/// exact match, and anything else (tab 0) is All.
+/// `payment_submitted`, Approved groups `approved` + `paid` (confirmed
+/// awaiting handover), Active is strictly `active` (car handed over to
+/// customer), Done groups `completed` + `cancelled` + `rejected`,
+/// Disputed is an exact match, and anything else (tab 0) is All.
 List<BookingEntity> filterCustomerBookings(List<BookingEntity> all, int tab) {
   switch (tab) {
     case 1:
@@ -60,11 +61,11 @@ List<BookingEntity> filterCustomerBookings(List<BookingEntity> all, int tab) {
               b.status == 'requested' || b.status == 'payment_submitted')
           .toList();
     case 2:
-      return all.where((b) => b.status == 'approved').toList();
-    case 3:
       return all
-          .where((b) => b.status == 'paid' || b.status == 'active')
+          .where((b) => b.status == 'approved' || b.status == 'paid')
           .toList();
+    case 3:
+      return all.where((b) => b.status == 'active').toList();
     case 4:
       return all.where((b) => b.status == 'disputed').toList();
     case 5:

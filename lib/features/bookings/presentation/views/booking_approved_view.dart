@@ -3,6 +3,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../core/widgets/debounced_button.dart';
 import '../../domain/entities/booking_entity.dart';
+import '../widgets/booking_stage_progress_bar.dart';
 import '../widgets/booking_summary_card.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../core/utils/money_format.dart';
@@ -87,6 +88,8 @@ class BookingApprovedView extends StatelessWidget {
                         ],
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    BookingStageProgressBar(status: booking.status, isOwner: false),
                     const SizedBox(height: 16),
                     BookingSummaryCard(
                       // CU-M12: a missing field renders '—', never a

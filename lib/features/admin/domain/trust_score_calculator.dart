@@ -28,6 +28,7 @@ class TrustScoreBreakdown {
     required this.ratings,
     required this.punctuality,
     required this.conduct,
+    this.abandonment = 0.0,
     required this.total,
   });
 
@@ -37,6 +38,7 @@ class TrustScoreBreakdown {
   final double ratings;
   final double punctuality;
   final double conduct;
+  final double abandonment;
   final double total;
 }
 
@@ -48,6 +50,7 @@ abstract final class TrustScoreCalculator {
     required int onTimeReturns,
     required int lateReturns,
     required int adverseEvents,
+    int abandonedBookings = 0,
   }) {
     const base = 2.5;
     final kyc = switch (kycStatus) {
@@ -65,8 +68,9 @@ abstract final class TrustScoreCalculator {
         ? 0.0
         : ((onTimeReturns - lateReturns) * 0.1).clamp(-0.5, 0.5);
     final conduct = (-0.5 * adverseEvents).clamp(-1.0, 0.0);
+    final abandonment = (-0.15 * abandonedBookings).clamp(-0.6, 0.0);
     final total =
-        (base + kyc + trips + ratings + punctuality + conduct)
+        (base + kyc + trips + ratings + punctuality + conduct + abandonment)
             .clamp(0.0, 5.0);
     return TrustScoreBreakdown(
       base: base,
@@ -75,6 +79,7 @@ abstract final class TrustScoreCalculator {
       ratings: ratings,
       punctuality: punctuality,
       conduct: conduct,
+      abandonment: abandonment,
       total: total,
     );
   }

@@ -391,31 +391,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Blacklisted'), findsOneWidget);
       expect(find.textContaining('Warning:'), findsOneWidget);
-    });
-
-    testWidgets('history button opens the popup with the KPIs',
-        (tester) async {
-      await tester.pumpWidget(wrap(OfferSection(
-        booking: modelFor(
-          'RH-o7',
-          offered: 7000,
-          offerStatus: 'pending',
-          cnic: '35202-1234567-1',
-        ),
-        historyLoader: history,
-        isBlacklisted: false,
-      )));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('View customer history'));
-      await tester.pumpAndSettle();
-      expect(find.text('Total bookings'), findsOneWidget);
-      // 2 completed of 3 finished trips = 67% → Mixed history.
-      expect(find.text('Mixed history'), findsOneWidget);
+      // Redundant 'View customer history' button removed in favor of Scan Customer card.
+      expect(find.text('View customer history'), findsNothing);
     });
   });
 
   group('CustomerHistoryPopup', () {
-    testWidgets('KPIs from real bookings; empty history says so',
+    testWidgets('shows CNIC status, completed bookings, shops and rating bar',
         (tester) async {
       await tester.pumpWidget(wrap(Builder(
         builder: (context) => FilledButton(
@@ -429,6 +411,13 @@ void main() {
               historyBooking('b2', 'completed', 5000),
               historyBooking('b3', 'cancelled', 9000),
             ],
+            reviewsLoader: (_) async => [
+              {
+                'punctualityRating': 5,
+                'careRating': 5,
+                'behaviorRating': 4,
+              },
+            ],
             isBlacklisted: false,
           ),
           child: const Text('Open'),
@@ -437,12 +426,15 @@ void main() {
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
       expect(find.text('Ayesha Khan'), findsOneWidget);
-      // 2 completed of 3 finished trips = 67% → Mixed history.
-      expect(find.text('Mixed history'), findsOneWidget);
-      expect(find.text('Total spent'), findsOneWidget);
-      expect(find.text('Rs. 14,000'), findsOneWidget);
-      expect(find.text('Completion rate'), findsOneWidget);
-      expect(find.text('67%'), findsOneWidget);
+      expect(find.text('CNIC Not in Blacklist'), findsOneWidget);
+      expect(find.text('Completed Bookings'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('Rented From'), findsOneWidget);
+      expect(find.text('1 Shop'), findsOneWidget);
+      expect(find.text('Abandoned / Incomplete'), findsOneWidget);
+      expect(find.text('4.7 / 5.0'), findsOneWidget);
+      expect(find.text('Final Trust Score'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
@@ -453,6 +445,7 @@ void main() {
             customerId: 'cust-new',
             customerName: 'New Customer',
             historyLoader: (_) async => [],
+            reviewsLoader: (_) async => [],
             isBlacklisted: false,
           ),
           child: const Text('Open'),
@@ -460,11 +453,13 @@ void main() {
       )));
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      expect(find.text('No previous bookings yet.'), findsOneWidget);
-      expect(find.text('No history yet — first booking'), findsOneWidget);
+      expect(find.text('0'), findsWidgets);
+      expect(find.text('0 Shops'), findsOneWidget);
+      expect(find.text('No Ratings Yet'), findsOneWidget);
+      expect(find.text('Final Trust Score'), findsOneWidget);
     });
 
-    testWidgets('blacklisted credibility wins over a good record',
+    testWidgets('blacklisted status shows blacklist warning banner',
         (tester) async {
       await tester.pumpWidget(wrap(Builder(
         builder: (context) => FilledButton(
@@ -475,6 +470,7 @@ void main() {
             historyLoader: (_) async => [
               historyBooking('b1', 'completed', 9000),
             ],
+            reviewsLoader: (_) async => [],
             isBlacklisted: true,
           ),
           child: const Text('Open'),
@@ -482,10 +478,8 @@ void main() {
       )));
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Low credibility — on the shared blacklist'),
-        findsOneWidget,
-      );
+      expect(find.text('CNIC is in Blacklist'), findsOneWidget);
+      expect(find.textContaining('shared blacklist'), findsOneWidget);
     });
   });
 

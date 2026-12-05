@@ -14,6 +14,7 @@ class VehicleReviewStepWidget extends StatelessWidget {
   final int selectedYear;
   final String color;
   final String plateNumber;
+  final int? odometerKm;
   final bool isAutomatic;
   final String fuelType;
   final int seats;
@@ -23,19 +24,8 @@ class VehicleReviewStepWidget extends StatelessWidget {
   /// before publishing. Entries are "Label: filename".
   final List<String> documentNames;
   final int dailyRate;
-  /// Worker A (2026-11-21): the shop's booking-settings driver
-  /// rate (Rs/day). Null (unset) adds nothing to the day rate.
   final int? driverRatePerDayPkr;
-
-  /// Audit §5 (O08): the Monthly package rate, when the owner set
-  /// one — the "Your Earning" row below is computed from it and only
-  /// renders when it is greater than zero.
   final int monthlyRate;
-
-  /// Audit §5 (O08): Delivery & Collection, Discounts and Insurance
-  /// rows render ONLY when the caller supplies the underlying data.
-  /// The add-vehicle flow has no delivery setting, discount or
-  /// insurance date, so those rows are omitted there — never invented.
   final String? deliveryNote;
   final String? discountNote;
   final String? insuranceNote;
@@ -56,6 +46,7 @@ class VehicleReviewStepWidget extends StatelessWidget {
     required this.selectedYear,
     required this.color,
     required this.plateNumber,
+    this.odometerKm,
     required this.isAutomatic,
     required this.fuelType,
     required this.seats,
@@ -131,6 +122,8 @@ class VehicleReviewStepWidget extends StatelessWidget {
                     _reviewSpec(context, l10n.addVehicleReviewGear, isAutomatic ? l10n.addVehicleReviewAuto : l10n.addVehicleManual),
                     _reviewSpec(context, l10n.addVehicleReviewFuel, fuelType),
                     _reviewSpec(context, l10n.addVehicleReviewSeats, '$seats'),
+                    if (odometerKm != null && odometerKm! > 0)
+                      _reviewSpec(context, 'Odometer', '${formatRs(odometerKm!)} km'),
                   ],
                 ),
                 const Divider(height: 24),

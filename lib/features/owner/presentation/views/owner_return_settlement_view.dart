@@ -73,7 +73,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
   int _extraKmPkr = 100;
   int _extraHourPkr = 0, _dailyRatePkr = 0;
   PerKmPricing _perKmPricing = const PerKmPricing();
-  String _condition = 'good';
+  String _condition = 'good'; bool _holdForMaintenance = false;
   Map<String, String?> _returnPhotos = const {'front': null, 'back': null, 'left': null, 'right': null};
   ({int amount, String? method}) _collected = (amount: 0, method: null);
   ({int amount, String? method}) _extraFareCollected = (amount: 0, method: null);
@@ -182,7 +182,7 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
         condition: _condition, returnPhotoUrls: _returnPhotos, deductibleDamage: _deductibleDamage, extraCharges: _extraCharges,
         remainingRentCollected: _collected.amount, paymentMethod: _collected.method, perKmSettlement: _perKm,
         extraFareCollected: _extraFareCollected.amount, extraFarePaymentMethod: _extraFareCollected.method,
-        overtimeFeeOverride: _lateFeeOverride, excessKmFeeOverride: _mileageFeeOverride,
+        overtimeFeeOverride: _lateFeeOverride, excessKmFeeOverride: _mileageFeeOverride, holdForMaintenance: _holdForMaintenance,
       );
       if (mounted) {
         AppFeedback.showSuccess(context, l10n.returnSettled(formatRs(breakdown.netRefund)));
@@ -217,11 +217,11 @@ class _OwnerReturnSettlementViewState extends State<OwnerReturnSettlementView> {
                   child: Column(
                     children: [
                     // Finish build (O25): the landing moved to its own route (/owner/return-landing/:id) — this view now starts directly at the inspection.
-                    ReturnConditionSelector(bookingId: widget.booking.bookingId, condition: _condition, onChanged: (c) => setState(() => _condition = c), onReturnedFromDamage: _loadRealValues),
+                    ReturnConditionSelector(bookingId: widget.booking.bookingId, condition: _condition, onChanged: (c) => setState(() => _condition = c), onReturnedFromDamage: _loadRealValues, holdForMaintenance: _holdForMaintenance, onHoldForMaintenanceChanged: (v) => setState(() => _holdForMaintenance = v)),
                       const SizedBox(height: 16),
                       ExteriorPhotoPicker(bookingId: widget.booking.bookingId, shopId: widget.booking.shopId, photos: _returnPhotos, targetCollection: 'return_settlements', onChanged: (photos) => setState(() => _returnPhotos = photos)),
                       const SizedBox(height: 16),
-                      FuelOdometerInputWidget(title: l10n.returnTelemetryTitle, odometerController: _returnOdometerController, selectedFuel: _returnFuel, onFuelSelected: (f) { final sug = SettlementCalculator.fuelDeficitFor(f, handoverFuelLevel: _handoverFuelLevel); _fuelChargeTouched = false; _fuelChargeController.text = sug > 0 ? '$sug' : ''; setState(() => _returnFuel = f); }),
+                      FuelOdometerInputWidget(title: l10n.returnTelemetryTitle, odometerController: _returnOdometerController, pickupOdometer: _initialOdometer, selectedFuel: _returnFuel, onFuelSelected: (f) { final sug = SettlementCalculator.fuelDeficitFor(f, handoverFuelLevel: _handoverFuelLevel); _fuelChargeTouched = false; _fuelChargeController.text = sug > 0 ? '$sug' : ''; setState(() => _returnFuel = f); }),
                       ReturnFuelAdjustmentCard(handoverFuelLevel: _handoverFuelLevel, returnFuelLevel: _returnFuel, controller: _fuelChargeController, onChanged: (_) => setState(() => _fuelChargeTouched = true)),
                       if (_handoverDamageNotes.isNotEmpty) ...[const SizedBox(height: 12), HandoverNotesBanner(notes: _handoverDamageNotes)],
                       const SizedBox(height: 16),

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/theme/card_decoration.dart';
+import '../../../../../core/utils/money_format.dart';
 
 class FuelOdometerInputWidget extends StatelessWidget {
   final TextEditingController odometerController;
   final String selectedFuel;
   final ValueChanged<String> onFuelSelected;
   final String? title;
+  final int? pickupOdometer;
 
   const FuelOdometerInputWidget({
     super.key,
@@ -15,6 +17,7 @@ class FuelOdometerInputWidget extends StatelessWidget {
     required this.selectedFuel,
     required this.onFuelSelected,
     this.title,
+    this.pickupOdometer,
   });
 
   @override
@@ -39,6 +42,47 @@ class FuelOdometerInputWidget extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 12),
+          if (pickupOdometer != null && pickupOdometer! > 0) ...[
+            Builder(builder: (context) {
+              final cs = Theme.of(context).colorScheme;
+              final current = int.tryParse(odometerController.text.trim());
+              final driven = current != null && current >= pickupOdometer!
+                  ? current - pickupOdometer!
+                  : null;
+              return Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.speed_rounded, size: 16, color: cs.primary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'Pickup: ${formatRs(pickupOdometer!)} km',
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelMedium
+                            ?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    if (driven != null)
+                      Text(
+                        'Driven: ${formatRs(driven)} km',
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: cs.primary,
+                            ),
+                      ),
+                  ],
+                ),
+              );
+            }),
+          ],
           Text(l10n.handoverOdometerLabel,
               style: Theme.of(context)
                   .textTheme

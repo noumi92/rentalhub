@@ -23,6 +23,7 @@ class ShopPaymentAccounts extends StatelessWidget {
     this.title,
     this.singleLine = false,
     this.selectedPaymentAccount,
+    this.selectedPaymentType,
   });
 
   final String shopId;
@@ -40,6 +41,7 @@ class ShopPaymentAccounts extends StatelessWidget {
   /// When set (owner assigned a specific account on approval), filter
   /// to that account (falling back to all accounts if removed).
   final String? selectedPaymentAccount;
+  final String? selectedPaymentType;
 
   Future<Map<String, dynamic>?> _getShopData() async {
     try {
@@ -92,9 +94,19 @@ class ShopPaymentAccounts extends StatelessWidget {
           return (method: methodTitle, number: number, type: type);
         }).where((a) => a.number.isNotEmpty).toList();
         final assigned = selectedPaymentAccount?.trim();
-        final matched = (assigned != null && assigned.isNotEmpty)
-            ? accounts.where((a) => a.number == assigned).toList()
-            : const [];
+        final rawType = selectedPaymentType?.trim().toLowerCase();
+        final normType = rawType == 'bank_transfer' ? 'bank' : rawType;
+        List<({String method, String number, String type})> matched = const [];
+        if (assigned != null && assigned.isNotEmpty) {
+          if (normType != null && normType.isNotEmpty) {
+            matched = accounts
+                .where((a) => a.number.trim() == assigned && a.type == normType)
+                .toList();
+          }
+          if (matched.isEmpty) {
+            matched = accounts.where((a) => a.number.trim() == assigned).toList();
+          }
+        }
         final shown = matched.isNotEmpty ? matched : accounts;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

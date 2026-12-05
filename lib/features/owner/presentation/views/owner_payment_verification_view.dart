@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/presentation/widgets/booking_stage_progress_bar.dart';
 import '../../../bookings/presentation/widgets/proof_image_viewer.dart';
 import '../../../bookings/presentation/widgets/shop_payment_accounts.dart';
 import '../../../trust/data/services/trust_score_service.dart';
@@ -54,7 +55,7 @@ class _OwnerPaymentVerificationViewState
   /// excess (the booking kept a balance due already paid).
   final _amountController = TextEditingController();
 
-  int get _verifiedAmount => (int.tryParse(_amountController.text.trim()) ?? _booking.advanceRequired).clamp(0, _booking.totalAmount);
+  int get _verifiedAmount => (int.tryParse(_amountController.text.replaceAll(RegExp(r'[^\d]'), '')) ?? _booking.advanceRequired).clamp(0, _booking.totalAmount);
 
   /// PW-18: the customer risk context (live trust score, KYC state,
   /// prior trips) for the money decision. Null until loaded.
@@ -82,7 +83,7 @@ class _OwnerPaymentVerificationViewState
 
   Future<void> _approve() async {
   final l10n = AppLocalizations.of(context)!;
-    final amount = int.tryParse(_amountController.text.trim());
+    final amount = int.tryParse(_amountController.text.replaceAll(RegExp(r'[^\d]'), ''));
     if (amount == null || amount <= 0) { AppFeedback.showError(context, l10n.manualBookingAmountInvalid); return; }
     setState(() => _processing = true);
     try {
@@ -188,6 +189,8 @@ class _OwnerPaymentVerificationViewState
                       ),
                     ),
                     const SizedBox(height: 14),
+                    BookingStageProgressBar(status: b.status, isOwner: true),
+                    const SizedBox(height: 14),
                     PaymentVerificationSummary(booking: b, trust: _trust),
                     const SizedBox(height: 14),
                     // Audit §5 item 2 (O15): fare breakdown — daily
@@ -202,6 +205,7 @@ class _OwnerPaymentVerificationViewState
                       shopId: b.shopId,
                       title: l10n.paymentAccountsDirect,
                       selectedPaymentAccount: b.selectedPaymentAccount,
+                      selectedPaymentType: b.advancePaymentMethod,
                     ),
                     const SizedBox(height: 14),
                     Text(l10n.paymentVerificationScreenshotTitle, style: Theme.of(context) .textTheme .titleSmall ?.copyWith(fontWeight: FontWeight.w600)),

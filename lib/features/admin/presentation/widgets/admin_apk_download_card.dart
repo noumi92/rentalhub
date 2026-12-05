@@ -254,8 +254,31 @@ class _AdminApkDownloadCardState extends State<AdminApkDownloadCard> {
                     child: FilledButton.icon(
                       onPressed: _download,
                       icon: const Icon(Icons.download_rounded),
-                      label: Text(l10n?.admin2_apkDownloadButton ??
-                          'Download APK'),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 12, horizontal: 16),
+                      ),
+                      label: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n?.admin2_apkDownloadButton ??
+                              'Download APK'),
+                          if (_buttonFooter(_info!) != null)
+                            Text(
+                              _buttonFooter(_info!)!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimary
+                                        .withValues(alpha: 0.9),
+                                  ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -283,11 +306,24 @@ class _AdminApkDownloadCardState extends State<AdminApkDownloadCard> {
     return code.toString();
   }
 
+  String? _buttonFooter(AppReleaseInfo info) {
+    final parts = <String>[
+      if (info.build != null) 'Build #${info.build}',
+      if (info.updatedAt != null) _formatUpdated(info.updatedAt!),
+    ];
+    return parts.isEmpty ? null : parts.join(' • ');
+  }
+
   String _formatUpdated(DateTime updatedAt) {
-    final utc = updatedAt.toUtc();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${utc.year}-${two(utc.month)}-${two(utc.day)} '
-        '${two(utc.hour)}:${two(utc.minute)} UTC';
+    final pkt = updatedAt.toUtc().add(const Duration(hours: 5));
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final hour12 = pkt.hour % 12 == 0 ? 12 : pkt.hour % 12;
+    final ampm = pkt.hour >= 12 ? 'PM' : 'AM';
+    final min = pkt.minute.toString().padLeft(2, '0');
+    return '${pkt.day} ${months[pkt.month - 1]} ${pkt.year}, $hour12:$min $ampm PKT';
   }
 
   Widget _row(String label, String value) {

@@ -30,6 +30,7 @@ class _FakeStorageClient extends CPanelStorageClient {
     required String userUid,
     required String folder,
     Duration timeout = const Duration(seconds: 60),
+    void Function(double progress)? onProgress,
   }) async =>
       '$folder/${file.path.split('/').last}';
 }

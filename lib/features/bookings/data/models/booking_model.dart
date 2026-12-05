@@ -61,6 +61,8 @@ class BookingModel extends BookingEntity {
     super.offerStatus,
     super.pendingExtension,
     super.extensions,
+    super.odometerStart,
+    super.odometerEnd,
   });
 
   Map<String, dynamic> toMap() {
@@ -117,6 +119,8 @@ class BookingModel extends BookingEntity {
       if (pendingExtension != null) 'pendingExtension': pendingExtension!.toMap(),
       if (extensions.isNotEmpty)
         'extensions': extensions.map((e) => e.toMap()).toList(),
+      if (odometerStart != null) 'odometerStart': odometerStart,
+      if (odometerEnd != null) 'odometerEnd': odometerEnd,
     };
   }
 
@@ -179,6 +183,8 @@ class BookingModel extends BookingEntity {
               .whereType<BookingExtensionEntity>()
               .toList() ??
           const [],
+      odometerStart: (map['odometerStart'] as num?)?.toInt(),
+      odometerEnd: (map['odometerEnd'] as num?)?.toInt(),
     );
   }
 
@@ -230,6 +236,8 @@ class BookingModel extends BookingEntity {
       offerStatus: entity.offerStatus,
       pendingExtension: entity.pendingExtension,
       extensions: entity.extensions,
+      odometerStart: entity.odometerStart,
+      odometerEnd: entity.odometerEnd,
     );
   }
 }

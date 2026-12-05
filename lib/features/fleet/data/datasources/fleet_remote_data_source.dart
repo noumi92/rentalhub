@@ -432,6 +432,34 @@ class FleetRemoteDataSource {
     if (!written) await _queueVehicleWrite(vehicleId, fields);
   }
 
+  /// Updates optional compliance document expiry dates on a vehicle.
+  Future<void> updateVehicleComplianceExpiries({
+    required String vehicleId,
+    DateTime? insuranceExpiryDate,
+    DateTime? tokenTaxExpiryDate,
+    DateTime? fitnessCertExpiryDate,
+  }) async {
+    final idx = _inMemoryVehicles.indexWhere((v) => v.vehicleId == vehicleId);
+    if (idx != -1) {
+      _inMemoryVehicles[idx] = _inMemoryVehicles[idx].copyWith(
+        insuranceExpiryDate: insuranceExpiryDate,
+        tokenTaxExpiryDate: tokenTaxExpiryDate,
+        fitnessCertExpiryDate: fitnessCertExpiryDate,
+      );
+    }
+    final fields = <String, dynamic>{
+      if (insuranceExpiryDate != null)
+        'insuranceExpiryDate': insuranceExpiryDate.toIso8601String(),
+      if (tokenTaxExpiryDate != null)
+        'tokenTaxExpiryDate': tokenTaxExpiryDate.toIso8601String(),
+      if (fitnessCertExpiryDate != null)
+        'fitnessCertExpiryDate': fitnessCertExpiryDate.toIso8601String(),
+    };
+    if (fields.isEmpty) return;
+    final written = await _writeVehicleDoc(vehicleId, fields);
+    if (!written) await _queueVehicleWrite(vehicleId, fields);
+  }
+
   /// Phase B (F1): the odometer advances by the trip at return, so
   /// the fleet's mileage stays true instead of freezing at the
   /// value recorded when the car was added.
@@ -508,6 +536,12 @@ class FleetRemoteDataSource {
         'advance_percent': map['advance_percent'],
       if (map['extraHourPkr'] != null)
         'extraHourPkr': map['extraHourPkr'],
+      if (map['extraDayPkr'] != null)
+        'extraDayPkr': map['extraDayPkr'],
+      if (map['outCityExtraHourPkr'] != null)
+        'outCityExtraHourPkr': map['outCityExtraHourPkr'],
+      if (map['outCityExtraDayPkr'] != null)
+        'outCityExtraDayPkr': map['outCityExtraDayPkr'],
       if (map['withDriverSurchargePkr'] != null)
         'withDriverSurchargePkr': map['withDriverSurchargePkr'],
       if (map['fuelPolicy'] != null) 'fuelPolicy': map['fuelPolicy'],

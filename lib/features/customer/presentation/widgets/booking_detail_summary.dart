@@ -45,6 +45,17 @@ class BookingDetailSummary extends StatelessWidget {
             _row(context, l10n.summaryKmIncluded, '${b.kmLimit} km'),
           _row(context, l10n.pickupLabel, _formatDateTime(context, b.pickupTime)),
           _row(context, l10n.summaryReturn, _formatDateTime(context, b.returnTime)),
+          if (b.odometerStart != null)
+            _row(context, 'Start Odometer', '${formatRs(b.odometerStart!)} km'),
+          if (b.odometerEnd != null)
+            _row(context, 'Return Odometer', '${formatRs(b.odometerEnd!)} km'),
+          if (b.mileageDrivenKm != null)
+            _row(
+              context,
+              'Total Mileage',
+              '${formatRs(b.mileageDrivenKm!)} km',
+              bold: true,
+            ),
           const Divider(height: 18),
           if (b.hasPendingOffer) ...[
             _row(context, 'Your Offer (Pending)', l10n.amountRs(formatRs(b.offeredPricePkr!)), bold: true),
@@ -63,6 +74,25 @@ class BookingDetailSummary extends StatelessWidget {
           _row(context, l10n.summaryAdvanceRequired, l10n.amountRs(formatRs(b.hasPendingOffer && b.totalAmount > 0 ? (b.offeredPricePkr! * b.advanceRequired / b.totalAmount).round().clamp(0, b.offeredPricePkr!) : b.advanceRequired))),
           _row(context, l10n.summaryAdvancePaid, l10n.amountRs(formatRs(b.advancePaid))),
           _row(context, l10n.summaryRemaining, l10n.amountRs(formatRs(b.hasPendingOffer ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30) : b.remainingBalance)), bold: true),
+          if ((b.advancePaymentMethod ?? '').trim().isNotEmpty ||
+              (b.selectedPaymentAccount ?? '').trim().isNotEmpty)
+            _row(
+              context,
+              'Payment Channel',
+              [
+                if ((b.advancePaymentMethod ?? '').trim().isNotEmpty)
+                  switch (b.advancePaymentMethod!.trim().toLowerCase()) {
+                    'jazzcash' => 'JazzCash',
+                    'easypaisa' => 'EasyPaisa',
+                    'bank' => 'Bank Transfer',
+                    'cash' => 'Cash',
+                    final other => other,
+                  },
+                if ((b.selectedPaymentAccount ?? '').trim().isNotEmpty)
+                  b.selectedPaymentAccount!.trim(),
+              ].join(' • '),
+              bold: true,
+            ),
           if (b.hasPendingExtension && b.pendingExtension != null) ...[
             const Divider(height: 16),
             _row(context, 'Extension (Pending)', '${b.pendingExtension!.summaryLabel} • +${l10n.amountRs(formatRs(b.pendingExtension!.extraAmountPkr))}'),

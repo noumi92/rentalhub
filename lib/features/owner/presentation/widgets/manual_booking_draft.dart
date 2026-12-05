@@ -54,6 +54,7 @@ class ManualBookingDraft {
   final discountController = TextEditingController(text: '0');
   final advanceController = TextEditingController();
   final depositController = TextEditingController();
+  final odometerController = TextEditingController();
   // 2026-12-03: the walk-in advance % — prefilled from the
   // vehicle (or 25%) when a car is picked, editable by the owner
   // in step 3; [advanceRequired] is computed from it.
@@ -65,10 +66,13 @@ class ManualBookingDraft {
   String? discountError;
   String? advanceError;
 
+  int? get odometerStart => int.tryParse(odometerController.text.trim());
+
   void dispose() {
     discountController.dispose();
     advanceController.dispose();
     depositController.dispose();
+    odometerController.dispose();
     advancePercentController.dispose();
   }
 
@@ -133,6 +137,9 @@ class ManualBookingDraft {
     final deposit = v?.securityDepositPkr;
     depositReceived = deposit != null && deposit > 0;
     depositController.text = depositReceived ? deposit.toString() : '';
+    final mileage = v?.mileageKm;
+    odometerController.text =
+        (mileage != null && mileage > 0) ? mileage.toString() : '';
     advancePercentController.text = (v?.advancePercent ?? 25).toString();
     if (!returnEdited && selectedPackage != null) {
       _returnTime = ManualBookingPackageSelector.returnTimeFor(pickup: _pickupTime, package: selectedPackage!);

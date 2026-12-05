@@ -76,6 +76,7 @@ class ProofAmountCard extends StatelessWidget {
             shopId: booking.shopId,
             singleLine: true,
             selectedPaymentAccount: booking.selectedPaymentAccount,
+            selectedPaymentType: booking.advancePaymentMethod,
           ),
         ],
       ),

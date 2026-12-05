@@ -200,7 +200,7 @@ void main() {
               .text('Proof submitted! Waiting for showroom confirmation.')
               .evaluate()
               .isNotEmpty ||
-          find.textContaining('will retry').evaluate().isNotEmpty ||
+          find.text('Upload Failed').evaluate().isNotEmpty ||
           find
               .text('Could not submit your payment proof. Please try again.')
               .evaluate()
@@ -229,15 +229,15 @@ void main() {
     expect(
         find.text('Proof submitted! Waiting for showroom confirmation.'),
         findsOneWidget);
-    expect(find.textContaining('will retry'), findsNothing);
+    expect(find.text('Upload Failed'), findsNothing);
     expect(await queue.pendingCount, 0);
   });
 
   testWidgets(
-      'failed upload with a queue does NOT mark payment_submitted and '
-      'shows the queued/retry state, not success', (tester) async {
+      'failed upload does NOT queue to offline sync or mark payment_submitted '
+      'and shows the upload error so the user can retry', (tester) async {
     final queue = await registerQueue();
-    registerClient(_FakeHttpClient(statusCode: 500, body: 'error'));
+    registerClient(_FakeHttpClient(statusCode: 500, body: '{"error":"Server busy"}'));
 
     final submitted = await submitProof(tester);
 
@@ -246,22 +246,11 @@ void main() {
     expect(
         find.text('Proof submitted! Waiting for showroom confirmation.'),
         findsNothing);
-    expect(
-        find.text(
-            'Receipt upload failed — saved on this device and will retry when you are back online. Your payment is not marked as submitted yet.'),
-        findsOneWidget);
-    // The receipt is queued for the drain: same target the working
-    // car-image path uses, plus status + TID so the drain files
-    // payment_submitted only once the real URL exists.
-    expect(await queue.pendingCount, 1);
-    final entry = (await queue.pendingEntries()).single;
-    expect(entry.kind, 'upload');
-    expect(entry.payload['folder'], 'payments');
-    expect(entry.payload['targetCollection'], 'bookings');
-    expect(entry.payload['targetDocId'], 'RH-849204');
-    expect(entry.payload['targetField'], 'paymentProofUrl');
-    expect(entry.payload['extra']['status'], 'payment_submitted');
-    expect(entry.payload['extra']['transactionId'], 'JAZZ-902189');
+    expect(find.textContaining('will retry'), findsNothing);
+    expect(find.text('Upload Failed'), findsOneWidget);
+    expect(find.textContaining('Server busy'), findsWidgets);
+    // Payment proof must upload directly and never silently queue to sync.
+    expect(await queue.pendingCount, 0);
   });
 
   testWidgets(
@@ -277,8 +266,7 @@ void main() {
         find.text('Proof submitted! Waiting for showroom confirmation.'),
         findsNothing);
     expect(find.textContaining('will retry'), findsNothing);
-    expect(
-        find.text('Could not submit your payment proof. Please try again.'),
-        findsOneWidget);
+    expect(find.text('Upload Failed'), findsOneWidget);
+    expect(find.textContaining('Upload failed (500)'), findsWidgets);
   });
 }

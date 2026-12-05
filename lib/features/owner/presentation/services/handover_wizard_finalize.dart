@@ -124,6 +124,16 @@ class HandoverWizardFinalize {
     await sl<BookingRemoteDataSource>()
         .updateBookingStatus(bookingId: booking.bookingId, status: 'active')
         .timeout(const Duration(seconds: 12));
+    if (state.odometer > 0) {
+      try {
+        await sl<BookingRemoteDataSource>()
+            .updateBookingOdometer(
+              bookingId: booking.bookingId,
+              odometerStart: state.odometer,
+            )
+            .timeout(const Duration(seconds: 6));
+      } catch (_) {}
+    }
     // Best-effort post-handover tasks run in parallel with a short timeout
     // so slow/offline secondary writes never leave the last step stuck.
     final postTasks = <Future<void>>[

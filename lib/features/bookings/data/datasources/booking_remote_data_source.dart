@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../core/data/offline_sync_queue.dart';
 import '../../../../core/data/sync_engine.dart';
 import '../../../../core/data/sync_queue_entry.dart';
@@ -307,8 +308,9 @@ class BookingRemoteDataSource {
   /// is never clobbered.
   Future<bool> _writeBookingDoc(
     String bookingId,
-    Map<String, dynamic> data,
-  ) async {
+    Map<String, dynamic> data, {
+    bool rethrowPermissionError = false,
+  }) async {
     final fs = _resolvedFirestore;
     if (fs == null) return false;
     try {
@@ -317,7 +319,15 @@ class BookingRemoteDataSource {
         SetOptions(merge: true),
       );
       return true;
-    } catch (_) {
+    } on FirebaseException catch (e) {
+      debugPrint('Booking write failed for $bookingId (${e.code}): ${e.message}');
+      if (rethrowPermissionError &&
+          (e.code == 'permission-denied' || e.code == 'not-found')) {
+        rethrow;
+      }
+      return false;
+    } catch (e) {
+      debugPrint('Booking write failed for $bookingId: $e');
       return false;
     }
   }
@@ -392,6 +402,7 @@ class BookingRemoteDataSource {
     // never pass one.
     int? offeredPricePkr,
     String? offerStatus,
+    int? odometerStart,
   }) async {
     if (offeredPricePkr != null && offeredPricePkr <= 0) {
       throw ArgumentError('An offered price must be more than Rs. 0.');
@@ -510,6 +521,7 @@ class BookingRemoteDataSource {
       offeredPricePkr: offeredPricePkr,
       offerStatus:
           offeredPricePkr != null ? (offerStatus ?? 'pending') : null,
+      odometerStart: odometerStart,
     );
 
     _inMemoryFallback[id] = model;
@@ -552,6 +564,36 @@ class BookingRemoteDataSource {
     // on the dashboard without navigating away and back.
     _notifyBookingChanged();
     return model;
+  }
+
+  /// Updates the starting and/or return odometer reading on a booking so
+  /// booking history can display start/end odometer and total mileage driven.
+  Future<BookingEntity?> updateBookingOdometer({
+    required String bookingId,
+    int? odometerStart,
+    int? odometerEnd,
+  }) async {
+    final fields = <String, dynamic>{
+      if (odometerStart != null && odometerStart >= 0)
+        'odometerStart': odometerStart,
+      if (odometerEnd != null && odometerEnd >= 0) 'odometerEnd': odometerEnd,
+    };
+    if (fields.isEmpty) return _inMemoryFallback[bookingId];
+    final current = _inMemoryFallback[bookingId];
+    BookingModel? updated;
+    if (current != null) {
+      updated = BookingModel.fromEntity(current.copyWith(
+        odometerStart: odometerStart ?? current.odometerStart,
+        odometerEnd: odometerEnd ?? current.odometerEnd,
+      ));
+      _inMemoryFallback[bookingId] = updated;
+    }
+    final written = await _writeBookingDoc(bookingId, fields);
+    if (!written) {
+      await _queueWrite('booking_update', bookingId, {'fields': fields});
+    }
+    _notifyBookingChanged();
+    return updated;
   }
 
   /// O18: approving with an assigned account also carries
@@ -765,20 +807,27 @@ class BookingRemoteDataSource {
     // URL), the field is omitted entirely — a queued upload entry
     // writes the real URL when it lands, and a queued update here
     // must never clobber it back to empty.
+    // Note: Do NOT mutate `advancePaid` or `remainingBalance` on Firestore
+    // during customer proof submission — Firestore security rules enforce
+    // `customerCoreFieldsUnchanged()` until the shop owner verifies payment
+    // in [verifyPayment]. Record the customer's claimed amount separately.
     final fields = <String, dynamic>{
       'status': 'payment_submitted',
       'transactionId': transactionId,
       'rejectionReason': null,
       'proofSubmittedAt': proofSubmittedAt.toIso8601String(),
     };
-    if (clampedAdvance != null) {
-      fields['advancePaid'] = model.advancePaid;
-      fields['remainingBalance'] = model.remainingBalance;
+    if (clampedAdvance != null && clampedAdvance > 0) {
+      fields['claimedAdvancePaid'] = clampedAdvance;
     }
     if (paymentProofUrl.isNotEmpty) {
       fields['paymentProofUrl'] = paymentProofUrl;
     }
-    final written = await _writeBookingDoc(bookingId, fields);
+    final written = await _writeBookingDoc(
+      bookingId,
+      fields,
+      rethrowPermissionError: true,
+    );
     if (!written) {
       await _queueWrite('booking_update', bookingId, {'fields': fields});
     } else {
@@ -843,8 +892,13 @@ class BookingRemoteDataSource {
       'status': 'paid',
       'advancePaid': verified,
       'remainingBalance': updated.remainingBalance,
+      'rejectionReason': null,
     };
-    final written = await _writeBookingDoc(bookingId, fields);
+    final written = await _writeBookingDoc(
+      bookingId,
+      fields,
+      rethrowPermissionError: true,
+    );
     if (!written) {
       await _queueWrite('booking_update', bookingId, {'fields': fields});
     } else {

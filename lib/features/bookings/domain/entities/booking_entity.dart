@@ -119,6 +119,15 @@ class BookingEntity extends Equatable {
   final String? offerStatus;
   final BookingExtensionEntity? pendingExtension;
   final List<BookingExtensionEntity> extensions;
+  final int? odometerStart;
+  final int? odometerEnd;
+
+  /// Total mileage driven for a completed trip (`odometerEnd - odometerStart`),
+  /// or null when either odometer reading is absent or invalid.
+  int? get mileageDrivenKm =>
+      (odometerStart != null && odometerEnd != null && odometerEnd! >= odometerStart!)
+          ? odometerEnd! - odometerStart!
+          : null;
 
   /// True when the customer offered a rate and the owner has not
   /// decided on it yet.
@@ -181,6 +190,8 @@ class BookingEntity extends Equatable {
     this.offerStatus,
     this.pendingExtension,
     this.extensions = const [],
+    this.odometerStart,
+    this.odometerEnd,
   });
 
   BookingEntity copyWith({
@@ -224,6 +235,8 @@ class BookingEntity extends Equatable {
     BookingExtensionEntity? pendingExtension,
     bool clearPendingExtension = false,
     List<BookingExtensionEntity>? extensions,
+    int? odometerStart,
+    int? odometerEnd,
   }) {
     return BookingEntity(
       bookingId: bookingId,
@@ -280,6 +293,8 @@ class BookingEntity extends Equatable {
           ? null
           : (pendingExtension ?? this.pendingExtension),
       extensions: extensions ?? this.extensions,
+      odometerStart: odometerStart ?? this.odometerStart,
+      odometerEnd: odometerEnd ?? this.odometerEnd,
     );
   }
 
@@ -331,5 +346,7 @@ class BookingEntity extends Equatable {
         offerStatus,
         pendingExtension,
         extensions,
+        odometerStart,
+        odometerEnd,
       ];
 }

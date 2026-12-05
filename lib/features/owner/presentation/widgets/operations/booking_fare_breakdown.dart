@@ -3,9 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/utils/money_format.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
+import '../../../../bookings/utils/booking_offer.dart';
 import '../../../../fleet/domain/entities/vehicle_entity.dart';
 import '../fleet/pricing_trip_charges.dart';
 
@@ -63,6 +65,7 @@ class BookingFareBreakdown extends StatelessWidget {
     this.vehicle,
     this.nightStayTotal,
     this.tollsPaidBy,
+    this.showSchedule = true,
   });
 
   final BookingEntity booking;
@@ -82,6 +85,7 @@ class BookingFareBreakdown extends StatelessWidget {
   /// Explicit tolls choice ('customer' | 'included'), overriding the
   /// vehicle derivation. Null means "derive from [vehicle]".
   final String? tollsPaidBy;
+  final bool showSchedule;
 
   @override
   Widget build(BuildContext context) {
@@ -123,32 +127,35 @@ class BookingFareBreakdown extends StatelessWidget {
                         ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(6),
+                if (showSchedule)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      isOutOfCity
+                          ? l10n.outOfCityHyphen
+                          : l10n.inCityHyphen,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(fontWeight: FontWeight.w500),
+                    ),
                   ),
-                  child: Text(
-                    isOutOfCity
-                        ? l10n.outOfCityHyphen
-                        : l10n.inCityHyphen,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelSmall
-                        ?.copyWith(fontWeight: FontWeight.w500),
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 10),
-            _row(context, l10n.bookingFarePickup,
-                dateFormat.format(booking.pickupTime)),
-            _row(context, l10n.bookingFareReturn,
-                dateFormat.format(booking.returnTime)),
+            if (showSchedule) ...[
+              _row(context, l10n.bookingFarePickup,
+                  dateFormat.format(booking.pickupTime)),
+              _row(context, l10n.bookingFareReturn,
+                  dateFormat.format(booking.returnTime)),
+            ],
             // The stored out-of-city destination summary, shown
             // when the trip was priced by a city rate — absent on
             // older bookings and on non-city-rate trips, so no row
@@ -198,16 +205,77 @@ class BookingFareBreakdown extends StatelessWidget {
                       ? l10n.bookingFareTollsIncluded
                       : l10n.bookingFareTollsCustomer),
             const Divider(height: 20),
-            _row(context, l10n.bookingFareTotal,
+            if (booking.hasPendingOffer) ...[
+              _row(context, 'Showroom Rate',
+                  l10n.amountRs(formatRs(booking.totalAmount))),
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.orangeContainerFor(
+                      Theme.of(context).brightness),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Customer Offer Rate',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.orangeTextFor(
+                                Theme.of(context).brightness),
+                          ),
+                    ),
+                    Text(
+                      l10n.amountRs(formatRs(booking.offeredPricePkr!)),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.orangeTextFor(
+                                Theme.of(context).brightness),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              _row(
+                context,
+                l10n.bookingFareAdvanceRequired,
+                l10n.amountRs(formatRs(BookingOffer.effectiveAdvance(
+                  shopTotal: booking.totalAmount,
+                  shopAdvance: booking.advanceRequired,
+                  offeredPricePkr: booking.offeredPricePkr,
+                  offerStatus: booking.offerStatus,
+                ))),
+              ),
+              _row(context, l10n.bookingFareAdvancePaid,
+                  l10n.amountRs(formatRs(booking.advancePaid))),
+              _row(
+                context,
+                l10n.bookingFareRemaining,
+                l10n.amountRs(formatRs(
+                    (booking.offeredPricePkr! - booking.advancePaid)
+                        .clamp(0, 1 << 30))),
+                bold: true,
+              ),
+            ] else ...[
+              _row(
+                context,
+                booking.offerStatus == 'accepted'
+                    ? '${l10n.bookingFareTotal} (Offer Accepted)'
+                    : l10n.bookingFareTotal,
                 l10n.amountRs(formatRs(booking.totalAmount)),
-                bold: true),
-            _row(context, l10n.bookingFareAdvanceRequired,
-                l10n.amountRs(formatRs(booking.advanceRequired))),
-            _row(context, l10n.bookingFareAdvancePaid,
-                l10n.amountRs(formatRs(booking.advancePaid))),
-            _row(context, l10n.bookingFareRemaining,
-                l10n.amountRs(formatRs(booking.remainingBalance)),
-                bold: true),
+                bold: true,
+              ),
+              _row(context, l10n.bookingFareAdvanceRequired,
+                  l10n.amountRs(formatRs(booking.advanceRequired))),
+              _row(context, l10n.bookingFareAdvancePaid,
+                  l10n.amountRs(formatRs(booking.advancePaid))),
+              _row(context, l10n.bookingFareRemaining,
+                  l10n.amountRs(formatRs(booking.remainingBalance)),
+                  bold: true),
+            ],
           ],
         ),
       ),

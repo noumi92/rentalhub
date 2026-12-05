@@ -350,6 +350,9 @@ class VehicleEntity extends Equatable {
   /// vehicles) or the 25% fallback in [PackagePricing] applies.
   final int? advancePercent;
   final int? extraHourPkr;
+  final int? extraDayPkr;
+  final int? outCityExtraHourPkr;
+  final int? outCityExtraDayPkr;
   final int? withDriverSurchargePkr;
   final String? fuelPolicy;
 
@@ -387,6 +390,9 @@ class VehicleEntity extends Equatable {
   final int? lastOilChangeKm;
   final int? oilIntervalKm;
   final int? nextOilDueKm;
+  final DateTime? insuranceExpiryDate;
+  final DateTime? tokenTaxExpiryDate;
+  final DateTime? fitnessCertExpiryDate;
 
   /// Phase B (B2): the vehicle's rentable packages. Empty means "never
   /// set" — readers must use [effectivePackages], which derives the seven
@@ -429,6 +435,9 @@ class VehicleEntity extends Equatable {
     this.advanceRequiredPkr,
     this.advancePercent,
     this.extraHourPkr,
+    this.extraDayPkr,
+    this.outCityExtraHourPkr,
+    this.outCityExtraDayPkr,
     this.withDriverSurchargePkr,
     this.fuelPolicy,
     this.packages = const [],
@@ -442,6 +451,9 @@ class VehicleEntity extends Equatable {
     this.lastOilChangeKm,
     this.oilIntervalKm,
     this.nextOilDueKm,
+    this.insuranceExpiryDate,
+    this.tokenTaxExpiryDate,
+    this.fitnessCertExpiryDate,
   });
 
   /// Display name used across owner and customer screens.
@@ -567,6 +579,9 @@ class VehicleEntity extends Equatable {
     bool clearSecurityDeposit = false,
     bool clearAdvancePercent = false,
     int? extraHourPkr,
+    int? extraDayPkr,
+    int? outCityExtraHourPkr,
+    int? outCityExtraDayPkr,
     int? withDriverSurchargePkr,
     String? fuelPolicy,
     List<VehiclePackageEntity>? packages,
@@ -580,6 +595,9 @@ class VehicleEntity extends Equatable {
     int? lastOilChangeKm,
     int? oilIntervalKm,
     int? nextOilDueKm,
+    DateTime? insuranceExpiryDate,
+    DateTime? tokenTaxExpiryDate,
+    DateTime? fitnessCertExpiryDate,
   }) {
     return VehicleEntity(
       vehicleId: vehicleId ?? this.vehicleId,
@@ -618,6 +636,9 @@ class VehicleEntity extends Equatable {
       advanceRequiredPkr: advanceRequiredPkr ?? this.advanceRequiredPkr,
       advancePercent: clearAdvancePercent ? null : advancePercent ?? this.advancePercent,
       extraHourPkr: extraHourPkr ?? this.extraHourPkr,
+      extraDayPkr: extraDayPkr ?? this.extraDayPkr,
+      outCityExtraHourPkr: outCityExtraHourPkr ?? this.outCityExtraHourPkr,
+      outCityExtraDayPkr: outCityExtraDayPkr ?? this.outCityExtraDayPkr,
       withDriverSurchargePkr:
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
       fuelPolicy: fuelPolicy ?? this.fuelPolicy,
@@ -633,6 +654,10 @@ class VehicleEntity extends Equatable {
       lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
       oilIntervalKm: oilIntervalKm ?? this.oilIntervalKm,
       nextOilDueKm: nextOilDueKm ?? this.nextOilDueKm,
+      insuranceExpiryDate: insuranceExpiryDate ?? this.insuranceExpiryDate,
+      tokenTaxExpiryDate: tokenTaxExpiryDate ?? this.tokenTaxExpiryDate,
+      fitnessCertExpiryDate:
+          fitnessCertExpiryDate ?? this.fitnessCertExpiryDate,
     );
   }
 
@@ -673,6 +698,9 @@ class VehicleEntity extends Equatable {
         advanceRequiredPkr,
         advancePercent,
         extraHourPkr,
+        extraDayPkr,
+        outCityExtraHourPkr,
+        outCityExtraDayPkr,
         withDriverSurchargePkr,
         fuelPolicy,
         packages,
@@ -686,6 +714,9 @@ class VehicleEntity extends Equatable {
         lastOilChangeKm,
         oilIntervalKm,
         nextOilDueKm,
+        insuranceExpiryDate,
+        tokenTaxExpiryDate,
+        fitnessCertExpiryDate,
       ];
 }
 

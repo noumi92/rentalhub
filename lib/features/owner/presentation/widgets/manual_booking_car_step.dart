@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/current_shop.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../fleet/domain/entities/maintenance_record_entity.dart';
 import '../../../fleet/domain/entities/vehicle_entity.dart';
 import '../services/walk_in_booking_service.dart';
 import 'manual_booking_package_selector.dart';
@@ -45,6 +47,7 @@ class ManualBookingCarStep extends StatefulWidget {
     required this.onAvailabilityChanged,
     this.existingBookings,
     this.driverRatePerDayPkr,
+    this.odometerController,
   });
 
   final bool isLoadingVehicles;
@@ -74,6 +77,7 @@ class ManualBookingCarStep extends StatefulWidget {
 
   /// Worker A (2026-11-21): the shop's booking-settings driver rate (Rs/day), threaded to the package selector. Null charges Rs. 0 — the vehicle's stored surcharge is never read.
   final int? driverRatePerDayPkr;
+  final TextEditingController? odometerController;
 
   @override
   State<ManualBookingCarStep> createState() => _ManualBookingCarStepState();
@@ -171,6 +175,101 @@ class _ManualBookingCarStepState extends State<ManualBookingCarStep> {
                           color: _free!
                               ? AppColors.successTextFor(Theme.of(context).brightness)
                               : AppColors.dangerTextFor(Theme.of(context).brightness))),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (widget.selectedVehicle != null) ...[
+          Builder(builder: (context) {
+            final health =
+                VehicleHealthSummary.evaluate(widget.selectedVehicle!);
+            if (!health.hasAlerts) return const SizedBox.shrink();
+            final brightness = Theme.of(context).brightness;
+            return Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.orangeContainerFor(brightness),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 18, color: AppColors.orangeTextFor(brightness)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Maintenance alert: ${health.alerts.join(' • ')}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.orangeTextFor(brightness),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+        if (widget.selectedVehicle != null &&
+            widget.odometerController != null) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.speed_rounded,
+                        size: 16,
+                        color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Starting Odometer (km)',
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Editable',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('manual_booking_odometer_field'),
+                  controller: widget.odometerController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: InputDecoration(
+                    hintText: 'Enter current car odometer',
+                    helperText: widget.selectedVehicle!.mileageKm != null
+                        ? 'Fetched from car (${widget.selectedVehicle!.mileageKm} km) — edit if changed'
+                        : 'Enter starting odometer for mileage tracking',
+                    suffixText: 'km',
+                    isDense: true,
+                    filled: true,
+                    fillColor: Theme.of(context).colorScheme.surface,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                 ),
               ],
             ),

@@ -93,13 +93,23 @@ class ShopPaymentAccount {
   /// than stranding the customer with nowhere to pay.
   static List<ShopPaymentAccount> visible(
     List<ShopPaymentAccount> all,
-    String? selectedPaymentAccount,
-  ) {
-    if (selectedPaymentAccount == null || selectedPaymentAccount.isEmpty) {
+    String? selectedPaymentAccount, {
+    String? selectedPaymentType,
+  }) {
+    final target = selectedPaymentAccount?.trim();
+    if (target == null || target.isEmpty) {
       return all;
     }
-    final chosen =
-        all.where((a) => a.number == selectedPaymentAccount).toList();
+    final rawType = selectedPaymentType?.trim().toLowerCase();
+    final normType = rawType == 'bank_transfer' ? 'bank' : rawType;
+    if (normType != null && normType.isNotEmpty) {
+      final exact = all
+          .where((a) =>
+              a.number.trim() == target && a.type.toLowerCase() == normType)
+          .toList();
+      if (exact.isNotEmpty) return exact;
+    }
+    final chosen = all.where((a) => a.number.trim() == target).toList();
     return chosen.isEmpty ? all : chosen;
   }
 }

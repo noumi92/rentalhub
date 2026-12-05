@@ -12,7 +12,7 @@ import '../../../../../l10n/app_localizations.dart';
 /// - Displays Security Deposit with an editable amount field (when
 ///   [onSecurityDepositChanged] is supplied), a Payment Method dropdown,
 ///   and a Security Deposit Received confirmation toggle.
-class HandoverBalanceSection extends StatelessWidget {
+class HandoverBalanceSection extends StatefulWidget {
   const HandoverBalanceSection({
     super.key,
     required this.balanceDue,
@@ -61,6 +61,27 @@ class HandoverBalanceSection extends StatelessWidget {
     'bank_transfer',
   ];
 
+  @override
+  State<HandoverBalanceSection> createState() => _HandoverBalanceSectionState();
+}
+
+class _HandoverBalanceSectionState extends State<HandoverBalanceSection> {
+  late bool _collectSecurity;
+
+  @override
+  void initState() {
+    super.initState();
+    _collectSecurity = widget.securityDeposit > 0 || widget.depositReceived;
+  }
+
+  @override
+  void didUpdateWidget(covariant HandoverBalanceSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.securityDeposit == 0 && widget.securityDeposit > 0) {
+      _collectSecurity = true;
+    }
+  }
+
   String _methodLabel(AppLocalizations l10n, String method) {
     switch (method) {
       case 'bank_transfer':
@@ -80,6 +101,19 @@ class HandoverBalanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final fillColor = Theme.of(context).colorScheme.surfaceContainerHighest;
+    final balanceDue = widget.balanceDue;
+    final securityDeposit = widget.securityDeposit;
+    final selectedMethod = widget.selectedMethod;
+    final advancePaid = widget.advancePaid;
+    final cashReceivedAtHandover = widget.cashReceivedAtHandover;
+    final onCashReceivedChanged = widget.onCashReceivedChanged;
+    final onSecurityDepositChanged = widget.onSecurityDepositChanged;
+    final depositMethod = widget.depositMethod;
+    final onDepositMethodChanged = widget.onDepositMethodChanged;
+    final depositReceived = widget.depositReceived;
+    final onDepositReceivedChanged = widget.onDepositReceivedChanged;
+    final methods = HandoverBalanceSection.methods;
+    final depositMethods = HandoverBalanceSection.depositMethods;
 
     return Column(
       children: [
@@ -155,7 +189,7 @@ class HandoverBalanceSection extends StatelessWidget {
                   ),
                   onChanged: (v) {
                     final parsed = int.tryParse(v.trim()) ?? 0;
-                    onCashReceivedChanged!(parsed.clamp(0, balanceDue));
+                    onCashReceivedChanged(parsed.clamp(0, balanceDue));
                   },
                 ),
                 const SizedBox(height: 6),
@@ -218,7 +252,7 @@ class HandoverBalanceSection extends StatelessWidget {
                     )
                     .toList(),
                 onChanged: (v) {
-                  if (v != null) onMethodChanged(v);
+                  if (v != null) widget.onMethodChanged(v);
                 },
               ),
             ],
@@ -235,36 +269,49 @@ class HandoverBalanceSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Flexible(
-                    child: Text(
-                      l10n.returnReceiptDepositHeld,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    l10n.amountRs(formatRs(securityDeposit)),
+              Material(
+                color: Colors.transparent,
+                child: SwitchListTile(
+                  key: const ValueKey('handover_collect_security_switch'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    l10n.returnReceiptDepositHeld,
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
-                ],
+                  subtitle: Text(
+                    _collectSecurity
+                        ? l10n.amountRs(formatRs(securityDeposit))
+                        : 'Disabled — enable to collect security deposit at handover',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                        ),
+                  ),
+                  value: _collectSecurity,
+                  onChanged: (enabled) {
+                    setState(() => _collectSecurity = enabled);
+                    if (!enabled) {
+                      onSecurityDepositChanged?.call(0);
+                      onDepositReceivedChanged?.call(false);
+                    }
+                  },
+                ),
               ),
-              if (onSecurityDepositChanged != null) ...[
+              if (_collectSecurity && onSecurityDepositChanged != null) ...[
                 const SizedBox(height: 10),
                 TextFormField(
                   key: const ValueKey('handover_security_deposit_field'),
-                  initialValue: '$securityDeposit',
+                  initialValue: securityDeposit > 0 ? '$securityDeposit' : '',
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   decoration: InputDecoration(
                     labelText: l10n.handoverSecurityAmountLabel,
+                    hintText: '0',
                     filled: true,
                     fillColor: fillColor,
                     border: OutlineInputBorder(
@@ -273,11 +320,11 @@ class HandoverBalanceSection extends StatelessWidget {
                   ),
                   onChanged: (v) {
                     final parsed = int.tryParse(v.trim()) ?? 0;
-                    onSecurityDepositChanged!(parsed);
+                    onSecurityDepositChanged(parsed);
                   },
                 ),
               ],
-              if (onDepositMethodChanged != null) ...[
+              if (_collectSecurity && onDepositMethodChanged != null) ...[
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   key: const ValueKey('handover_deposit_method_dropdown'),
@@ -301,11 +348,11 @@ class HandoverBalanceSection extends StatelessWidget {
                       )
                       .toList(),
                   onChanged: (v) {
-                    if (v != null) onDepositMethodChanged!(v);
+                    if (v != null) onDepositMethodChanged(v);
                   },
                 ),
               ],
-              if (onDepositReceivedChanged != null) ...[
+              if (_collectSecurity && onDepositReceivedChanged != null) ...[
                 const SizedBox(height: 4),
                 Material(
                   color: Colors.transparent,

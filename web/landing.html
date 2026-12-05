@@ -545,9 +545,12 @@
           </a>
 
           <!-- Direct APK Button -->
-          <a href="/apk/release/app-release.apk" class="btn btn-primary" style="padding: 13px 20px;">
+          <a href="/apk/release/app-release.apk" class="btn btn-primary" style="padding: 10px 20px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Direct APK Download
+            <span style="display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;">
+              <span>Direct APK Download</span>
+              <span class="apk-btn-footer" style="font-size:0.72rem;font-weight:500;opacity:0.9;"></span>
+            </span>
           </a>
         </div>
 
@@ -858,7 +861,12 @@
             <span class="gplay-big">Google Play</span>
           </span>
         </a>
-        <a href="/apk/release/app-release.apk" class="btn btn-primary" style="padding: 13px 22px;">Download Direct APK</a>
+        <a href="/apk/release/app-release.apk" class="btn btn-primary" style="padding: 10px 22px;">
+          <span style="display:flex;flex-direction:column;align-items:center;line-height:1.15;">
+            <span>Download Direct APK</span>
+            <span class="apk-btn-footer" style="font-size:0.72rem;font-weight:500;opacity:0.9;"></span>
+          </span>
+        </a>
         <a href="/admin-login" class="btn btn-ghost" style="padding: 13px 22px;">Admin Portal</a>
       </div>
     </div>
@@ -915,10 +923,36 @@
     fetch('/apk/release/version.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : fetch('/apk/version.json', { cache: 'no-store' }).then(function (r2) { return r2.ok ? r2.json() : null; }); })
       .then(function (v) {
-        if (!v || !v.versionName) return;
+        if (!v) return;
+        var buildNum = v.build || v.versionCode || '1';
+        var pktText = '';
+        if (v.updatedAt) {
+          var d = new Date(v.updatedAt);
+          if (!isNaN(d.getTime())) {
+            try {
+              pktText = new Intl.DateTimeFormat('en-PK', {
+                timeZone: 'Asia/Karachi',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                hour12: true
+              }).format(d) + ' PKT';
+            } catch (e) {
+              var pkt = new Date(d.getTime() + 5 * 3600 * 1000);
+              pktText = pkt.toISOString().slice(0, 16).replace('T', ' ') + ' PKT';
+            }
+          }
+        }
+        var footerLine = 'Build #' + buildNum + (pktText ? ' \u2022 ' + pktText : '');
+        var footers = document.querySelectorAll('.apk-btn-footer');
+        for (var i = 0; i < footers.length; i++) {
+          footers[i].textContent = footerLine;
+        }
         var meta = document.getElementById('apkMeta');
-        if (meta) {
-          meta.innerHTML = '<span>Latest Release: <strong>v' + v.versionName + '</strong> (Build #' + (v.build || v.versionCode || '1') + ')</span> &middot; <span>Android 8.0+</span> &middot; <span>English &amp; اردو</span>';
+        if (meta && v.versionName) {
+          meta.innerHTML = '<span>Latest Release: <strong>v' + v.versionName + '</strong> (' + footerLine + ')</span> &middot; <span>Android 8.0+</span> &middot; <span>English &amp; اردو</span>';
         }
       })
       .catch(function () {});

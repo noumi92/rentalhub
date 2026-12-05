@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../widgets/app_shell_nav.dart';
-import '../widgets/offline_banner.dart';
 import 'route_names.dart';
 
 /// Phase C (C1): the shell scaffold shared by the customer and owner
@@ -105,7 +104,6 @@ class AppShell extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            const OfflineBanner(),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,

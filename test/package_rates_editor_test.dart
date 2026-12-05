@@ -172,7 +172,7 @@ void main() {
       await pumpEditor(tester, vehicle: vehicle);
       expect(find.byType(CityRatesEditor), findsOneWidget);
       expect(find.text('Out-of-city rates by city'), findsOneWidget);
-      expect(fieldShows(tester, 'Hyderabad'), isTrue);
+      expect(find.text('Hyderabad'), findsOneWidget);
     });
 
     testWidgets('saving keeps the stored city rates', (tester) async {

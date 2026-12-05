@@ -73,6 +73,9 @@ class VehicleModel extends VehicleEntity {
     super.advanceRequiredPkr,
     super.advancePercent,
     super.extraHourPkr,
+    super.extraDayPkr,
+    super.outCityExtraHourPkr,
+    super.outCityExtraDayPkr,
     super.withDriverSurchargePkr,
     super.fuelPolicy,
     super.packages,
@@ -86,6 +89,9 @@ class VehicleModel extends VehicleEntity {
     super.lastOilChangeKm,
     super.oilIntervalKm,
     super.nextOilDueKm,
+    super.insuranceExpiryDate,
+    super.tokenTaxExpiryDate,
+    super.fitnessCertExpiryDate,
   });
 
   @override
@@ -127,6 +133,9 @@ class VehicleModel extends VehicleEntity {
     bool clearSecurityDeposit = false,
     bool clearAdvancePercent = false,
     int? extraHourPkr,
+    int? extraDayPkr,
+    int? outCityExtraHourPkr,
+    int? outCityExtraDayPkr,
     int? withDriverSurchargePkr,
     String? fuelPolicy,
     List<VehiclePackageEntity>? packages,
@@ -140,6 +149,9 @@ class VehicleModel extends VehicleEntity {
     int? lastOilChangeKm,
     int? oilIntervalKm,
     int? nextOilDueKm,
+    DateTime? insuranceExpiryDate,
+    DateTime? tokenTaxExpiryDate,
+    DateTime? fitnessCertExpiryDate,
   }) {
     return VehicleModel(
       vehicleId: vehicleId ?? this.vehicleId,
@@ -178,6 +190,9 @@ class VehicleModel extends VehicleEntity {
       advanceRequiredPkr: advanceRequiredPkr ?? this.advanceRequiredPkr,
       advancePercent: clearAdvancePercent ? null : advancePercent ?? this.advancePercent,
       extraHourPkr: extraHourPkr ?? this.extraHourPkr,
+      extraDayPkr: extraDayPkr ?? this.extraDayPkr,
+      outCityExtraHourPkr: outCityExtraHourPkr ?? this.outCityExtraHourPkr,
+      outCityExtraDayPkr: outCityExtraDayPkr ?? this.outCityExtraDayPkr,
       withDriverSurchargePkr:
           withDriverSurchargePkr ?? this.withDriverSurchargePkr,
       fuelPolicy: fuelPolicy ?? this.fuelPolicy,
@@ -193,6 +208,10 @@ class VehicleModel extends VehicleEntity {
       lastOilChangeKm: lastOilChangeKm ?? this.lastOilChangeKm,
       oilIntervalKm: oilIntervalKm ?? this.oilIntervalKm,
       nextOilDueKm: nextOilDueKm ?? this.nextOilDueKm,
+      insuranceExpiryDate: insuranceExpiryDate ?? this.insuranceExpiryDate,
+      tokenTaxExpiryDate: tokenTaxExpiryDate ?? this.tokenTaxExpiryDate,
+      fitnessCertExpiryDate:
+          fitnessCertExpiryDate ?? this.fitnessCertExpiryDate,
     );
   }
 
@@ -235,6 +254,10 @@ class VehicleModel extends VehicleEntity {
         'advanceRequiredPkr': advanceRequiredPkr,
       if (advancePercent != null) 'advance_percent': advancePercent,
       if (extraHourPkr != null) 'extraHourPkr': extraHourPkr,
+      if (extraDayPkr != null) 'extraDayPkr': extraDayPkr,
+      if (outCityExtraHourPkr != null)
+        'outCityExtraHourPkr': outCityExtraHourPkr,
+      if (outCityExtraDayPkr != null) 'outCityExtraDayPkr': outCityExtraDayPkr,
       if (withDriverSurchargePkr != null)
         'withDriverSurchargePkr': withDriverSurchargePkr,
       if (fuelPolicy != null) 'fuelPolicy': fuelPolicy,
@@ -248,6 +271,12 @@ class VehicleModel extends VehicleEntity {
       if (lastOilChangeKm != null) 'lastOilChangeKm': lastOilChangeKm,
       if (oilIntervalKm != null) 'oilIntervalKm': oilIntervalKm,
       if (nextOilDueKm != null) 'nextOilDueKm': nextOilDueKm,
+      if (insuranceExpiryDate != null)
+        'insuranceExpiryDate': insuranceExpiryDate!.toIso8601String(),
+      if (tokenTaxExpiryDate != null)
+        'tokenTaxExpiryDate': tokenTaxExpiryDate!.toIso8601String(),
+      if (fitnessCertExpiryDate != null)
+        'fitnessCertExpiryDate': fitnessCertExpiryDate!.toIso8601String(),
       if (customRates.isNotEmpty)
         'customRates': customRates.map((r) => r.toMap()).toList(),
       if (cityRates.isNotEmpty)
@@ -302,6 +331,9 @@ class VehicleModel extends VehicleEntity {
       advanceRequiredPkr: (map['advanceRequiredPkr'] as num?)?.toInt(),
       advancePercent: (map['advance_percent'] as num?)?.toInt(),
       extraHourPkr: (map['extraHourPkr'] as num?)?.toInt(),
+      extraDayPkr: (map['extraDayPkr'] as num?)?.toInt(),
+      outCityExtraHourPkr: (map['outCityExtraHourPkr'] as num?)?.toInt(),
+      outCityExtraDayPkr: (map['outCityExtraDayPkr'] as num?)?.toInt(),
       withDriverSurchargePkr:
           (map['withDriverSurchargePkr'] as num?)?.toInt(),
       fuelPolicy: map['fuelPolicy'] as String?,
@@ -317,6 +349,9 @@ class VehicleModel extends VehicleEntity {
       lastOilChangeKm: (map['lastOilChangeKm'] as num?)?.toInt(),
       oilIntervalKm: (map['oilIntervalKm'] as num?)?.toInt(),
       nextOilDueKm: (map['nextOilDueKm'] as num?)?.toInt(),
+      insuranceExpiryDate: _parseOptDate(map['insuranceExpiryDate']),
+      tokenTaxExpiryDate: _parseOptDate(map['tokenTaxExpiryDate']),
+      fitnessCertExpiryDate: _parseOptDate(map['fitnessCertExpiryDate']),
       customRates: (map['customRates'] as List?)
               ?.map((e) => CustomRateEntity.fromMap(
                   Map<String, dynamic>.from(e as Map)))
@@ -371,6 +406,9 @@ class VehicleModel extends VehicleEntity {
       advanceRequiredPkr: entity.advanceRequiredPkr,
       advancePercent: entity.advancePercent,
       extraHourPkr: entity.extraHourPkr,
+      extraDayPkr: entity.extraDayPkr,
+      outCityExtraHourPkr: entity.outCityExtraHourPkr,
+      outCityExtraDayPkr: entity.outCityExtraDayPkr,
       withDriverSurchargePkr: entity.withDriverSurchargePkr,
       fuelPolicy: entity.fuelPolicy,
       packages: entity.packages,
@@ -384,6 +422,21 @@ class VehicleModel extends VehicleEntity {
       lastOilChangeKm: entity.lastOilChangeKm,
       oilIntervalKm: entity.oilIntervalKm,
       nextOilDueKm: entity.nextOilDueKm,
+      insuranceExpiryDate: entity.insuranceExpiryDate,
+      tokenTaxExpiryDate: entity.tokenTaxExpiryDate,
+      fitnessCertExpiryDate: entity.fitnessCertExpiryDate,
     );
+  }
+
+  static DateTime? _parseOptDate(dynamic raw) {
+    if (raw == null) return null;
+    if (raw is DateTime) return raw;
+    if (raw is String && raw.isNotEmpty) return DateTime.tryParse(raw);
+    try {
+      // Firestore Timestamp duck-typing without adding a hard import if absent
+      return (raw as dynamic).toDate() as DateTime?;
+    } catch (_) {
+      return null;
+    }
   }
 }

@@ -7,7 +7,6 @@ import '../../../../blacklist/data/datasources/blacklist_remote_data_source.dart
 import '../../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../../../bookings/utils/booking_offer.dart';
-import 'customer_history_popup.dart';
 import 'request_detail_checks.dart';
 
 /// Customer rate offer (2026-12-03): the owner-facing section on
@@ -167,23 +166,6 @@ class _OfferSectionState extends State<OfferSection> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => showCustomerHistoryPopup(
-                          context,
-                          customerId: booking.customerId,
-                          customerName: booking.customerName,
-                          cnic: booking.customerCnic,
-                          historyLoader: widget.historyLoader,
-                          blacklistDataSource: widget.blacklistDataSource,
-                          isBlacklisted: blacklisted,
-                        ),
-                        icon: const Icon(Icons.history_rounded),
-                        label: const Text('View customer history'),
-                      ),
-                    ),
                   ],
                 );
               },

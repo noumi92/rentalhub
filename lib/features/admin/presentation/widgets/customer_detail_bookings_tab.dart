@@ -25,8 +25,8 @@ class CustomerDetailBookingsTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context) ?? AppLocalizationsEn();
     final total = detail.bookings.length;
-    final pendingCount = _count({'requested', 'approved', 'payment_submitted'});
-    final activeCount = _count({'paid', 'active'});
+    final pendingCount = _count({'requested', 'approved', 'payment_submitted', 'paid'});
+    final activeCount = _count({'active'});
     final completedCount = _count({'completed'});
     final cancelledCount = _count({'cancelled', 'rejected'});
     final disputedCount = _count({'disputed'});
@@ -53,7 +53,7 @@ class CustomerDetailBookingsTab extends StatelessWidget {
       AdminKpiCard(
         title: l10n.active,
         value: '$activeCount',
-        changeLabel: '${l10n.statusPaid} & ${l10n.active}',
+        changeLabel: l10n.active,
         icon: Icons.directions_car_rounded,
         accentColor: success,
       ),

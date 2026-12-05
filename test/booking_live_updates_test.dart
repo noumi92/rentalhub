@@ -177,6 +177,12 @@ void main() {
       await ds.updateBookingStatus(
           bookingId: booking.bookingId, status: 'paid');
       await _settle();
+      // Paid means payment confirmed, car NOT handed over yet -> not active.
+      expect(seen.last.activeBookings, 0);
+
+      await ds.updateBookingStatus(
+          bookingId: booking.bookingId, status: 'active');
+      await _settle();
       expect(seen.last.activeBookings, 1);
       await sub.cancel();
     });

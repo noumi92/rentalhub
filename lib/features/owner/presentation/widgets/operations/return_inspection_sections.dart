@@ -112,6 +112,8 @@ class ReturnConditionSelector extends StatelessWidget {
   final String condition; // 'good' | 'minor_damage'
   final ValueChanged<String> onChanged;
   final VoidCallback? onReturnedFromDamage;
+  final bool holdForMaintenance;
+  final ValueChanged<bool>? onHoldForMaintenanceChanged;
 
   const ReturnConditionSelector({
     super.key,
@@ -119,6 +121,8 @@ class ReturnConditionSelector extends StatelessWidget {
     required this.condition,
     required this.onChanged,
     this.onReturnedFromDamage,
+    this.holdForMaintenance = false,
+    this.onHoldForMaintenanceChanged,
   });
 
   @override
@@ -179,6 +183,19 @@ class ReturnConditionSelector extends StatelessWidget {
                   onReturnedFromDamage?.call();
                 },
               ),
+            ),
+          ],
+          if (onHoldForMaintenanceChanged != null) ...[
+            const Divider(height: 16),
+            SwitchListTile(
+              key: const ValueKey('return_hold_for_maintenance_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Hold car for repair / maintenance'),
+              subtitle: const Text(
+                'Keeps car in Maintenance & logs a repair work order instead of marking Available',
+              ),
+              value: holdForMaintenance,
+              onChanged: onHoldForMaintenanceChanged,
             ),
           ],
         ],

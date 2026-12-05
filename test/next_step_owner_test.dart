@@ -244,7 +244,7 @@ void main() {
       );
       await pumpRouter(tester, router);
       expect(find.text('Start Handover'), findsOneWidget);
-      expect(find.text('Cancel booking'), findsNothing);
+      expect(find.text('Cancel booking'), findsOneWidget);
     });
 
     testWidgets('active: Proceed to Return & Settlement, navigates',
@@ -312,7 +312,7 @@ void main() {
       expect(find.text('Approve'), findsNothing);
     });
 
-    testWidgets('approved online: waiting line, no Cancel', (tester) async {
+    testWidgets('approved online: waiting line + Cancel', (tester) async {
       final router = routerFor(
         home: Scaffold(
           body: RequestTriageActions(
@@ -326,7 +326,7 @@ void main() {
       );
       await pumpRouter(tester, router);
       expect(find.textContaining('Waiting for payment'), findsOneWidget);
-      expect(find.text('Cancel booking'), findsNothing);
+      expect(find.text('Cancel booking'), findsOneWidget);
     });
 
     testWidgets('requested: Approve / Decline unchanged', (tester) async {

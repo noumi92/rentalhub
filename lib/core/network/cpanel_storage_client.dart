@@ -1,9 +1,40 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import '../constants/api_endpoints.dart';
 import '../error/exceptions.dart';
+
+class _ProgressMultipartRequest extends http.MultipartRequest {
+  final void Function(double progress) onProgress;
+
+  _ProgressMultipartRequest(
+    super.method,
+    super.url, {
+    required this.onProgress,
+  });
+
+  @override
+  http.ByteStream finalize() {
+    final byteStream = super.finalize();
+    final total = contentLength;
+    var sent = 0;
+    return http.ByteStream(
+      byteStream.transform(
+        StreamTransformer.fromHandlers(
+          handleData: (data, sink) {
+            sent += data.length;
+            if (total > 0) {
+              onProgress((sent / total).clamp(0.0, 1.0));
+            }
+            sink.add(data);
+          },
+        ),
+      ),
+    );
+  }
+}
 
 class CPanelStorageClient {
   final String baseUrl;
@@ -37,9 +68,13 @@ class CPanelStorageClient {
     required String userUid,
     required String folder, // 'kyc', 'payments', 'handovers', 'agreements'
     Duration timeout = const Duration(seconds: 60),
+    void Function(double progress)? onProgress,
   }) async {
     final uri = Uri.parse('$baseUrl${ApiEndpoints.uploadEndpoint}');
-    final request = http.MultipartRequest('POST', uri)
+    final request = onProgress != null
+        ? _ProgressMultipartRequest('POST', uri, onProgress: onProgress)
+        : http.MultipartRequest('POST', uri);
+    request
       ..headers['Authorization'] = 'Bearer ${generateAuthToken(userUid)}'
       ..fields['category'] = folder
       ..files.add(await http.MultipartFile.fromPath('file', file.path));
@@ -50,6 +85,7 @@ class CPanelStorageClient {
         await streamedResponse.stream.bytesToString().timeout(timeout);
 
     if (streamedResponse.statusCode == 200) {
+      onProgress?.call(1.0);
       final json = jsonDecode(responseBody) as Map<String, dynamic>;
       // upload.php returns BOTH a full public `url` and a bare
       // `filename`. The key media.php serves is the RELATIVE path
@@ -79,9 +115,16 @@ class CPanelStorageClient {
       throw const ServerException(
           message: 'cPanel upload returned no filename or URL');
     } else {
+      String serverDetail = responseBody;
+      try {
+        final decoded = jsonDecode(responseBody);
+        if (decoded is Map<String, dynamic> && decoded['error'] is String) {
+          serverDetail = decoded['error'] as String;
+        }
+      } catch (_) {}
       throw ServerException(
           message:
-              'cPanel upload failed (${streamedResponse.statusCode}): $responseBody');
+              'Upload failed (${streamedResponse.statusCode}): $serverDetail');
     }
   }
 

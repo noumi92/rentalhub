@@ -86,10 +86,7 @@ class _OwnerAgreementSignedViewState extends State<OwnerAgreementSignedView> {
             MinimalAppBar(
               title: l10n.agreementSignedTitle,
               subtitle: '#${widget.booking.bookingId}',
-              onBack: widget.onBack ??
-                  () => context.canPop()
-                      ? context.pop()
-                      : goToAllOwnerBookings(context),
+              onBack: widget.onBack ?? () => goToAllOwnerBookings(context),
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -134,7 +131,7 @@ class _OwnerAgreementSignedViewState extends State<OwnerAgreementSignedView> {
                     DebouncedButton(
                       text: l10n.agreementSignedContinue,
                       icon: Icons.arrow_forward_rounded,
-                      onPressed: () => context.pushReplacement(
+                      onPressed: () => context.go(
                         RouteNames.ownerRentalStarted
                             .replaceFirst(':id', widget.booking.bookingId),
                       ),

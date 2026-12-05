@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../admin/domain/trust_score_calculator.dart';
 import '../../../bookings/data/datasources/booking_remote_data_source.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
+import '../../../bookings/utils/customer_history.dart';
 import '../../../customer/data/datasources/review_remote_data_source.dart';
 
 /// Admin-integration audit (2026-11-10) — the ONE place the trust
@@ -27,6 +28,9 @@ class TrustScoreResult {
     required this.breakdown,
     required this.bookings,
     required this.completedTrips,
+    this.abandonedBookings = 0,
+    this.completedShopsCount = 0,
+    this.reviews = const [],
     required this.meanOwnerRating,
     required this.kycStatus,
     this.kycCnic,
@@ -40,6 +44,9 @@ class TrustScoreResult {
   /// them, so they travel with the result instead of being read twice).
   final List<BookingEntity> bookings;
   final int completedTrips;
+  final int abandonedBookings;
+  final int completedShopsCount;
+  final List<Map<String, dynamic>> reviews;
   final double? meanOwnerRating;
   final String kycStatus;
   final String? kycCnic;
@@ -163,6 +170,7 @@ class TrustScoreService {
         }
       } catch (_) {}
 
+      final kpis = CustomerHistoryKpis.fromBookings(bookings);
       return TrustScoreResult(
         breakdown: TrustScoreCalculator.calculate(
           kycStatus: kycStatus,
@@ -171,9 +179,13 @@ class TrustScoreService {
           onTimeReturns: onTime,
           lateReturns: late,
           adverseEvents: deducted + adverseDisputes,
+          abandonedBookings: kpis.abandoned,
         ),
         bookings: bookings,
         completedTrips: completed.length,
+        abandonedBookings: kpis.abandoned,
+        completedShopsCount: kpis.completedShopsCount,
+        reviews: reviews,
         meanOwnerRating: meanRating,
         kycStatus: kycStatus,
         kycCnic: kycCnic,

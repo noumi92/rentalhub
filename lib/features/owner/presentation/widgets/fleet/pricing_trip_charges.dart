@@ -24,6 +24,8 @@ class PricingTripCharges extends StatelessWidget {
     required this.onToggleSecurityDeposit,
     required this.advancePercentController,
     required this.nightStayController,
+    this.outCityExtraHourController,
+    this.outCityExtraDayController,
     required this.fuelPolicy,
     required this.onFuelPolicyChanged,
     required this.tollsPaidBy,
@@ -39,6 +41,8 @@ class PricingTripCharges extends StatelessWidget {
   // total, not a fixed Rs. amount.
   final TextEditingController advancePercentController;
   final TextEditingController nightStayController;
+  final TextEditingController? outCityExtraHourController;
+  final TextEditingController? outCityExtraDayController;
   final String fuelPolicy;
   final ValueChanged<String> onFuelPolicyChanged;
 
@@ -86,6 +90,24 @@ class PricingTripCharges extends StatelessWidget {
             label: l10n.outCityNightStay,
             hint: l10n.amountRs(formatRs(2000)),
             kmCap: l10n.outCityNightStayCap),
+        if (outCityExtraHourController != null) ...[
+          const SizedBox(height: 10),
+          RateMatrixFieldWidget(
+            controller: outCityExtraHourController!,
+            label: 'Out-of-City Extra Hour Charge',
+            hint: l10n.pricingHintPerHour(l10n.amountRs(formatRs(800))),
+            kmCap: 'Charged per late or extended hour on out-of-city trips',
+          ),
+        ],
+        if (outCityExtraDayController != null) ...[
+          const SizedBox(height: 10),
+          RateMatrixFieldWidget(
+            controller: outCityExtraDayController!,
+            label: 'Out-of-City Extra Day Charge',
+            hint: '${l10n.amountRs(formatRs(8000))}/day',
+            kmCap: 'Charged per extra day on out-of-city trips (separate from in-city)',
+          ),
+        ],
         const SizedBox(height: 14),
         Text(l10n.pricingFuelPolicy,
             style: theme.textTheme.bodyMedium

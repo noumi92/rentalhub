@@ -17,6 +17,7 @@ import 'core/di/injection_container.dart';
 import 'core/network/connectivity_service.dart';
 import 'core/platform/app_platform.dart';
 import 'core/routing/app_router.dart';
+import 'core/services/login_hero_cache_service.dart';
 import 'core/settings/app_settings_cubit.dart';
 import 'core/theme/app_theme.dart';
 import 'l10n/app_localizations.dart';
@@ -70,6 +71,7 @@ void main() async {
   if (connectivity.isOnline) {
     unawaited(syncEngine.drain());
   }
+  unawaited(LoginHeroCacheService.instance.warmAndRefresh());
   // Phase E (E3) + Option 1: FCM token/topic registration, foreground OS
   // heads-up banners, and deep-link tap routing for announcements & bookings.
   PushTokenService.startRefreshListener();

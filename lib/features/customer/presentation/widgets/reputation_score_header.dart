@@ -4,11 +4,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/theme/card_decoration.dart';
 import '../../../../l10n/app_localizations.dart';
 
-/// Customer pass (2026-11-16): the reputation score hero — the
-/// customer's overall score, trust score and review count. Extracted
-/// from [CustomerReputationView] so the view stays under the
-/// 250-line cap. Canonical showroom card (surface, 1px hairline,
-/// radius 16, elevation 1.5).
+/// Customer Trust & Reputation hero card: dynamic status icon + tier badge
+/// as per final trust score, animated progress bar, overall rating, and
+/// showroom review count.
 class ReputationScoreHeader extends StatelessWidget {
   const ReputationScoreHeader({
     super.key,
@@ -24,10 +22,36 @@ class ReputationScoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // Locals so the null checks below promote (fields do not).
+    final brightness = Theme.of(context).brightness;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
     final overallValue = overall;
     final trustValue = trustScore;
+    final displayScore = trustValue ?? overallValue;
+
+    final (Color tierColor, IconData tierIcon, String tierLabel) =
+        switch (displayScore) {
+      null => (cs.onSurfaceVariant, Icons.shield_outlined, 'Building Trust'),
+      >= 4.5 => (
+          AppColors.successTextFor(brightness),
+          Icons.verified_rounded,
+          'Trusted Renter',
+        ),
+      >= 3.5 => (cs.primary, Icons.thumb_up_alt_rounded, 'Good Standing'),
+      >= 2.5 => (
+          AppColors.orangeTextFor(brightness),
+          Icons.warning_amber_rounded,
+          'Fair Standing',
+        ),
+      _ => (cs.error, Icons.gpp_bad_rounded, 'Low Trust'),
+    };
+
+    final ratio =
+        displayScore == null ? 0.0 : (displayScore / 5.0).clamp(0.0, 1.0);
+
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: AppCardDecoration.of(context),
       child: Column(
@@ -35,23 +59,33 @@ class ReputationScoreHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: AppColors.accentSuccess.withValues(alpha: 0.1),
+              color: tierColor.withValues(alpha: 0.12),
               shape: BoxShape.circle,
+              border: Border.all(color: tierColor.withValues(alpha: 0.3)),
             ),
-            child: Icon(Icons.verified_rounded,
-                color: AppColors.successTextFor(
-                    Theme.of(context).brightness),
-                size: 50),
+            child: Icon(tierIcon, color: tierColor, size: 46),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: tierColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              tierLabel,
+              style: tt.labelMedium?.copyWith(
+                color: tierColor,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Text(
-            overallValue == null
+            displayScore == null
                 ? '— / 5.0'
-                : '${overallValue.toStringAsFixed(1)} / 5.0',
-            style: Theme.of(context)
-                .textTheme
-                .displayLarge
-                ?.copyWith(fontWeight: FontWeight.w700),
+                : '${displayScore.toStringAsFixed(1)} / 5.0',
+            style: tt.displayMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 2),
           Text(
@@ -59,20 +93,36 @@ class ReputationScoreHeader extends StatelessWidget {
                 ? l10n.reputationTrustScoreDash
                 : l10n.reputationTrustScoreValue(
                     trustValue.toStringAsFixed(1)),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.successTextFor(
-                    Theme.of(context).brightness)),
+            style: tt.bodyMedium?.copyWith(
+              color: tierColor,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: ratio),
+            duration: const Duration(milliseconds: 550),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 8,
+                backgroundColor: cs.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(tierColor),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             reviewCount == 0
                 ? l10n.reputationEmpty
                 : l10n.reputationBasedOnReviews(reviewCount),
             textAlign: TextAlign.center,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(height: 1.4),
+            style: tt.labelSmall?.copyWith(
+              height: 1.4,
+              color: cs.onSurfaceVariant,
+            ),
           ),
         ],
       ),

@@ -77,35 +77,95 @@ class BookingTicketCard extends StatelessWidget {
                 ],
               ),
               const Divider(height: 18),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      // Audit 2026-11-15 DS-5: the key now takes one
-                      // localized date string, never day/month/year parts.
-                      l10n.ticketPickupDate(formatDate(context, booking.pickupTime)),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w500),
+              Builder(builder: (context) {
+                final cs = Theme.of(context).colorScheme;
+                final tt = Theme.of(context).textTheme;
+                final effectiveTotal = BookingOffer.effectiveTotal(
+                  shopTotal: booking.totalAmount,
+                  offeredPricePkr: booking.offeredPricePkr,
+                  offerStatus: booking.offerStatus,
+                );
+                final isOfferDifferent = booking.hasPendingOffer &&
+                    effectiveTotal != booking.totalAmount;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.schedule_rounded,
+                            size: 16, color: cs.onSurfaceVariant),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            l10n.ticketPickupDate(
+                                formatDateTime(context, booking.pickupTime)),
+                            style: tt.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      l10n.bookingTotalAmount(formatRs(BookingOffer.effectiveTotal(
-                        shopTotal: booking.totalAmount,
-                        offeredPricePkr: booking.offeredPricePkr,
-                        offerStatus: booking.offerStatus,
-                      ))),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: Theme.of(context).textTheme.bodyMedium,
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          l10n.bookingTotalAmount(formatRs(effectiveTotal)),
+                          style: tt.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: isOfferDifferent ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        if (isOfferDifferent) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Your Offer',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onPrimaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            l10n.amountRs(formatRs(booking.totalAmount)),
+                            style: tt.labelSmall?.copyWith(
+                              decoration: TextDecoration.lineThrough,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (booking.mileageDrivenKm != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: cs.secondaryContainer,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '${formatRs(booking.mileageDrivenKm!)} km driven',
+                              style: tt.labelSmall?.copyWith(
+                                color: cs.onSecondaryContainer,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              }),
               const SizedBox(height: 10),
               if (_showQr)
                 Row(

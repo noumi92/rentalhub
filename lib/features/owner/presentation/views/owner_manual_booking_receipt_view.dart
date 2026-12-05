@@ -45,7 +45,7 @@ class OwnerManualBookingReceiptView extends StatelessWidget {
     required int driverAmount,
     required String depositMethod,
   }) {
-    context.pushReplacement(RouteNames.ownerManualBookingReceipt,
+    context.go(RouteNames.ownerManualBookingReceipt,
         extra: <String, dynamic>{
           'booking': booking,
           'paymentMethod': paymentMethod,

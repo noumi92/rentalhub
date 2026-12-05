@@ -346,6 +346,14 @@ void main() {
       expect(find.text('Advance (paid online)'), findsOneWidget);
       expect(find.byKey(const ValueKey('handover_balance_method_dropdown')),
           findsOneWidget);
+      expect(find.byKey(const ValueKey('handover_collect_security_switch')),
+          findsOneWidget);
+      // Deposit is 0 on _booking() so switch starts OFF until owner enables it.
+      expect(find.byKey(const ValueKey('handover_security_deposit_field')),
+          findsNothing);
+      await tester
+          .tap(find.byKey(const ValueKey('handover_collect_security_switch')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('handover_deposit_method_dropdown')),
           findsOneWidget);
       expect(find.byKey(const ValueKey('handover_cash_received_field')),

@@ -91,7 +91,7 @@ jobs:
                 WEB_ADMIN=true
                 FLUTTER_TEST=true
                 ;;
-              backend/cpanel_storage/*)
+              backend/cpanel_storage/*|hpanel_upload/*)
                 STORAGE=true
                 ;;
               android/*)
@@ -362,7 +362,8 @@ jobs:
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
-          cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
+          mkdir -p release
+          cd release
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
@@ -383,7 +384,8 @@ jobs:
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
-          cd "$CPANEL_DEV_ADMIN_PATH/apk/release/"
+          mkdir -p release
+          cd release
           rm -f app-release.apk
           put -c app-release.apk
           put version.json
@@ -448,7 +450,7 @@ jobs:
           set sftp:auto-confirm yes
           set net:timeout 30
           set net:max-retries 3
-          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
+          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^login-hero/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
           quit
           EOF
           else
@@ -458,7 +460,7 @@ jobs:
           set ftp:passive-mode true
           set net:timeout 30
           set net:max-retries 3
-          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
+          mirror -R --verbose -x '^storage/' -x '^apk/' -x '^login-hero/' -x '^cgi-bin/' -x '^\.well-known/' build/web/ ./
           quit
           EOF
           fi
@@ -518,6 +520,8 @@ jobs:
           set net:max-retries 3
           mkdir -p storage
           mirror -R --verbose backend/cpanel_storage/ storage/
+          mkdir -p login-hero
+          mirror -R --verbose hpanel_upload/login-hero/ login-hero/
           quit
           EOF
           else
@@ -529,6 +533,8 @@ jobs:
           set net:max-retries 3
           mkdir -p storage
           mirror -R --verbose backend/cpanel_storage/ storage/
+          mkdir -p login-hero
+          mirror -R --verbose hpanel_upload/login-hero/ login-hero/
           quit
           EOF
           fi

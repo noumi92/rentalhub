@@ -64,6 +64,7 @@ class RouteNames {
   static const String ownerFareTable = '/owner/fares/:vehicleId';
   static const String ownerPriceEstimate = '/owner/estimate/:vehicleId';
   static const String ownerFleetCalendar = '/owner/fleet/calendar';
+  static const String ownerMaintenanceDashboard = '/owner/maintenance';
   static const String ownerAddVehicle = '/owner/fleet/add';
   static const String ownerRates = '/owner/rates';
   static const String ownerRatesVehicle = '/owner/rates/:vehicleId';

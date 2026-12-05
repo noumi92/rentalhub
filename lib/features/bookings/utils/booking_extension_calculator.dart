@@ -50,10 +50,15 @@ class BookingExtensionCalculator {
 
     if (mode == 'days') {
       final hours = qty * 24;
+      final extraDayRate = booking.isOutOfCity && (vehicle?.outCityExtraDayPkr ?? 0) > 0
+          ? vehicle!.outCityExtraDayPkr!
+          : (!booking.isOutOfCity && (vehicle?.extraDayPkr ?? 0) > 0
+              ? vehicle!.extraDayPkr!
+              : baseDaily);
       final nightStay = (booking.isOutOfCity && booking.isWithDriver)
           ? qty * (vehicle?.driverNightStayPkr ?? kDefaultDriverNightStayPkr)
           : 0;
-      final extra = qty * (baseDaily + driverPerDay) + nightStay;
+      final extra = qty * (extraDayRate + driverPerDay) + nightStay;
       return (
         addedHours: hours,
         newReturnTime: booking.returnTime.add(Duration(hours: hours)),
@@ -63,9 +68,11 @@ class BookingExtensionCalculator {
     }
 
     // Default: 'hours'
-    final hourlyRate = (vehicle?.extraHourPkr != null && vehicle!.extraHourPkr! > 0)
-        ? vehicle.extraHourPkr!
-        : (baseDaily / 24).round();
+    final hourlyRate = booking.isOutOfCity && (vehicle?.outCityExtraHourPkr ?? 0) > 0
+        ? vehicle!.outCityExtraHourPkr!
+        : (vehicle?.extraHourPkr != null && vehicle!.extraHourPkr! > 0)
+            ? vehicle.extraHourPkr!
+            : (baseDaily / 24).round();
     final driverHourly =
         driverPerDay > 0 ? (driverPerDay / 24).round() : 0;
     final extra = qty * (hourlyRate + driverHourly);

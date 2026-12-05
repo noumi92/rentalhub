@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/widgets/pakistani_plate_widget.dart';
@@ -24,6 +25,7 @@ class VehicleSpecsStepWidget extends StatelessWidget {
 
   final TextEditingController plateController;
   final VoidCallback onPlateChanged;
+  final TextEditingController? odometerController;
 
   final bool isAutomatic;
   final ValueChanged<bool> onTransmissionChanged;
@@ -54,6 +56,7 @@ class VehicleSpecsStepWidget extends StatelessWidget {
     required this.categories,
     required this.plateController,
     required this.onPlateChanged,
+    this.odometerController,
     required this.isAutomatic,
     required this.onTransmissionChanged,
     required this.fuelType,
@@ -284,6 +287,40 @@ class VehicleSpecsStepWidget extends StatelessWidget {
             ),
           ],
         ),
+        if (odometerController != null) ...[
+          const SizedBox(height: 14),
+          Text(
+            'Current Odometer (km) *',
+            style: Theme.of(context)
+                .textTheme
+                .labelMedium
+                ?.copyWith(fontWeight: FontWeight.w500),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            key: const ValueKey('add_vehicle_odometer_field'),
+            controller: odometerController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w600),
+            decoration: InputDecoration(
+              hintText: 'e.g. 42500',
+              prefixIcon: const Icon(Icons.speed_rounded, size: 20),
+              suffixText: 'km',
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
 
         // Transmission & Fuel Type

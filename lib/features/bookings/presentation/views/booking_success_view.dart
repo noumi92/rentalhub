@@ -4,7 +4,9 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/money_format.dart';
 import '../../../../core/utils/whatsapp.dart';
 import '../../../../core/widgets/app_feedback.dart';
+import '../widgets/booking_stage_progress_bar.dart';
 import '../widgets/booking_status_chip.dart';
+import '../widgets/submitted_payment_proof_card.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
 import '../../../../core/widgets/debounced_button.dart';
 import '../../domain/entities/booking_entity.dart';
@@ -27,13 +29,19 @@ class BookingSuccessView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) onViewBookings?.call();
+      },
+      child: Scaffold(
       body: SafeArea(
         top: false,
         child: Column(
           children: [
             MinimalAppBar(
               title: l10n.successTransmitted,
+              onBack: onViewBookings,
             ),
             Expanded(
               child: SingleChildScrollView(
@@ -76,7 +84,15 @@ class BookingSuccessView extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
+                    BookingStageProgressBar(status: booking.status, isOwner: false),
+                    const SizedBox(height: 16),
+                    if (booking.status == 'payment_submitted' ||
+                        (booking.paymentProofUrl ?? '').trim().isNotEmpty ||
+                        (booking.transactionId ?? '').trim().isNotEmpty) ...[
+                      SubmittedPaymentProofCard(booking: booking),
+                      const SizedBox(height: 16),
+                    ],
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -190,7 +206,7 @@ class BookingSuccessView extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
-
 }

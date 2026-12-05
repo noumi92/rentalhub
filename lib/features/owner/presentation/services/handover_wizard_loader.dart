@@ -92,7 +92,7 @@ class HandoverWizardLoader {
       vehiclePlate = vehicle.first.plateNumber;
       vehicleColour = vehicle.first.color;
       vehicleFuel = vehicle.first.fuelType;
-      final mileage = vehicle.first.mileageKm;
+      final mileage = booking.odometerStart ?? vehicle.first.mileageKm;
       if (mileage != null && mileage > 0 && wizard.state.odometer == 0) {
         wizard.setOdometer(mileage);
       }

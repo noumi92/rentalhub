@@ -34,7 +34,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
   // Step 1: Specs, Capacity, AC & Extra Features
   String _selectedMake = 'Toyota', _selectedModel = 'Corolla Altis Grande', _color = 'Super White', _category = 'Sedan', _fuelType = 'Petrol';
   int _selectedYear = 2023, _seats = 5;
-  final _plateController = TextEditingController();
+  final _plateController = TextEditingController(), _odometerController = TextEditingController();
   bool _isAutomatic = true;
   final Set<String> _selectedFeatures = {'ABS Brakes', 'Dual Airbags', 'Bluetooth Audio', 'Power Windows', 'GPS Tracking'};
 
@@ -59,7 +59,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
 
   @override
   void dispose() {
-    for (final c in [_plateController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _securityDepositController, _advancePercentController, _extraHourChargeController]) { c.dispose(); }
+    for (final c in [_plateController, _odometerController, _rate1HourController, _rate3HoursController, _rate6HoursController, _rate12HoursController, _rate24HoursController, _rateWeeklyController, _rateMonthlyController, _securityDepositController, _advancePercentController, _extraHourChargeController]) { c.dispose(); }
     super.dispose();
   }
 
@@ -76,6 +76,8 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       if (_selectedModel.trim().isEmpty) return _stepErr(l10n.addVehicleModelRequired);
       final plate = _plateController.text.trim();
       if (plate.isEmpty || !_isValidPlate(plate)) return _stepErr(l10n.addVehiclePlateRequired);
+      final odo = int.tryParse(_odometerController.text.trim());
+      if (odo == null || odo <= 0) return _stepErr('Please enter a valid current odometer reading (km).');
     } else if (_currentStep == 2) {
       // Audit §5 (spec O8): at least the front photo is required. The error is surfaced on the step itself (inline banner naming the front photo), not only at save.
       if (_photoFrontFile == null) { setState(() => _frontPhotoError = true); return false; }
@@ -105,18 +107,13 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
 
   void _next() async {
     if (!_validateStep()) return;
-    if (_currentStep < 4) {
-      setState(() => _currentStep++);
-      return;
-    }
+    if (_currentStep < 4) { setState(() => _currentStep++); return; }
     await _saveVehicle();
   }
 
   Future<void> _saveVehicle() async {
     final shopId = widget.shopId ?? currentShopId();
-    // Phase B (B3): fix the vehicle id before the photo upload so a failed upload can be queued against this vehicle.
     final vehicleId = 'v-${DateTime.now().millisecondsSinceEpoch}';
-    // Audit §5: upload ALL picked files — the old code uploaded only the front photo and silently discarded the other 6.
     final uploads = await VehiclePhotoUploadService.uploadAllVehicleFiles(shopId: shopId, vehicleId: vehicleId, files: {'imageUrl': _photoFrontFile, 'photoBackUrl': _photoBackFile, 'photoSideUrl': _photoSideFile, 'photoInteriorUrl': _photoInteriorFile, 'regBookUrl': _regBookFile, 'tokenTaxUrl': _tokenTaxFile, 'insuranceUrl': _insuranceFile});
     final imageUrl = uploads['imageUrl'] ?? _photoFrontFile?.path;
     final vehicle = VehicleEntity(
@@ -138,7 +135,8 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
       monthlyRate: _enableMonthly ? _getInt(_rateMonthlyController, 0) : null,
       securityDepositPkr: _enableSecurityDeposit ? _getInt(_securityDepositController, 0) : null, advancePercent: _getInt(_advancePercentController, 25),
       extraHourPkr: _getInt(_extraHourChargeController, 0), fuelPolicy: _fuelPolicy, cityRates: _cityRates,
-      selectedShopDefaultIds: _selectedShopDefaultIds?.toList() ?? _shopDefaults.map((r) => r.id).toList(), // New cars default to ALL shop defaults selected.
+      mileageKm: int.tryParse(_odometerController.text.trim()),
+      selectedShopDefaultIds: _selectedShopDefaultIds?.toList() ?? _shopDefaults.map((r) => r.id).toList(),
     );
     try { await sl<AddVehicleUseCase>()(shopId: shopId, vehicle: vehicle); } catch (e) {
       // Freemium 3-car limit and other save failures surface here.
@@ -190,7 +188,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
           selectedYear: _selectedYear, onYearChanged: (y) => setState(() => _selectedYear = y),
           color: _color, onColorChanged: (c) => setState(() => _color = c),
           category: _category, onCategoryChanged: (c) => setState(() => _category = c),
-          plateController: _plateController, onPlateChanged: () => setState(() {}),
+          plateController: _plateController, onPlateChanged: () => setState(() {}), odometerController: _odometerController,
           isAutomatic: _isAutomatic, onTransmissionChanged: (a) => setState(() => _isAutomatic = a),
           fuelType: _fuelType, onFuelTypeChanged: (f) => setState(() => _fuelType = f),
           seats: _seats, onSeatsChanged: (s) => setState(() => _seats = s),
@@ -237,7 +235,7 @@ class _OwnerAddVehicleViewState extends State<OwnerAddVehicleView> {
         return AddVehicleReviewStep(
           photoFrontFile: _photoFrontFile,
           selectedMake: _selectedMake, selectedModel: _selectedModel, category: _category, selectedYear: _selectedYear, color: _color,
-          plateNumber: _plateController.text.trim(),
+          plateNumber: _plateController.text.trim(), odometerKm: int.tryParse(_odometerController.text.trim()),
           isAutomatic: _isAutomatic, fuelType: _fuelType, seats: _seats,
           dailyRate: _getInt(_rate24HoursController, 0), driverRatePerDayPkr: _driverRatePerDayPkr, monthlyRate: _getInt(_rateMonthlyController, 0),
           supportSelfDrive: _supportSelfDrive, supportWithDriver: _supportWithDriver,

@@ -7,6 +7,8 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../admin/data/repositories/platform_settings_repository.dart';
 import '../../data/datasources/booking_remote_data_source.dart';
 import '../../../customer/data/datasources/customer_remote_data_source.dart';
+import '../../../fleet/data/datasources/fleet_remote_data_source.dart';
+import '../../../trust/data/datasources/kyc_remote_data_source.dart';
 import '../../domain/entities/booking_entity.dart';
 import '../../utils/unverified_shop_gate.dart';
 
@@ -139,6 +141,29 @@ class ReviewBookingSubmitter {
           }
         }
       } catch (_) {}
+      if ((customerCnic == null || customerCnic.trim().isEmpty) &&
+          sl.isRegistered<KycRemoteDataSource>()) {
+        try {
+          final kyc = await sl<KycRemoteDataSource>().getKyc(user.uid);
+          if (kyc != null && kyc.cnicNumber.trim().isNotEmpty) {
+            customerCnic = kyc.cnicNumber.trim();
+          }
+        } catch (_) {}
+      }
+
+      int? odometerStart = (draft['vehicleMileageKm'] as num?)?.toInt();
+      if (odometerStart == null && sl.isRegistered<FleetRemoteDataSource>()) {
+        try {
+          final cars =
+              await sl<FleetRemoteDataSource>().getShopVehicles(shopId);
+          for (final c in cars) {
+            if (c.vehicleId == vehicleId && (c.mileageKm ?? 0) > 0) {
+              odometerStart = c.mileageKm;
+              break;
+            }
+          }
+        } catch (_) {}
+      }
 
       final booking =
           await sl<BookingRemoteDataSource>().createBookingRequest(
@@ -165,6 +190,7 @@ class ReviewBookingSubmitter {
         depositAmountPkr: (draft['securityDepositPkr'] as num?)?.toDouble(),
         offeredPricePkr: offeredPricePkr,
         offerStatus: offeredPricePkr != null ? 'pending' : null,
+        odometerStart: odometerStart,
         notes: notes,
       );
       if (context.mounted) {

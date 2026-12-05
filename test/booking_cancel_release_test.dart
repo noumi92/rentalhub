@@ -104,27 +104,33 @@ void main() {
           isTrue);
     });
 
-    test('online bookings are never owner-cancelled', () {
+    test('online approved, payment_submitted and paid can be owner-cancelled', () {
       expect(
           BookingCancelService.canOwnerCancel(entity(
               id: 'c-g-3',
               status: 'approved',
               origin: 'online',
               customerId: 'cust-online-1')),
-          isFalse);
+          isTrue);
+      expect(
+          BookingCancelService.canOwnerCancel(entity(
+              id: 'c-g-3b',
+              status: 'payment_submitted',
+              origin: 'online',
+              customerId: 'cust-online-1')),
+          isTrue);
       expect(
           BookingCancelService.canOwnerCancel(entity(
               id: 'c-g-4',
               status: 'paid',
               origin: 'online',
               customerId: 'cust-online-1')),
-          isFalse);
+          isTrue);
     });
 
-    test('other walk-in statuses are not owner-cancellable', () {
+    test('other statuses are not owner-cancellable', () {
       for (final status in [
         'requested',
-        'payment_submitted',
         'active',
         'completed',
         'rejected',
@@ -344,7 +350,7 @@ void main() {
       expect(find.text('Cancel booking'), findsOneWidget);
     });
 
-    testWidgets('online approved shows no Cancel booking', (tester) async {
+    testWidgets('online approved shows Cancel booking', (tester) async {
       await tester.pumpWidget(appFor(RequestTriageCard(
         booking: entity(
             id: 'c-w-3',
@@ -356,10 +362,10 @@ void main() {
         onCancel: () {},
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Cancel booking'), findsNothing);
+      expect(find.text('Cancel booking'), findsOneWidget);
     });
 
-    testWidgets('online paid shows no Cancel booking', (tester) async {
+    testWidgets('online paid shows Cancel booking', (tester) async {
       await tester.pumpWidget(appFor(RequestTriageCard(
         booking: entity(
             id: 'c-w-4',
@@ -371,7 +377,7 @@ void main() {
         onCancel: () {},
       )));
       await tester.pumpAndSettle();
-      expect(find.text('Cancel booking'), findsNothing);
+      expect(find.text('Cancel booking'), findsOneWidget);
     });
 
     testWidgets('walk-in requested shows approve/decline, not cancel',
