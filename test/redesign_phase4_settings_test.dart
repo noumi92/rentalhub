@@ -66,6 +66,7 @@ void main() {
         'Income & Expense Categories',
         'Blacklist Reports',
         'Disputes',
+        'SecuGen HU20 Scanner',
         'Notifications',
         'Sync details',
         'Subscription',
@@ -94,7 +95,7 @@ void main() {
       expect(account, greaterThan(booking));
       expect(find.text('Sign Out'), findsOneWidget);
       // Every link row carries a 36x36 pastel circular icon badge.
-      expect(circleBadges(tester), findsNWidgets(12));
+      expect(circleBadges(tester), findsNWidgets(13));
     });
 
     testWidgets('theme options include System and it persists',

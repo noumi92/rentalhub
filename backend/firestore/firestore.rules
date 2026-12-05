@@ -913,5 +913,10 @@ service cloud.firestore {
       allow update: if isAdminOps();
     }
 
+    // Admin Resource Library (drivers, software installers, PDFs)
+    match /admin_resources/{resourceId} {
+      allow read, write: if adminRole();
+    }
+
   }
 }

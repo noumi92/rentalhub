@@ -51,7 +51,8 @@ abstract final class AdminSectionTabs {
     if (clean == RouteNames.adminSettings ||
         clean == RouteNames.adminTeam ||
         clean == RouteNames.adminActivity ||
-        clean == RouteNames.adminApkDownload) {
+        clean == RouteNames.adminApkDownload ||
+        clean == RouteNames.adminResources) {
       return RouteNames.adminSettings;
     }
     return clean;
@@ -276,6 +277,12 @@ abstract final class AdminSectionTabs {
         route: RouteNames.adminActivity,
         icon: Icons.history_rounded,
         isActive: activeRoute == RouteNames.adminActivity,
+      ),
+      AdminSubTab(
+        label: 'Files & Drivers',
+        route: RouteNames.adminResources,
+        icon: Icons.folder_zip_rounded,
+        isActive: activeRoute == RouteNames.adminResources,
       ),
       if (showApk)
         AdminSubTab(

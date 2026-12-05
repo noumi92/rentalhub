@@ -58,7 +58,7 @@ class _OwnerSettingsViewState extends State<OwnerSettingsView> {
                       _link(context, _BadgeKind.amber, Icons.category_rounded, l10n.financeCategoriesTitle, RouteNames.ownerFinanceCategories),
                       _link(context, _BadgeKind.red, Icons.shield_rounded, l10n.blacklist, RouteNames.ownerBlacklist),
                       _link(context, _BadgeKind.orange, Icons.report_problem_outlined, l10n.disputes, RouteNames.ownerDisputes),
-                      _row(context, _BadgeKind.navy, Icons.fingerprint_rounded, 'SecuGen HU20 Scanner', onTap: () => unawaited(showSecuGenScanSheet(context, title: 'Test SecuGen HU20 Scanner', subtitle: 'Check USB OTG connection & test 500 DPI thumb scan', confirmLabel: 'Done'))),
+                      _row(context, _BadgeKind.navy, Icons.fingerprint_rounded, l10n.secugenScannerTitle, onTap: () => unawaited(showSecuGenScanSheet(context, title: l10n.secugenScannerTitle, subtitle: 'Check USB OTG connection & test 500 DPI thumb scan', confirmLabel: 'Done'))),
                     ]),
                     const SizedBox(height: 16),
                     _groupCard(context, title: l10n.settingsAccountAlerts, children: [

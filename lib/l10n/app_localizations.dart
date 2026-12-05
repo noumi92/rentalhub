@@ -20374,6 +20374,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick on Map'**
   String get profileLocationPickOnMap;
+
+  /// No description provided for @secugenScannerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'SecuGen HU20 Scanner'**
+  String get secugenScannerTitle;
 }
 
 class _AppLocalizationsDelegate

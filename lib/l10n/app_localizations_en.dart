@@ -11467,4 +11467,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileLocationPickOnMap => 'Pick on Map';
+
+  @override
+  String get secugenScannerTitle => 'SecuGen HU20 Scanner';
 }

@@ -61,6 +61,7 @@ dependencies:
   font_awesome_flutter: ^11.0.0
   fl_chart: ^1.3.1
   camera: ^0.12.2
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:

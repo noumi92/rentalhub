@@ -6469,5 +6469,6 @@
   "profileLocationTitle": "My Location (Distance)",
   "profileLocationHint": "Save your GPS location to see accurate shop distances.",
   "profileLocationSaveGps": "Save GPS",
-  "profileLocationPickOnMap": "Pick on Map"
+  "profileLocationPickOnMap": "Pick on Map",
+  "secugenScannerTitle": "SecuGen HU20 Scanner"
 }

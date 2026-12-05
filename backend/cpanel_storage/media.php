@@ -55,6 +55,7 @@ $allowedCategories = [
     'profile',
     'shops',
     'fleet',
+    'resources',
 ];
 if (!preg_match('/^([a-z]+)\/([a-zA-Z0-9._-]+)$/', $key, $keyMatches)) {
     http_response_code(400);
@@ -89,5 +90,9 @@ finfo_close($finfo);
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . filesize($filePath));
 header('Cache-Control: private, max-age=3600');
+if (($_GET['download'] ?? '') === '1') {
+    $dlName = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename((string)($_GET['name'] ?? $filename)));
+    header('Content-Disposition: attachment; filename="' . $dlName . '"');
+}
 readfile($filePath);
 exit;

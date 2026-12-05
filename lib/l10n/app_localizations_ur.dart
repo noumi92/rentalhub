@@ -11479,4 +11479,7 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get profileLocationPickOnMap => 'نقشے پر منتخب کریں';
+
+  @override
+  String get secugenScannerTitle => 'فنگر پرنٹ اسکینر (HU20)';
 }

@@ -181,6 +181,7 @@ class RouteNames {
   static const String adminTicketDetail = '/admin/tickets/:ticketId';
   static const String adminSettings = '/admin/settings';
   static const String adminApkDownload = '/admin/apk-download';
+  static const String adminResources = '/admin/resources';
   static const String adminAnnouncements = '/admin/announcements';
   // Phase 3 (3.2): one announcement's detail — edit/delete for
   // drafts and scheduled items, read-only history once sent.
