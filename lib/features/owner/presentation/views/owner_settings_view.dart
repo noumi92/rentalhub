@@ -11,6 +11,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/routing/route_names.dart';
 import '../../../../core/settings/app_settings_cubit.dart';
 import '../../../../core/widgets/minimal_app_bar.dart';
+import '../../../../core/widgets/secugen_scan_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../settings/presentation/widgets/delete_account_section.dart';
 import '../widgets/notification_preferences_section.dart';
@@ -57,6 +58,7 @@ class _OwnerSettingsViewState extends State<OwnerSettingsView> {
                       _link(context, _BadgeKind.amber, Icons.category_rounded, l10n.financeCategoriesTitle, RouteNames.ownerFinanceCategories),
                       _link(context, _BadgeKind.red, Icons.shield_rounded, l10n.blacklist, RouteNames.ownerBlacklist),
                       _link(context, _BadgeKind.orange, Icons.report_problem_outlined, l10n.disputes, RouteNames.ownerDisputes),
+                      _row(context, _BadgeKind.navy, Icons.fingerprint_rounded, 'SecuGen HU20 Scanner', onTap: () => unawaited(showSecuGenScanSheet(context, title: 'Test SecuGen HU20 Scanner', subtitle: 'Check USB OTG connection & test 500 DPI thumb scan', confirmLabel: 'Done'))),
                     ]),
                     const SizedBox(height: 16),
                     _groupCard(context, title: l10n.settingsAccountAlerts, children: [

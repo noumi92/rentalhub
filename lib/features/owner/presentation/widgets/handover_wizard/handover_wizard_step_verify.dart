@@ -10,6 +10,7 @@ import '../../../../bookings/domain/entities/booking_entity.dart';
 import '../../../../handover/presentation/cubit/handover_wizard_cubit.dart';
 import '../../services/handover_wizard_finalize.dart';
 import '../operations/booking_fare_breakdown.dart' show bookingDayCount;
+import 'handover_thumb_verify_card.dart';
 
 /// Item 9 (O26): Scan QR & Verify — rich matched-booking overview (vehicle,
 /// trip badges, schedule, payment summary, guarantor) plus KYC identity &
@@ -502,6 +503,11 @@ class HandoverWizardStepVerify extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 14),
+        HandoverThumbVerifyCard(
+          customerId: b.customerId,
+          customerName: b.customerName ?? l10n.requestsCustomerFallback,
         ),
       ],
     );

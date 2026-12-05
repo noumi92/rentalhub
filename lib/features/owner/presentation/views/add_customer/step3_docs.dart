@@ -9,6 +9,7 @@ import '../../../../../core/widgets/app_feedback.dart';
 import '../../../../../core/widgets/media_picker_helper.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../trust/data/services/cnic_ocr_service.dart';
+import '../../widgets/kyc_thumb_enroll_tile.dart';
 import 'doc_photo_tile.dart';
 import 'kyc_draft.dart';
 import 'kyc_step.dart';
@@ -154,6 +155,27 @@ class Step3DocsState extends KycStepState<Step3Docs> {
         _field(_licenseNumberController, l10n.kycWizardLicenseNumber, onChanged: (v) { draft.licenseNumber = v; widget.onChanged(); }),
         const SizedBox(height: 12),
         _field(_licenseExpiryController, l10n.kycWizardLicenseExpiry, hint: '01.01.2030', keyboard: TextInputType.number, formatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')), LengthLimitingTextInputFormatter(10)], suffixIcon: IconButton(key: const ValueKey('step3_license_expiry_picker'), tooltip: l10n.kycWizardLicenseExpiry, icon: const Icon(Icons.calendar_today_outlined, size: 20), onPressed: () async { await pickFormattedDate(context: context, controller: _licenseExpiryController, isDob: false); draft.licenseExpiry = _licenseExpiryController.text; widget.onChanged(); }), onChanged: (v) { draft.licenseExpiry = v; widget.onChanged(); }),
+        const SizedBox(height: 16),
+        KycThumbEnrollTile(
+          photo: draft.thumbprintPhoto,
+          existingUrl: draft.existingUrlFor('thumbprintUrl'),
+          templateBase64: draft.thumbTemplateBase64,
+          onCaptured: (file, template) {
+            setState(() {
+              draft.thumbprintPhoto = file;
+              draft.thumbTemplateBase64 = template;
+            });
+            widget.onChanged();
+          },
+          onRemoved: () {
+            setState(() {
+              draft.thumbprintPhoto = null;
+              draft.thumbTemplateBase64 = null;
+              draft.clearExisting('thumbprintUrl');
+            });
+            widget.onChanged();
+          },
+        ),
         const SizedBox(height: 16),
         CheckboxListTile(
           key: const ValueKey('step3_terms_checkbox'),

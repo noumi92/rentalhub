@@ -32,6 +32,11 @@ class CustomerEntity extends Equatable {
   final String? profilePhotoUrl;
   final String? thumbprintUrl;
 
+  /// SecuGen HU20 ISO 19794-2 minutiae template (Base64-encoded, ~400 bytes)
+  /// used for offline 1:1 verification and 1:N walk-in lookup. Null until
+  /// enrolled with a SecuGen USB scanner.
+  final String? thumbTemplateBase64;
+
   /// Fingerprint photos (one photo per hand showing the 4 fingers,
   /// rear camera). Photos, never scans — no SDK is in the app. Null
   /// for older records (predate the photos) and for customers added
@@ -124,6 +129,7 @@ class CustomerEntity extends Equatable {
     this.address,
     this.profilePhotoUrl,
     this.thumbprintUrl,
+    this.thumbTemplateBase64,
     this.leftFingerprintUrl,
     this.rightFingerprintUrl,
     this.cnicFrontUrl,
@@ -162,6 +168,7 @@ class CustomerEntity extends Equatable {
     String? address,
     String? profilePhotoUrl,
     String? thumbprintUrl,
+    String? thumbTemplateBase64,
     String? leftFingerprintUrl,
     String? rightFingerprintUrl,
     String? cnicFrontUrl,
@@ -202,6 +209,7 @@ class CustomerEntity extends Equatable {
       address: address ?? this.address,
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       thumbprintUrl: thumbprintUrl ?? this.thumbprintUrl,
+      thumbTemplateBase64: thumbTemplateBase64 ?? this.thumbTemplateBase64,
       leftFingerprintUrl: leftFingerprintUrl ?? this.leftFingerprintUrl,
       rightFingerprintUrl:
           rightFingerprintUrl ?? this.rightFingerprintUrl,
@@ -251,6 +259,7 @@ class CustomerEntity extends Equatable {
         address,
         profilePhotoUrl,
         thumbprintUrl,
+        thumbTemplateBase64,
         leftFingerprintUrl,
         rightFingerprintUrl,
         cnicFrontUrl,

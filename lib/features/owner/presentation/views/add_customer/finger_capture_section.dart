@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../../core/services/secugen_service.dart';
 import '../../../../../core/widgets/media_picker_helper.dart';
+import '../../../../../core/widgets/secugen_scan_sheet.dart';
 import '../../../../../l10n/app_localizations.dart';
 
 /// One hand of the step-2 fingerprint capture: a PHOTO of the
@@ -22,6 +24,7 @@ class FingerCaptureSection extends StatelessWidget {
   /// exists yet. Null in create mode.
   final String? existingUrl;
   final ValueChanged<XFile> onCaptured;
+  final ValueChanged<String>? onTemplateCaptured;
   final VoidCallback onRemove;
   final VoidCallback onChanged;
   final Key scanButtonKey;
@@ -34,6 +37,7 @@ class FingerCaptureSection extends StatelessWidget {
     required this.photo,
     this.existingUrl,
     required this.onCaptured,
+    this.onTemplateCaptured,
     required this.onRemove,
     required this.onChanged,
     required this.scanButtonKey,
@@ -53,6 +57,19 @@ class FingerCaptureSection extends StatelessWidget {
         onChanged();
       },
     );
+  }
+
+  Future<void> _scanWithHu20(BuildContext context) async {
+    final res = await showSecuGenScanSheet(
+      context,
+      title: 'Scan $title',
+      confirmLabel: 'Use Scan',
+    );
+    if (res == null) return;
+    final file = await SecuGenService.savePngToTempFile(res.imageBytes);
+    onCaptured(XFile(file.path));
+    onTemplateCaptured?.call(res.templateBase64);
+    onChanged();
   }
 
   @override
@@ -118,6 +135,11 @@ class FingerCaptureSection extends StatelessWidget {
               onPressed: () => _takePhoto(context),
               icon: const Icon(Icons.camera_alt_rounded),
               label: Text(l10n.kycTakePhoto),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _scanWithHu20(context),
+              icon: const Icon(Icons.fingerprint_rounded),
+              label: const Text('Scan HU20'),
             ),
             if (captured) ...[
               // DS-17: 48dp hit area, like the CNIC remove (48x48

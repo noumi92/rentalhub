@@ -61,3 +61,6 @@ backend/functions/lib/
 android/key.properties
 *.jks
 release_backup/
+
+# SecuGen downloaded SDK archive folder (only needed JAR + jniLibs are copied into android/app/)
+FDx_SDK_Pro_FD_Android_Studio_v4.22/

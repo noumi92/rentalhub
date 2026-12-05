@@ -9,5 +9,10 @@
 # used and silence the warnings for the unbundled script models.
 
 -keep class com.google.mlkit.vision.text.** { *; }
+-keep class com.google.mlkit.vision.text_recognition.** { *; }
 -keep class com.google_mlkit_text_recognition.** { *; }
 -dontwarn com.google.mlkit.vision.text.**
+
+# SecuGen FDx SDK Pro (HU20 USB fingerprint scanner) — JNI native bindings
+-keep class SecuGen.FDxSDKPro.** { *; }
+-dontwarn SecuGen.FDxSDKPro.**

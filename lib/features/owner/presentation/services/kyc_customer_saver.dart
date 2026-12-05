@@ -129,6 +129,7 @@ class KycCustomerSaver {
       address: _orNull(draft.address),
       profilePhotoUrl: kept('profilePhotoUrl'),
       thumbprintUrl: kept('thumbprintUrl'),
+      thumbTemplateBase64: draft.thumbTemplateBase64,
       leftFingerprintUrl: kept('leftFingerprintUrl'),
       rightFingerprintUrl: kept('rightFingerprintUrl'),
       cnicFrontUrl: kept('cnicFrontUrl'),

@@ -6,6 +6,7 @@ import '../../../../core/routing/route_names.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../bookings/domain/entities/booking_entity.dart';
 import '../../../customer/domain/entities/customer_entity.dart';
+import '../widgets/customer_biometric_card.dart';
 import '../widgets/customer_blocked_banner.dart';
 import '../widgets/customer_derived_status.dart';
 import '../widgets/customer_detail_actions.dart';
@@ -170,11 +171,18 @@ class _CustomerDetailBodyState extends State<CustomerDetailBody> {
               isWalkIn: isWalkIn,
               onAddOrEditGuarantor: isWalkIn ? widget.onEditGuarantor : null,
             )
-          else
+          else ...[
+            CustomerBiometricCard(
+              customer: customer,
+              shopId: widget.shopId,
+              onUpdated: widget.onReload,
+            ),
+            const SizedBox(height: 12),
             CustomerDetailKycSection(
               customer: customer,
               onReplaceSlot: isWalkIn ? widget.onReplaceSlot : null,
             ),
+          ],
           if (!isWalkIn) ...[
             const SizedBox(height: 20),
             CustomerDetailActions(

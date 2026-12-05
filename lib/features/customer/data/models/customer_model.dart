@@ -15,6 +15,7 @@ class CustomerModel extends CustomerEntity {
     super.address,
     super.profilePhotoUrl,
     super.thumbprintUrl,
+    super.thumbTemplateBase64,
     super.leftFingerprintUrl,
     super.rightFingerprintUrl,
     super.cnicFrontUrl,
@@ -56,6 +57,8 @@ class CustomerModel extends CustomerEntity {
       if (address != null) 'address': address,
       if (profilePhotoUrl != null) 'profilePhotoUrl': profilePhotoUrl,
       if (thumbprintUrl != null) 'thumbprintUrl': thumbprintUrl,
+      if (thumbTemplateBase64 != null)
+        'thumbTemplateBase64': thumbTemplateBase64,
       if (leftFingerprintUrl != null)
         'leftFingerprintUrl': leftFingerprintUrl,
       if (rightFingerprintUrl != null)
@@ -120,6 +123,7 @@ class CustomerModel extends CustomerEntity {
       address: map['address'] as String?,
       profilePhotoUrl: map['profilePhotoUrl'] as String?,
       thumbprintUrl: map['thumbprintUrl'] as String?,
+      thumbTemplateBase64: map['thumbTemplateBase64'] as String?,
       leftFingerprintUrl: map['leftFingerprintUrl'] as String?,
       rightFingerprintUrl: map['rightFingerprintUrl'] as String?,
       cnicFrontUrl: map['cnicFrontUrl'] as String?,
@@ -168,6 +172,7 @@ class CustomerModel extends CustomerEntity {
       address: entity.address,
       profilePhotoUrl: entity.profilePhotoUrl,
       thumbprintUrl: entity.thumbprintUrl,
+      thumbTemplateBase64: entity.thumbTemplateBase64,
       leftFingerprintUrl: entity.leftFingerprintUrl,
       rightFingerprintUrl: entity.rightFingerprintUrl,
       cnicFrontUrl: entity.cnicFrontUrl,

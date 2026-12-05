@@ -42,6 +42,7 @@ class KycDraft {
     guarantorPhone = entity.guarantorPhone ?? '';
     guarantorCnic = entity.guarantorCnic ?? '';
     guarantorAddress = entity.guarantorAddress ?? '';
+    thumbTemplateBase64 = entity.thumbTemplateBase64;
     termsAgreed = true;
     final urls = <String, String?>{
       'profilePhotoUrl': entity.profilePhotoUrl,
@@ -112,6 +113,9 @@ class KycDraft {
   XFile? cnicBackPhoto;
   XFile? facePhoto;
   XFile? thumbprintPhoto;
+
+  /// SecuGen HU20 ISO 19794-2 template (Base64) captured during KYC.
+  String? thumbTemplateBase64;
 
   /// Fingerprint photos — one photo per hand showing the 4 fingers
   /// (index/middle/ring/little), taken with the REAR camera. Photos,

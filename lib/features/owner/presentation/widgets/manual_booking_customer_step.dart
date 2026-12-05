@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/di/injection_container.dart';
+import '../../../../core/services/secugen_service.dart';
 import '../../../../core/utils/current_shop.dart';
+import '../../../../core/widgets/app_feedback.dart';
+import '../../../../core/widgets/secugen_scan_sheet.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../blacklist/data/datasources/blacklist_remote_data_source.dart';
 import '../../../bookings/data/datasources/booking_remote_data_source.dart';
@@ -200,6 +203,75 @@ class _ManualBookingCustomerStepState
   bool _kycDone(CustomerEntity c) =>
       isCustomerKycComplete(c) || (c.profilePhotoUrl != null && c.licenseNumber != null);
 
+  bool _matchingThumb = false;
+
+  Future<void> _findByThumb() async {
+    if (_matchingThumb) return;
+    final enrolled = _customers
+        .where((c) => (c.thumbTemplateBase64 ?? '').isNotEmpty)
+        .toList();
+    if (enrolled.isEmpty) {
+      AppFeedback.showInfo(
+        context,
+        'No customers have enrolled a thumbprint yet. Enroll in KYC or Customer Profile.',
+      );
+      return;
+    }
+    final scan = await showSecuGenScanSheet(
+      context,
+      title: 'Find Customer by Thumb',
+      subtitle: 'Place customer thumb on SecuGen HU20 to identify instantly',
+      confirmLabel: 'Match Customer',
+    );
+    if (scan == null || !mounted) return;
+    setState(() => _matchingThumb = true);
+    try {
+      CustomerEntity? bestMatch;
+      int bestScore = -1;
+      for (final c in enrolled) {
+        final res = await SecuGenService.matchTemplates(
+          scan.templateBase64,
+          c.thumbTemplateBase64!,
+        );
+        if (res.matched && res.score > bestScore) {
+          bestScore = res.score;
+          bestMatch = c;
+        }
+      }
+      if (!mounted) return;
+      if (bestMatch == null) {
+        AppFeedback.showWarning(
+          context,
+          'No matching customer found for this thumbprint.',
+        );
+        return;
+      }
+      if (_isBlacklisted(bestMatch)) {
+        AppFeedback.showError(
+          context,
+          'Matched ${bestMatch.name} — BLACKLISTED customer cannot be booked.',
+        );
+        return;
+      }
+      if (_isBlocked(bestMatch)) {
+        AppFeedback.showError(
+          context,
+          'Matched ${bestMatch.name} — BLOCKED customer cannot be booked.',
+        );
+        return;
+      }
+      _searchController.text = bestMatch.name;
+      setState(() => _query = bestMatch!.name);
+      widget.onSelected(bestMatch);
+      AppFeedback.showSuccess(
+        context,
+        'Matched ${bestMatch.name} (Score: $bestScore)',
+      );
+    } finally {
+      if (mounted) setState(() => _matchingThumb = false);
+    }
+  }
+
   List<CustomerEntity> get _filtered {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return _customers;
@@ -220,6 +292,21 @@ class _ManualBookingCustomerStepState
           decoration: InputDecoration(
             hintText: l10n.manualBookingSearchCustomers,
             prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: _matchingThumb
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : IconButton(
+                    key: const Key('manual-booking-thumb-lookup'),
+                    tooltip: 'Find customer by thumbprint (SecuGen HU20)',
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    onPressed: _loading ? null : _findByThumb,
+                  ),
             filled: true,
             fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             border: OutlineInputBorder(
