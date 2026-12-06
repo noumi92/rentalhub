@@ -60,7 +60,7 @@ class DashboardQuickActions extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(
           children: [
             _CompactAction(
@@ -119,15 +119,15 @@ class _CircleAction extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, size: 28, color: accent),
+                  child: Icon(icon, size: 22, color: accent),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 5),
                 Text(
                   label,
                   textAlign: TextAlign.center,
@@ -180,25 +180,28 @@ class _CompactAction extends StatelessWidget {
               child: InkWell(
                 onTap: onTap,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 76),
+                  constraints: const BoxConstraints(minHeight: 60),
                   child: Stack(
                     children: [
                       Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 8,
+                          ),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                width: 40,
-                                height: 40,
+                                width: 32,
+                                height: 32,
                                 decoration: BoxDecoration(
                                   color: accent.withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Icon(icon, size: 22, color: accent),
+                                child: Icon(icon, size: 18, color: accent),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 4),
                               Text(
                                 label,
                                 textAlign: TextAlign.center,

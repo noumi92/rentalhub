@@ -128,14 +128,14 @@ class _ActionChip extends StatelessWidget {
       child: InkWell(
         key: ValueKey('quick-action-$label'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           height: 48,
           alignment: Alignment.center,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(
             color: background ?? color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

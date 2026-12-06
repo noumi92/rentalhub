@@ -3,21 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/theme/card_decoration.dart';
 import '../../../../../core/utils/money_format.dart';
+import '../../../../../core/widgets/compact_meters.dart';
 import '../../../../../l10n/app_localizations.dart';
 
-/// Customer rework (Worker C): the Home KPI strip — active bookings,
-/// total trips, wallet balance and trust score, every value from the
-/// real repositories. A value that could not be loaded renders as
-/// '—', never an invented number.
-///
-/// Home redesign (2026-11-24): one horizontal strip of four equal
-/// columns with hairline dividers, not the old 2x2 grid — the strip
-/// costs a single row of vertical space. Labels are the short forms
-/// ('Active', 'Trips', 'Wallet', 'Trust') so each column fits at
-/// 360px; values and labels ellipsize instead of overflowing at
-/// large text scales. The strip is the canonical card
-/// ([AppCardDecoration]) — theme surface, 1px hairline, radius 16 —
-/// in both themes, never a hardcoded colour.
+/// Compact 4-column customer telemetry strip with tinted squircle icons,
+/// a live indicator dot for active trips, and a 30dp Trust Score radial gauge.
 class HomeKpiGrid extends StatelessWidget {
   const HomeKpiGrid({
     super.key,
@@ -32,37 +22,56 @@ class HomeKpiGrid extends StatelessWidget {
 
   final int activeBookings;
   final int totalTrips;
-
-  /// Null when the wallet could not be loaded.
   final int? walletTotal;
-
-  /// Null when the customer's `users` doc has no trust score yet.
   final double? trustScore;
-
-  /// The trust column opens the reputation screen.
   final VoidCallback? onTrustTap;
-
-  /// CU-m14: the bookings columns open the Bookings tab, the wallet
-  /// column the Wallet tab — no column looks tappable without going
-  /// anywhere.
   final VoidCallback? onBookingsTap;
   final VoidCallback? onWalletTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final brightness = theme.brightness;
     final dividerColor =
-        Theme.of(context).brightness == Brightness.dark
-            ? AppColors.borderDark
-            : AppColors.borderSubtle;
+        brightness == Brightness.dark ? AppColors.borderDark : AppColors.borderSubtle;
+    final accent = AppColors.accentOrangeFor(brightness);
+    final green = AppColors.successTextFor(brightness);
+    final amber = AppColors.warningTextFor(brightness);
+    final primaryText = AppColors.primaryTextFor(brightness);
+
+    final trust = trustScore;
+    final trustProgress = trust == null ? 0.0 : (trust / 5.0).clamp(0.0, 1.0);
+    final trustColor = trust == null
+        ? cs.onSurfaceVariant
+        : trust >= 4.0
+            ? green
+            : trust >= 3.0
+                ? amber
+                : AppColors.dangerTextFor(brightness);
+
     return Container(
-      decoration: AppCardDecoration.of(context),
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: AppCardDecoration.of(context).copyWith(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            cs.surface,
+            accent.withValues(alpha: brightness == Brightness.dark ? 0.10 : 0.05),
+          ],
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
       child: Row(
         children: [
           Expanded(
             child: _KpiColumn(
-              icon: Icons.directions_car_rounded,
+              badge: _IconSquircle(
+                icon: Icons.directions_car_rounded,
+                color: activeBookings > 0 ? accent : primaryText,
+                showLiveDot: activeBookings > 0,
+              ),
               label: l10n.home2_kpiActiveShort,
               value: '$activeBookings',
               onTap: onBookingsTap,
@@ -72,7 +81,10 @@ class HomeKpiGrid extends StatelessWidget {
           _KpiDivider(color: dividerColor),
           Expanded(
             child: _KpiColumn(
-              icon: Icons.history_rounded,
+              badge: _IconSquircle(
+                icon: Icons.history_rounded,
+                color: primaryText,
+              ),
               label: l10n.home2_kpiTripsShort,
               value: '$totalTrips',
               onTap: onBookingsTap,
@@ -82,7 +94,10 @@ class HomeKpiGrid extends StatelessWidget {
           _KpiDivider(color: dividerColor),
           Expanded(
             child: _KpiColumn(
-              icon: Icons.account_balance_wallet_rounded,
+              badge: _IconSquircle(
+                icon: Icons.account_balance_wallet_rounded,
+                color: green,
+              ),
               label: l10n.walletLabel,
               value: walletTotal == null
                   ? '—'
@@ -94,17 +109,72 @@ class HomeKpiGrid extends StatelessWidget {
           _KpiDivider(color: dividerColor),
           Expanded(
             child: _KpiColumn(
-              icon: Icons.verified_user_rounded,
+              badge: MiniRadialMeter(
+                progress: trustProgress,
+                color: trustColor,
+                size: 30,
+                strokeWidth: 3.0,
+                child: Icon(
+                  Icons.verified_user_rounded,
+                  size: 14,
+                  color: trustColor,
+                ),
+              ),
               label: l10n.home2_kpiTrustShort,
-              value: trustScore == null
-                  ? '—'
-                  : '${trustScore!.toStringAsFixed(1)} ★',
+              value: trust == null ? '—' : '${trust.toStringAsFixed(1)} ★',
               onTap: onTrustTap,
               tileKey: const ValueKey('home-kpi-trust'),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _IconSquircle extends StatelessWidget {
+  const _IconSquircle({
+    required this.icon,
+    required this.color,
+    this.showLiveDot = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final bool showLiveDot;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(icon, size: 16, color: color),
+        ),
+        if (showLiveDot)
+          PositionedDirectional(
+            top: -2,
+            end: -2,
+            child: Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(
+                color: AppColors.successTextFor(Theme.of(context).brightness),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.surface,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -116,20 +186,20 @@ class _KpiDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 44, color: color);
+    return Container(width: 1, height: 42, color: color);
   }
 }
 
 class _KpiColumn extends StatelessWidget {
   const _KpiColumn({
-    required this.icon,
+    required this.badge,
     required this.label,
     required this.value,
     this.onTap,
     this.tileKey,
   });
 
-  final IconData icon;
+  final Widget badge;
   final String label;
   final String value;
   final VoidCallback? onTap;
@@ -137,35 +207,34 @@ class _KpiColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final column = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          icon,
-          size: 20,
-          color: AppColors.primaryTextFor(Theme.of(context).brightness),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w500,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-      ],
+    final column = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          badge,
+          const SizedBox(height: 5),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
     );
     final onTap = this.onTap;
     if (onTap == null) return column;
@@ -174,7 +243,7 @@ class _KpiColumn extends StatelessWidget {
       child: InkWell(
         key: tileKey ?? const ValueKey('home-kpi-trust'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         child: column,
       ),
     );

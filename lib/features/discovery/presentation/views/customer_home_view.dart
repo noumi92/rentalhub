@@ -8,6 +8,7 @@ import '../../../../core/widgets/app_feedback.dart';
 import '../../../../core/widgets/app_state_views.dart';
 import '../../../customer/data/services/customer_home_service.dart';
 import '../../../notifications/data/services/customer_live_notifications.dart';
+import 'widgets/home_active_trip_banner.dart';
 import 'widgets/home_app_bar.dart';
 import 'widgets/home_kpi_grid.dart';
 import 'widgets/home_kyc_card.dart';
@@ -202,8 +203,9 @@ class _CustomerHomeViewState extends State<CustomerHomeView> {
                           retryLabel: l10n.homeSignInButton,
                         )
                       else if (data != null) ...[
+                        HomeActiveTripBanner(bookings: data.bookings),
                         if (kycNeedsAction) HomeKycCard(kyc: data.kyc),
-                        if (kycNeedsAction) const SizedBox(height: 12),
+                        if (kycNeedsAction) const SizedBox(height: 10),
                         HomeKpiGrid(
                           activeBookings: data.activeBookings,
                           totalTrips: data.totalTrips,

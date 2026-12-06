@@ -1,23 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/theme/card_decoration.dart';
 import '../../../../../core/utils/money_format.dart';
+import '../../../../../core/widgets/compact_meters.dart';
 import '../../../../../l10n/app_localizations.dart';
 import 'needs_review_card.dart';
 import 'revenue_kpi_card.dart';
 
-/// Phase B (G1): the dashboard's KPI cards, extracted from
-/// [OwnerDashboardView] so the view stays under the 250-line cap.
-/// Every number is passed in from the real dashboard data.
-///
-/// Phase 1 showroom redesign: the two separate revenue cards are
-/// one unified [DualMetricRevenueCard] (Today's Earnings | Monthly
-/// Revenue). [totalRevenue] is now the CURRENT month's revenue (see
-/// `monthRevenue` in dashboard_booking_stats.dart) — the old
-/// "Gross Revenue (This Month)" label showed the all-time total.
-/// The Active Rentals card moved out: [ActiveRentalsTodayCard]
-/// renders below the quick actions in the view, so [activeCount] is
-/// kept only so existing call sites keep compiling.
+/// Owner Dashboard KPI section: compact hero revenue card + radial-meter
+/// telemetry cards (Completed/Settlement + Fleet Availability) + slim
+/// Requests Waiting action bar.
 class DashboardKpis extends StatelessWidget {
   final int totalRevenue;
   final int todayEarnings;
@@ -26,13 +19,10 @@ class DashboardKpis extends StatelessWidget {
   final int activeCount;
   final int completedCount;
   final String settleLabel;
+  final double? settleRate;
   final int waitingCount;
   final int fleetAvailable;
   final int fleetTotal;
-
-  /// FG-1 (UI/UX audit 2026-11-15): the waiting split (new requests
-  /// vs proofs), the oldest-wait label, and the triage destination
-  /// for the decision card + the waiting KPI itself.
   final int newCount;
   final int proofCount;
   final String? oldestWaitLabel;
@@ -47,6 +37,7 @@ class DashboardKpis extends StatelessWidget {
     required this.activeCount,
     required this.completedCount,
     required this.settleLabel,
+    this.settleRate,
     required this.waitingCount,
     required this.fleetAvailable,
     required this.fleetTotal,
@@ -59,12 +50,16 @@ class DashboardKpis extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final brightness = Theme.of(context).brightness;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final fleetRatio = fleetTotal > 0 ? fleetAvailable / fleetTotal : 0.0;
+    final todayShare =
+        totalRevenue > 0 ? (todayEarnings / totalRevenue).clamp(0.0, 1.0) : 0.0;
+    final warningText = AppColors.warningTextFor(brightness);
+
     return Column(
       children: [
-        // FG-1 (UI/UX audit 2026-11-15): the decision is the first
-        // read — the "Needs review" card sits above the revenue
-        // cards whenever anything is waiting. It only renders with
-        // a real destination — never a dead tap.
         if (waitingCount > 0 && onWaitingTap != null) ...[
           NeedsReviewCard(
             waitingCount: waitingCount,
@@ -73,18 +68,16 @@ class DashboardKpis extends StatelessWidget {
             oldestWaitLabel: oldestWaitLabel,
             onTap: onWaitingTap!,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
-        // Phase 1: one unified dual-metric card — today's earnings
-        // beside the real current-month revenue, with the growth
-        // trend on the month side only.
         DualMetricRevenueCard(
           todayAmount: l10n.amountRs(formatRs(todayEarnings)),
           monthAmount: l10n.amountRs(formatRs(totalRevenue)),
           growthLabel: growthLabel,
           growthTrend: growthTrend,
+          todayShare: totalRevenue > 0 ? todayShare : null,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -94,6 +87,7 @@ class DashboardKpis extends StatelessWidget {
                 changeLabel: settleLabel,
                 icon: Icons.task_alt_rounded,
                 color: AppColors.accentSuccess,
+                meterProgress: settleRate ?? (completedCount > 0 ? 1.0 : 0.0),
               ),
             ),
             const SizedBox(width: 10),
@@ -103,34 +97,97 @@ class DashboardKpis extends StatelessWidget {
                 amount: '$fleetAvailable / $fleetTotal',
                 changeLabel: l10n.dashboardAvailableTotal,
                 icon: Icons.local_taxi_rounded,
-                color: Theme.of(context).colorScheme.primary,
+                color: cs.primary,
+                meterProgress: fleetRatio,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        RevenueKpiCard(
-          title: l10n.dashboardRequestsWaiting,
-          amount: '$waitingCount',
-          // FG-1: the count is split — "2 new · 1 proof" —
-          // instead of the lumped "Needs your review".
-          changeLabel: waitingCount > 0
-              ? l10n.dashboardNeedsReviewSplit(newCount, proofCount)
-              : l10n.dashboardNeedsReview,
-          icon: Icons.inbox_rounded,
-          color: AppColors.warning,
-          onTap: onWaitingTap,
+        const SizedBox(height: 10),
+        // Slim, high-contrast Requests Waiting strip
+        Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: onWaitingTap,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: AppCardDecoration.of(context).copyWith(
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: AppColors.warning.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.inbox_rounded,
+                      size: 18,
+                      color: warningText,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.dashboardRequestsWaiting,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.labelMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          waitingCount > 0
+                              ? l10n.dashboardNeedsReviewSplit(
+                                  newCount,
+                                  proofCount,
+                                )
+                              : l10n.dashboardNeedsReview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: tt.labelSmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  CompactStatPill(
+                    label: '$waitingCount',
+                    foreground:
+                        waitingCount > 0 ? warningText : cs.onSurfaceVariant,
+                    background: waitingCount > 0
+                        ? AppColors.warningContainerFor(brightness)
+                        : cs.surfaceContainerHighest,
+                  ),
+                  if (onWaitingTap != null) ...[
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Phase 1 showroom redesign: the "Active Rentals Today" live card,
-/// rendered at the bottom of the action area — below the quick
-/// actions in the view — instead of inside the KPI rows above.
-/// The count comes from the same live bookings stream as the rest
-/// of the dashboard, so it stays live while the dashboard is open.
+/// Compact live-status banner for Active Rentals Today.
 class ActiveRentalsTodayCard extends StatelessWidget {
   final int activeCount;
 
@@ -142,12 +199,63 @@ class ActiveRentalsTodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return RevenueKpiCard(
-      title: l10n.dashboardActiveRentalsToday,
-      amount: l10n.dashboardCarsCount(activeCount),
-      changeLabel: l10n.dashboardOnTheRoad,
-      icon: Icons.directions_car_rounded,
-      color: Theme.of(context).colorScheme.primary,
+    final brightness = Theme.of(context).brightness;
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final isLive = activeCount > 0;
+    final green = AppColors.successTextFor(brightness);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: AppCardDecoration.of(context).copyWith(
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: (isLive ? green : cs.primary).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              Icons.directions_car_rounded,
+              size: 18,
+              color: isLive ? green : cs.primary,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.dashboardActiveRentalsToday,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                Text(
+                  l10n.dashboardOnTheRoad,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          CompactStatPill(
+            label: l10n.dashboardCarsCount(activeCount),
+            foreground: isLive ? green : cs.primary,
+            background: isLive
+                ? AppColors.successContainerFor(brightness)
+                : cs.primaryContainer,
+            showPulseDot: isLive,
+          ),
+        ],
+      ),
     );
   }
 }

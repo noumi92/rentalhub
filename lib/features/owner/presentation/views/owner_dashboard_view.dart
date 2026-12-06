@@ -167,6 +167,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
       settleLabel: _settleRate == null
           ? l10n.dashboardNoCompletedTrips
           : l10n.dashboardSettleRate((_settleRate! * 100).round()),
+      settleRate: _settleRate,
       waitingCount: _waitingCount,
       newCount: _newCount,
       proofCount: _proofCount,
@@ -177,15 +178,15 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     );
     final content = <Widget>[
       greeting,
-      const SizedBox(height: 16),
+      const SizedBox(height: 10),
       kpis,
-      const SizedBox(height: 20),
-      DashboardQuickActions(waitingCount: _waitingCount),
-      const SizedBox(height: 16),
-      ActiveRentalsTodayCard(activeCount: _activeCount),
       const SizedBox(height: 14),
+      DashboardQuickActions(waitingCount: _waitingCount),
+      const SizedBox(height: 12),
+      ActiveRentalsTodayCard(activeCount: _activeCount),
+      const SizedBox(height: 12),
       DashboardActiveRentalsSection(bookings: _allBookings),
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       DashboardScheduleSection(bookings: _allBookings),
     ];
     final ledger = DashboardLedgerSection(

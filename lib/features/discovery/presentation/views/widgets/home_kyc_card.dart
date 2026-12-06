@@ -4,27 +4,15 @@ import 'package:go_router/go_router.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/routing/route_names.dart';
 import '../../../../../core/theme/card_decoration.dart';
+import '../../../../../core/widgets/compact_meters.dart';
 import '../../../../../l10n/app_localizations.dart';
 import '../../../../trust/domain/entities/kyc_document_entity.dart';
 
-/// Customer rework (Worker C): the Home KYC banner — the customer's
-/// real KYC state from `kyc_documents/{uid}`. The progress counts the
-/// documents actually on the submission (CNIC number, CNIC front,
-/// CNIC back, licence); the compact action always opens the real KYC
-/// flow ([RouteNames.customerKyc]). Nothing here claims NADRA
-/// verification — only the state of the customer's own submission.
-///
-/// Home redesign (2026-11-24): a slim horizontal banner, not the
-/// old tall card with a full-width button — icon + title + status
-/// pill on the first line, an orange progress bar with the ready
-/// count below it, and a compact "View >" / "Submit >" text button
-/// on the right. The solid orange CTA stays reserved for booking a
-/// car. Colours are the brightness-aware status tokens in both
-/// themes, never a hardcoded hex.
+/// Compact KYC readiness banner with a 4-segment progress meter, percentage
+/// indicator, status pill, and direct Submit/View CTA.
 class HomeKycCard extends StatelessWidget {
   const HomeKycCard({super.key, required this.kyc});
 
-  /// Null when the customer has not submitted anything yet.
   final KycDocumentEntity? kyc;
 
   static const int _totalDocuments = 4;
@@ -87,15 +75,26 @@ class HomeKycCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final doc = kyc;
     final ready = _documentsReady;
+    final pct = (ready * 100 / _totalDocuments).round();
     final needsAction = doc == null || doc.status == 'rejected';
     final statusColor = _statusColor(context);
+    final accent = AppColors.accentOrangeFor(Theme.of(context).brightness);
+
     return Container(
       decoration: AppCardDecoration.of(context),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Row(
         children: [
-          Icon(_statusIcon, color: statusColor, size: 22),
-          const SizedBox(width: 8),
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: statusColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: Icon(_statusIcon, color: statusColor, size: 20),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,29 +110,25 @@ class HomeKycCard extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .titleSmall
-                            ?.copyWith(fontWeight: FontWeight.w600),
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 7, vertical: 2),
                         decoration: BoxDecoration(
                           color: statusColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           _statusLabel(l10n),
-                          // At 200% text scale the long statuses
-                          // ('Submitted — pending verification') are wider
-                          // than the space beside the title — shrink and
-                          // ellipsize instead of overflowing.
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style:
                               Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                     color: statusColor,
                                   ),
                         ),
@@ -142,29 +137,37 @@ class HomeKycCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: ready / _totalDocuments,
-                    minHeight: 4,
-                    // The mock's orange progress fill — the token
-                    // orange in both themes, never a hardcoded hex.
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                        AppColors.orangeFill),
-                    backgroundColor: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
-                  ),
+                SegmentedBarMeter(
+                  filled: ready,
+                  total: _totalDocuments,
+                  activeColor: doc?.status == 'verified' ? statusColor : accent,
+                  height: 5,
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  l10n.home2_kycProgress(ready, _totalDocuments),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color:
-                            Theme.of(context).colorScheme.onSurfaceVariant,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.home2_kycProgress(ready, _totalDocuments),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                            ),
                       ),
+                    ),
+                    Text(
+                      '$pct%',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: doc?.status == 'verified'
+                                ? statusColor
+                                : accent,
+                          ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -173,9 +176,7 @@ class HomeKycCard extends StatelessWidget {
           TextButton(
             onPressed: () => context.push(RouteNames.customerKyc),
             style: TextButton.styleFrom(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-              // CU-M3: 48dp minimum tap target.
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
               minimumSize: const Size(0, 48),
             ),
             child: Row(
