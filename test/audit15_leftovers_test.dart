@@ -81,6 +81,7 @@ void main() {
       customerId: customerId,
       shopId: 'shop-1',
       vehicleId: 'veh-1',
+      origin: 'walk_in',
       packageType: '24h',
       isWithDriver: false,
       pickupTime: pickup,
