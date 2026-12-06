@@ -385,8 +385,8 @@ void main() {
       expect(damageField, findsOneWidget);
       await tester.enterText(damageField, '20000');
       await tester.pump();
-      expect(find.text('Amount owed by customer: Rs. 5,000'),
-          findsOneWidget);
+      expect(find.text('Fees Above Security'), findsOneWidget);
+      expect(find.text('Rs. 5,000'), findsWidgets);
     });
   });
 

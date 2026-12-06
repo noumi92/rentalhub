@@ -106,6 +106,11 @@ void main() {
           path: '/owner/contract/:id',
           builder: (_, __) => const Scaffold(body: Text('contract')),
         ),
+        GoRoute(
+          path: '/booking-invoice/:id',
+          builder: (_, state) =>
+              Scaffold(body: Text('invoice ${state.pathParameters['id']}')),
+        ),
       ],
     );
   }
@@ -672,7 +677,8 @@ void main() {
       expect(location(router), '/owner/requests?filter=all');
     });
 
-    testWidgets('return finalize lands on All Bookings, not rate-customer',
+    testWidgets(
+        'return finalize lands on Final Settlement Invoice, not rate-customer',
         (tester) async {
       final seeded = await seedBooking(
         customerId: 'cust-ns-ret',
@@ -703,7 +709,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(closeButton);
       await tester.pumpAndSettle();
-      expect(location(router), '/owner/requests?filter=all');
+      expect(location(router), '/booking-invoice/${seeded.bookingId}');
     });
   });
 }
