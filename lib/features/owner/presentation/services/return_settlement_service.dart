@@ -239,6 +239,8 @@ class ReturnSettlementService {
     String? extraFarePaymentMethod,
     int? overtimeFeeOverride,
     int? excessKmFeeOverride,
+    int discount = 0,
+    int? finalAmountDueOverride,
     bool holdForMaintenance = false,
   }) async {
     final totalKmDriven = (returnOdometer - initialOdometer).clamp(0, 99999);
@@ -282,12 +284,22 @@ class ReturnSettlementService {
       overtimeFeeOverride: overtimeFeeOverride,
       securityDeposit: effectiveDeposit,
       extraCharges: extraCharges,
+      discount: discount,
     );
+    final grossFees = breakdown.excessKmCharge +
+        breakdown.overtimeFee +
+        breakdown.fuelDeficit +
+        breakdown.damageCharge +
+        breakdown.extraCharges;
+    final discountUsedOnFees = discount.clamp(0, grossFees);
+    final discountOnRent =
+        (discount - discountUsedOnFees).clamp(0, booking.remainingBalance);
     // The remaining rent collected here reduces what the customer
     // still owes; it is not a deposit deduction, so it never changes
     // the refund — it is recorded on the settlement doc below.
     final remainingRentDue =
-        (booking.remainingBalance - remainingRentCollected).clamp(0, 1 << 30);
+        (booking.remainingBalance - discountOnRent - remainingRentCollected)
+            .clamp(0, 1 << 30);
 
     // Per-km extra fare (2026-11-20): the actual-km fare above the
     // booked estimate. Collected at return when the owner marks it
@@ -314,10 +326,27 @@ class ReturnSettlementService {
             if (e.value != null) e.key: e.value,
         },
         'paymentMethod': paymentMethod,
+        'initialAdvancePaid': booking.advancePaid,
+        'balancePaidBeforeReturn': booking.balancePaid,
         'remainingRentCollected': remainingRentCollected,
         'remainingRentDue': remainingRentDue,
+        'initialOdometer': initialOdometer,
+        'returnOdometer': returnOdometer,
+        'totalKmDriven': breakdown.totalKmDriven,
+        if (kmAllowance != null) 'kmAllowance': kmAllowance,
+        'excessKm': breakdown.excessKm,
+        'excessKmCharge': breakdown.excessKmCharge,
+        'handoverFuelLevel': handoverFuelLevel,
+        'returnFuelLevel': fuelLevel,
+        'fuelDeficit': breakdown.fuelDeficit,
+        'damageCharge': breakdown.damageCharge,
+        'returnDamageNotes': returnDamageNotes,
         'deductibleDamage': deductibleDamage,
         'extraCharges': extraCharges,
+        'discount': discount,
+        if (finalAmountDueOverride != null)
+          'finalAmountDueOverride': finalAmountDueOverride,
+        'overtimeHours': breakdown.overtimeHours,
         'overtimeFee': breakdown.overtimeFee,
         'totalDeductions': breakdown.totalDeductions,
         'netRefund': breakdown.netRefund,
@@ -372,20 +401,21 @@ class ReturnSettlementService {
     );
 
     final bookingDs = sl<BookingRemoteDataSource>();
-    // Financial audit (2026-11-20): the remaining rent collected
-    // at return used to live only on the settlement doc — the
-    // booking kept its old remaining balance, so a fully-paid
-    // completed booking stayed in the dues list forever. Applying
-    // it here clears the due, and the ledger post below records
-    // the cash exactly once. Clamped to what was still owed, so a
-    // stray over-collection can never over-pay the booking or
-    // over-post the ledger.
+    if (discountOnRent > 0) {
+      await bookingDs.recordFareReduction(
+        bookingId: booking.bookingId,
+        reduction: discountOnRent,
+      );
+    }
+    final remainingAfterDiscount =
+        (booking.remainingBalance - discountOnRent).clamp(0, 1 << 30);
     final rentCollected =
-        remainingRentCollected.clamp(0, booking.remainingBalance);
+        remainingRentCollected.clamp(0, remainingAfterDiscount);
     if (rentCollected > 0) {
       await bookingDs.recordBalanceCollected(
         bookingId: booking.bookingId,
         amount: rentCollected,
+        paymentMethod: paymentMethod,
       );
     }
     // Per-km extra fare (2026-11-20): the fare grew by the extra,
@@ -551,7 +581,12 @@ class ReturnSettlementService {
           .getDocument('return_settlements', booking.bookingId);
       if (settlement == null) return;
       final refunded = (settlement['depositRefunded'] as num?)?.toInt() ?? 0;
-      if (settlement['refundRecorded'] == true && refunded > 0) {
+      final refundMethod = settlement['refundPaymentMethod'] as String?;
+      // Wallet credit keeps cash in the shop — only post a cash/bank expense
+      // when funds actually leave the shop drawer.
+      if (settlement['refundRecorded'] == true &&
+          refunded > 0 &&
+          refundMethod != 'wallet') {
         final handover = await sl<HandoverLocalDataSource>()
             .getHandover(booking.bookingId);
         await ledger.upsertEvent(
@@ -560,7 +595,7 @@ class ReturnSettlementService {
           kind: 'expense',
           category: 'deposit_refund',
           amount: refunded,
-          paymentMethod: (settlement['refundPaymentMethod'] as String?) ??
+          paymentMethod: refundMethod ??
               booking.depositPaymentMethod ??
               handover?.depositPaymentMethod,
           note: 'Security refund for ${booking.bookingId}',
@@ -656,12 +691,31 @@ class ReturnSettlementService {
         'depositRefunded': amount,
         if (refundMethod != null && refundMethod.isNotEmpty)
           'refundPaymentMethod': refundMethod,
+        if (refundMethod == 'wallet') 'creditedToWallet': true,
         'depositRefundedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       },
       merge: true,
     );
     if (amount <= 0) return;
+    if (refundMethod == 'wallet') {
+      // Transfer security refund to customer wallet balance (no cash outflow).
+      if (resolvedCustomerId != null && resolvedCustomerId.isNotEmpty) {
+        try {
+          await FirebaseFirestore.instance
+              .collection('customers')
+              .doc(resolvedCustomerId)
+              .set(
+            {
+              'walletBalance': FieldValue.increment(amount),
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            SetOptions(merge: true),
+          );
+        } catch (_) {}
+      }
+      return;
+    }
     try {
       if (!sl.isRegistered<BookingLedgerService>() ||
           !sl.isRegistered<BookingRemoteDataSource>()) {

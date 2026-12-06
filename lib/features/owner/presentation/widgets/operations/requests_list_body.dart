@@ -70,6 +70,7 @@ class RequestsListBody extends StatelessWidget {
       'all' => true,
       'pending' => const {'requested', 'payment_submitted', 'approved'}
           .contains(b.status),
+      'active' => const {'active', 'overdue'}.contains(b.status),
       'cancelled' => const {'cancelled', 'rejected'}.contains(b.status),
       _ => b.status == filter,
     };
@@ -112,7 +113,8 @@ class RequestsListBody extends StatelessWidget {
             'pending':
                 scoped.where((b) => matchesStatusBucket(b, 'pending')).length,
             'paid': scoped.where((b) => b.status == 'paid').length,
-            'active': scoped.where((b) => b.status == 'active').length,
+            'active':
+                scoped.where((b) => matchesStatusBucket(b, 'active')).length,
             'completed': scoped.where((b) => b.status == 'completed').length,
             'cancelled': scoped
                 .where((b) => matchesStatusBucket(b, 'cancelled'))

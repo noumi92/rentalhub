@@ -53,6 +53,9 @@ class ContractFareTable extends StatelessWidget {
               bold: true),
           _row(context, l10n.contractFieldAdvance,
               l10n.amountRs(formatRs(booking.advancePaid))),
+          if (booking.balancePaid > 0)
+            _row(context, 'Balance Paid',
+                l10n.amountRs(formatRs(booking.balancePaid))),
           _row(context, l10n.contractFieldRemaining,
               l10n.amountRs(formatRs(booking.remainingBalance))),
         ],

@@ -74,7 +74,7 @@ class _OwnerCancelDialogState extends State<_OwnerCancelDialog> {
   bool _releaseDeposit = true;
   String? _error;
 
-  int get _advancePaid => widget.booking?.advancePaid ?? 0;
+  int get _advancePaid => widget.booking?.totalPaid ?? 0;
   int get _depositAmt => (widget.booking?.depositAmountPkr ?? 0).round();
 
   @override

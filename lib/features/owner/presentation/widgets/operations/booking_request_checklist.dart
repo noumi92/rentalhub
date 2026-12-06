@@ -82,7 +82,7 @@ class _BookingRequestChecklistState extends State<BookingRequestChecklist> {
     final l10n = AppLocalizations.of(context)!;
     final booking = widget.booking;
     final advanceReceived = booking.advanceRequired > 0 &&
-        booking.advancePaid >= booking.advanceRequired;
+        booking.totalPaid >= booking.advanceRequired;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),

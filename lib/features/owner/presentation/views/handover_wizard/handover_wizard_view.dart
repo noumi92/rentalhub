@@ -125,9 +125,7 @@ class _HandoverWizardBodyState extends State<_HandoverWizardBody> {
     });
   }
 
-  int get _balanceDue =>
-      (widget.booking.totalAmount - widget.booking.advancePaid)
-          .clamp(0, 1 << 30);
+  int get _balanceDue => widget.booking.remainingBalance;
 
   bool get _hasGuarantor => (widget.booking.guarantorName?.trim().isNotEmpty ?? false) || (widget.booking.guarantorCnic?.trim().isNotEmpty ?? false);
 

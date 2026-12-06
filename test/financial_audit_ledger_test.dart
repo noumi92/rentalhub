@@ -308,12 +308,16 @@ void main() {
       expect(paid.remainingBalance, 6000);
       final after = await ds.recordBalanceCollected(
           bookingId: created.bookingId, amount: 999999);
-      expect(after.advancePaid, 9000);
+      expect(after.advancePaid, 3000);
+      expect(after.balancePaid, 6000);
+      expect(after.totalPaid, 9000);
       expect(after.remainingBalance, 0);
       expect(after.status, 'paid');
       final noop = await ds.recordBalanceCollected(
           bookingId: created.bookingId, amount: 100);
-      expect(noop.advancePaid, 9000);
+      expect(noop.advancePaid, 3000);
+      expect(noop.balancePaid, 6000);
+      expect(noop.totalPaid, 9000);
     });
   });
 
@@ -405,7 +409,9 @@ void main() {
       );
       expect(entity.balanceReceived, isTrue);
       final booking = await ds.getBookingById(created.bookingId);
-      expect(booking!.advancePaid, 9000);
+      expect(booking!.advancePaid, 3000);
+      expect(booking.balancePaid, 6000);
+      expect(booking.totalPaid, 9000);
       expect(booking.remainingBalance, 0);
       final entries = (await di
               .sl<FinanceTransferDataSource>()
@@ -582,7 +588,9 @@ void main() {
       expect(breakdown.amountOwed, 0);
       final settled = await ds.getBookingById(created.bookingId);
       expect(settled!.status, 'completed');
-      expect(settled.advancePaid, 9000);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 6000);
+      expect(settled.totalPaid, 9000);
       expect(settled.remainingBalance, 0);
       final entries = (await di
               .sl<FinanceTransferDataSource>()
@@ -763,7 +771,9 @@ void main() {
       final updated = await ds.recordExtraFare(
           bookingId: created.bookingId, extraDue: 6000, collected: 2500);
       expect(updated.totalAmount, 15000);
-      expect(updated.advancePaid, 5500);
+      expect(updated.advancePaid, 3000);
+      expect(updated.balancePaid, 2500);
+      expect(updated.totalPaid, 5500);
       expect(updated.remainingBalance, 9500);
       expect(updated.status, 'paid');
       // Zero extra is a no-op.
@@ -792,7 +802,9 @@ void main() {
       final updated = await ds.recordExtraFare(
           bookingId: created.bookingId, extraDue: 6000, collected: 999999);
       expect(updated.totalAmount, 15000);
-      expect(updated.advancePaid, 9000);
+      expect(updated.advancePaid, 3000);
+      expect(updated.balancePaid, 6000);
+      expect(updated.totalPaid, 9000);
       expect(updated.remainingBalance, 6000);
     });
 
@@ -815,7 +827,9 @@ void main() {
       );
       expect(settled.status, 'completed');
       expect(settled.totalAmount, 15000);
-      expect(settled.advancePaid, 15000);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 12000);
+      expect(settled.totalPaid, 15000);
       expect(settled.remainingBalance, 0);
       final entries =
           await bookingEntries(shopId, booking.bookingId);
@@ -859,7 +873,9 @@ void main() {
       );
       expect(settled.status, 'completed');
       expect(settled.totalAmount, 15000);
-      expect(settled.advancePaid, 11500);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 8500);
+      expect(settled.totalPaid, 11500);
       // The uncollected Rs 3,500 stays in the balance on a
       // completed booking — the dues list picks it up.
       expect(settled.remainingBalance, 3500);
@@ -881,7 +897,9 @@ void main() {
         extraCollected: 0,
       );
       expect(settled.totalAmount, 15000);
-      expect(settled.advancePaid, 9000);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 6000);
+      expect(settled.totalPaid, 9000);
       expect(settled.remainingBalance, 6000);
       expect(settled.status, 'completed');
       final entries =
@@ -901,7 +919,9 @@ void main() {
         extraCollected: 999999,
         extraMethod: 'cash',
       );
-      expect(settled.advancePaid, 15000);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 12000);
+      expect(settled.totalPaid, 15000);
       expect(settled.remainingBalance, 0);
       final entries =
           await bookingEntries(shopId, booking.bookingId);
@@ -927,7 +947,9 @@ void main() {
         totalKmDriven: 50,
       );
       expect(settled.totalAmount, 9000);
-      expect(settled.advancePaid, 9000);
+      expect(settled.advancePaid, 3000);
+      expect(settled.balancePaid, 6000);
+      expect(settled.totalPaid, 9000);
       expect(settled.remainingBalance, 0);
       final entries =
           await bookingEntries(shopId, booking.bookingId);

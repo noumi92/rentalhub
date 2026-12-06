@@ -88,7 +88,9 @@ void main() {
       final booking = await dueBooking('shop-dues-full');
       final updated = await collect(booking, 6000);
       expect(updated.remainingBalance, 0);
-      expect(updated.advancePaid, 9000);
+      expect(updated.advancePaid, 3000);
+      expect(updated.balancePaid, 6000);
+      expect(updated.totalPaid, 9000);
       final posted = await transfers.getShopTransfers('shop-dues-full');
       expect(posted.length, 1);
       final entry = posted.first;
@@ -126,7 +128,9 @@ void main() {
       final booking = await dueBooking('shop-dues-over');
       final updated = await collect(booking, 999999);
       expect(updated.remainingBalance, 0);
-      expect(updated.advancePaid, 9000);
+      expect(updated.advancePaid, 3000);
+      expect(updated.balancePaid, 6000);
+      expect(updated.totalPaid, 9000);
       final posted = await transfers.getShopTransfers('shop-dues-over');
       expect(posted.length, 1);
       expect(posted.first.amountPkr, 6000);
@@ -138,7 +142,9 @@ void main() {
       await collect(booking, 6000);
       final again = await collect(booking, 100);
       expect(again.remainingBalance, 0);
-      expect(again.advancePaid, 9000);
+      expect(again.advancePaid, 3000);
+      expect(again.balancePaid, 6000);
+      expect(again.totalPaid, 9000);
       final posted = await transfers.getShopTransfers('shop-dues-retry');
       expect(posted.length, 1);
       expect(posted.first.amountPkr, 6000);

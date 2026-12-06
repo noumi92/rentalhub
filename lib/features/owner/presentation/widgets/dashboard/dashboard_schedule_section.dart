@@ -39,8 +39,7 @@ class DashboardScheduleSection extends StatelessWidget {
     final weekEnd = now.add(const Duration(days: 7));
     final upcoming = bookings
         .where((b) =>
-            b.status == 'active' &&
-            b.returnTime.isAfter(now) &&
+            (b.status == 'active' || b.status == 'overdue') &&
             b.returnTime.isBefore(weekEnd))
         .toList()
       ..sort((a, b) => a.returnTime.compareTo(b.returnTime));
@@ -63,7 +62,14 @@ class DashboardScheduleSection extends StatelessWidget {
               style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant)),
         for (final b in upcoming)
-          _row(context, _date(b.returnTime, Localizations.localeOf(context).languageCode), b),
+          _row(
+            context,
+            b.returnTime.isBefore(now)
+                ? '${_date(b.returnTime, Localizations.localeOf(context).languageCode)} · Overdue'
+                : _date(b.returnTime, Localizations.localeOf(context).languageCode),
+            b,
+            isOverdue: b.returnTime.isBefore(now),
+          ),
       ],
     );
   }
@@ -85,9 +91,10 @@ class DashboardScheduleSection extends StatelessWidget {
             ));
   }
 
-  Widget _row(BuildContext context, String label, BookingEntity b) {
+  Widget _row(BuildContext context, String label, BookingEntity b, {bool isOverdue = false}) {
     final name = b.customerName ?? '';
     final vehicle = b.vehicleName ?? b.vehiclePlate ?? '';
+    final overdueColor = AppColors.dangerTextFor(Theme.of(context).brightness);
     // PW-19 (UI/UX audit 2026-11-15): schedule rows open the booking
     // detail — the row used to be inert, so the owner had to re-find
     // the booking under Requests.
@@ -117,15 +124,22 @@ class DashboardScheduleSection extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(Icons.schedule_rounded,
-                    color: Theme.of(context).colorScheme.primary),
+                Icon(
+                  isOverdue ? Icons.warning_amber_rounded : Icons.schedule_rounded,
+                  color: isOverdue ? overdueColor : Theme.of(context).colorScheme.primary,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(label,
-                          style: Theme.of(context).textTheme.bodyMedium),
+                      Text(
+                        label,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: isOverdue ? overdueColor : null,
+                              fontWeight: isOverdue ? FontWeight.w700 : null,
+                            ),
+                      ),
                       Text(
                         [name, vehicle].where((s) => s.isNotEmpty).join(' — '),
                         maxLines: 1,

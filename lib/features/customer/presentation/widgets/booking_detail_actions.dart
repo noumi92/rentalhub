@@ -31,6 +31,7 @@ class BookingDetailActions extends StatelessWidget {
     this.onFileDispute,
     this.onBrowseShops,
     this.onRequestExtension,
+    this.onViewFinalInvoice,
   });
 
   final BookingEntity booking;
@@ -43,6 +44,7 @@ class BookingDetailActions extends StatelessWidget {
   final VoidCallback? onFileDispute;
   final VoidCallback? onBrowseShops;
   final VoidCallback? onRequestExtension;
+  final VoidCallback? onViewFinalInvoice;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +147,16 @@ class BookingDetailActions extends StatelessWidget {
         context,
         icon: Icons.hourglass_top_rounded,
         message: l10n.nextStepWaitingApproval,
+      ));
+    }
+
+    if (booking.status == 'completed' && onViewFinalInvoice != null) {
+      if (widgets.isNotEmpty) widgets.add(const SizedBox(height: 10));
+      widgets.add(OutlinedButton.icon(
+        key: const ValueKey('customer_view_final_invoice_btn'),
+        onPressed: onViewFinalInvoice,
+        icon: const Icon(Icons.receipt_long_rounded),
+        label: const Text('View Final Invoice'),
       ));
     }
 

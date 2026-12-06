@@ -26,7 +26,7 @@ class StatementPdfGenerator {
     final totalRent =
         bookings.fold<int>(0, (total, b) => total + b.totalAmount);
     final totalPaid =
-        bookings.fold<int>(0, (total, b) => total + b.advancePaid);
+        bookings.fold<int>(0, (total, b) => total + b.totalPaid);
     final style = pw.TextStyle(fontSize: 11, color: PdfColors.black);
     final heading = pw.TextStyle(
         fontSize: 13, fontWeight: pw.FontWeight.bold, color: PdfColors.black);
@@ -130,7 +130,7 @@ class StatementPdfGenerator {
                       cell('#${b.bookingId}'),
                       cell(_date(b.pickupTime)),
                       cell('Rs. ${formatRs(b.totalAmount)}', right: true),
-                      cell('Rs. ${formatRs(b.advancePaid)}', right: true),
+                      cell('Rs. ${formatRs(b.totalPaid)}', right: true),
                       cell('Rs. ${formatRs(b.remainingBalance)}', right: true),
                     ]),
                   pw.TableRow(children: [

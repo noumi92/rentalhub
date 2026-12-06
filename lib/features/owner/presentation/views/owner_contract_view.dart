@@ -178,25 +178,31 @@ class _OwnerContractViewState extends State<OwnerContractView> {
                               ContractFareTable(booking: booking),
                               const SizedBox(height: 20),
                               // Finish build (O20): agree checkbox +
-                              // guarantor pad + Sign Agreement.
-                              ContractSigningSection(
-                                booking: booking,
-                                odometer: widget.odometer ?? _storedOdometer,
-                                fuelLevel: widget.fuelLevel ?? _storedFuelLevel,
-                                securityDeposit: _deposit,
-                                customerSignaturePng: _customerSig,
-                                ownerSignaturePng: _ownerSig,
-                                damageNotes: _storedDamageNotes,
-                                onGuarantorSigned: (png) => setState(() => _guarantorSigPng = png),
-                                onPdfRegenerated: (bytes) => setState(() => _pdfBytes = bytes),
-                              ),
-                              const SizedBox(height: 20),
-                              // §15: Proceed only once handed over
-                              // ('active'); C11: go_router, not push.
-                              // Finish build (O25): Proceed lands on
-                              // the return landing screen, not the
-                              // inspection directly.
-                              if (booking.status == 'active')
+                              // guarantor pad + Sign Agreement (not needed once completed).
+                              if (booking.status != 'completed') ...[
+                                ContractSigningSection(
+                                  booking: booking,
+                                  odometer: widget.odometer ?? _storedOdometer,
+                                  fuelLevel: widget.fuelLevel ?? _storedFuelLevel,
+                                  securityDeposit: _deposit,
+                                  customerSignaturePng: _customerSig,
+                                  ownerSignaturePng: _ownerSig,
+                                  damageNotes: _storedDamageNotes,
+                                  onGuarantorSigned: (png) => setState(() => _guarantorSigPng = png),
+                                  onPdfRegenerated: (bytes) => setState(() => _pdfBytes = bytes),
+                                ),
+                                const SizedBox(height: 20),
+                              ],
+                              if (booking.status == 'completed')
+                                FilledButton.icon(
+                                  onPressed: () => context.push(
+                                    RouteNames.bookingFinalInvoice
+                                        .replaceFirst(':id', booking.bookingId),
+                                  ),
+                                  icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                                  label: const Text('Open Final Settlement Invoice'),
+                                )
+                              else if (booking.status == 'active')
                                 DebouncedButton(
                                   text: l10n.contractProceedReturn,
                                   icon: Icons.assignment_return_rounded,
@@ -205,7 +211,7 @@ class _OwnerContractViewState extends State<OwnerContractView> {
                                         ':id', booking.bookingId),
                                   ),
                                 )
-                              else
+                              else ...[
                                 SizedBox(
                                   width: double.infinity,
                                   child: ElevatedButton.icon(
@@ -215,10 +221,6 @@ class _OwnerContractViewState extends State<OwnerContractView> {
                                     style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
                                   ),
                                 ),
-                              // The Proceed button above is disabled
-                              // until handover ('active') — say why
-                              // instead of leaving a dead button.
-                              if (booking.status != 'active') ...[
                                 const SizedBox(height: 8),
                                 Text(l10n.contractProceedReturnHint, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                               ],

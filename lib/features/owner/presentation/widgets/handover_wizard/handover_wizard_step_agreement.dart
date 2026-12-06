@@ -178,8 +178,7 @@ class _HandoverWizardStepAgreementState
     final booking = widget.booking;
     final now = DateTime.now();
     final started = TimeOfDay.fromDateTime(now).format(context);
-    final amountAtReturn = (booking.totalAmount -
-            booking.advancePaid -
+    final amountAtReturn = (booking.remainingBalance -
             state.cashReceivedAtHandover)
         .clamp(0, 1 << 30);
     return Container(

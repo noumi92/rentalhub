@@ -26,8 +26,8 @@ class BookingConfirmedChecklist extends StatelessWidget {
       'completed',
     }.contains(booking.status);
     final advanceReceived = booking.advanceRequired == 0
-        ? (booking.advancePaid > 0 || booking.status == 'paid')
-        : booking.advancePaid >= booking.advanceRequired;
+        ? (booking.totalPaid > 0 || booking.status == 'paid')
+        : booking.totalPaid >= booking.advanceRequired;
     final pickedUp = {'active', 'completed'}.contains(booking.status);
     final returned = booking.status == 'completed';
     return Card(

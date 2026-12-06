@@ -118,7 +118,7 @@ class _OwnerHandoverSignatureViewState extends State<OwnerHandoverSignatureView>
   }
 
   /// PW-16: the balance due at handover (total − advance paid), never negative. The deposit is separate and shown alongside it.
-  int get _balanceDue => (widget.booking.totalAmount - widget.booking.advancePaid).clamp(0, 1 << 30);
+  int get _balanceDue => widget.booking.remainingBalance;
 
   Future<void> _completeHandover() async {
   final l10n = AppLocalizations.of(context)!;

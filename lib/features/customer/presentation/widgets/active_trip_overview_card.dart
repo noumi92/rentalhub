@@ -188,8 +188,10 @@ class ActiveTripOverviewCard extends StatelessWidget {
                 child: _fareTile(
                   context,
                   icon: Icons.check_circle_outline_rounded,
-                  label: l10n.summaryAdvancePaid,
-                  value: l10n.amountRs(formatRs(b.advancePaid)),
+                  label: b.balancePaid > 0
+                      ? l10n.manualBookingRentPaid
+                      : l10n.summaryAdvancePaid,
+                  value: l10n.amountRs(formatRs(b.totalPaid)),
                   tint: AppColors.successTextFor(theme.brightness),
                 ),
               ),

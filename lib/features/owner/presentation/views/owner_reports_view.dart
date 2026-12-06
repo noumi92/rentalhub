@@ -133,7 +133,7 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
   }
 
   List<(String, int, int)> get _customerRows {
-    final periodBookings = _bookings.where((b) => _inRange(b.pickupTime) && (b.status == 'completed' || b.status == 'paid' || b.status == 'active' || (b.status == 'cancelled' && b.advancePaid > 0))).toList();
+    final periodBookings = _bookings.where((b) => _inRange(b.pickupTime) && (b.status == 'completed' || b.status == 'paid' || b.status == 'active' || (b.status == 'cancelled' && b.totalPaid > 0))).toList();
     final byCustomer = <String, List<BookingEntity>>{};
     for (final b in periodBookings) {
       byCustomer.putIfAbsent(b.customerId, () => []).add(b);
@@ -142,7 +142,7 @@ class _OwnerReportsViewState extends State<OwnerReportsView> {
         .map((e) => (
               e.value.first.customerName ?? e.key,
               e.value.length,
-              e.value.fold<int>(0, (t, b) => t + (b.status == 'cancelled' ? b.advancePaid : b.totalAmount)),
+              e.value.fold<int>(0, (t, b) => t + (b.status == 'cancelled' ? b.totalPaid : b.totalAmount)),
             ))
         .toList()
       ..sort((a, b) => b.$3.compareTo(a.$3));

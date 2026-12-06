@@ -130,7 +130,7 @@ class _OwnerDashboardViewState extends State<OwnerDashboardView> {
     }
   }
 
-  int get _activeCount => _allBookings.where((b) => b.status == 'active').length;
+  int get _activeCount => _allBookings.where((b) => b.status == 'active' || b.status == 'overdue').length;
   int get _completedCount => _allBookings.where((b) => b.status == 'completed').length;
   int get _waitingCount => _allBookings
       .where((b) => b.status == 'requested' || b.status == 'payment_submitted')

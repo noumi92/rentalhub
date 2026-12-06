@@ -8,6 +8,7 @@ import 'auth_route_guard.dart';
 import 'route_names.dart';
 import '../../core/utils/current_shop.dart';
 import '../../features/auth/presentation/utils/sign_out_helper.dart';
+import '../../features/owner/presentation/views/booking_final_invoice_view.dart';
 import '../../features/auth/presentation/views/splash_view.dart';
 import '../../features/auth/presentation/views/login_view.dart';
 import '../../features/auth/presentation/views/onboarding_profile_view.dart';
@@ -269,6 +270,16 @@ class AppRouter {
         path: RouteNames.customerLocationPrompt,
         builder: (context, state) => const CustomerLocationPromptView(),
       ),
+      GoRoute(
+        path: RouteNames.bookingFinalInvoice,
+        builder: (context, state) => BookingRouteLoader(
+          bookingId: state.pathParameters['id']!,
+          builder: (context, booking) => BookingFinalInvoiceView(
+            booking: booking,
+            onBack: () => context.pop(),
+          ),
+        ),
+      ),
 
       // Phase C (C1): customer shell — five branches, one per tab.
       StatefulShellRoute.indexedStack(
@@ -526,6 +537,10 @@ class AppRouter {
                       '${RouteNames.customerDisputes}?bookingId=${booking.bookingId}',
                     ),
                     onBrowseShops: () => context.go(RouteNames.customerHome),
+                    onViewFinalInvoice: () => context.push(
+                      RouteNames.bookingFinalInvoice
+                          .replaceFirst(':id', booking.bookingId),
+                    ),
                     onBack: () => context.pop(),
                   ),
                 ),

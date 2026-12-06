@@ -197,6 +197,8 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
         return l10n.returnPaymentJazzCash;
       case 'easypaisa':
         return l10n.returnPaymentEasyPaisa;
+      case 'wallet':
+        return l10n.walletLabel;
       default:
         return l10n.returnPaymentCash;
     }
@@ -241,10 +243,12 @@ class _ReturnPaymentStepsState extends State<ReturnPaymentSteps> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                for (final m in const ['cash', 'jazzcash', 'easypaisa', 'bank_transfer'])
+                for (final m in const ['cash', 'jazzcash', 'easypaisa', 'bank_transfer', 'wallet'])
                   ChoiceChip(
                     key: ValueKey('refund_method_$m'),
-                    avatar: PaymentMethodIcon(type: m, size: 16),
+                    avatar: m == 'wallet'
+                        ? const Icon(Icons.account_balance_wallet_rounded, size: 16)
+                        : PaymentMethodIcon(type: m, size: 16),
                     label: Text(_methodLabel(l10n, m)),
                     selected: _refundMethodPick == m,
                     onSelected: (_) => setState(() => _refundMethodPick = m),

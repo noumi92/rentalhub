@@ -78,7 +78,9 @@ class DashboardActiveRentalsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final active = bookings.where((b) => b.status == 'active').toList()
+    final active = bookings
+        .where((b) => b.status == 'active' || b.status == 'overdue')
+        .toList()
       ..sort((a, b) => a.returnTime.compareTo(b.returnTime));
     if (active.isEmpty) return const SizedBox.shrink();
 

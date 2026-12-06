@@ -99,7 +99,7 @@ class _OwnerCustomerStatementViewState
           b.bookingId,
           DateFormat.yMd(locale).format(b.pickupTime),
           formatRs(b.totalAmount),
-          formatRs(b.advancePaid),
+          formatRs(b.totalPaid),
           formatRs(b.remainingBalance),
         ),
       l10n.financeStatementMessageTotal(formatRs(_totalDue)),

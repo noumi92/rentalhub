@@ -33,7 +33,9 @@ Map<String, DateTime> rentedUntilByVehicle(List<BookingEntity> bookings) {
         b.status == 'completed') {
       continue;
     }
-    if (b.pickupTime.isAfter(now) || b.returnTime.isBefore(now)) {
+    final isActiveStatus = b.status == 'active' || b.status == 'overdue';
+    if (!isActiveStatus &&
+        (b.pickupTime.isAfter(now) || b.returnTime.isBefore(now))) {
       continue;
     }
     final prev = map[b.vehicleId];

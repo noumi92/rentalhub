@@ -113,6 +113,9 @@ class OwnerBookingSummaryView extends StatelessWidget {
                                 l10n.amountRs(formatRs(b.totalAmount))),
                             _row(context, l10n.bookingFareAdvancePaid,
                                 l10n.amountRs(formatRs(b.advancePaid))),
+                            if (b.balancePaid > 0)
+                              _row(context, l10n.manualBookingRentPaid,
+                                  l10n.amountRs(formatRs(b.totalPaid))),
                             _row(context, l10n.bookingFareRemaining,
                                 l10n.amountRs(
                                     formatRs(b.remainingBalance))),

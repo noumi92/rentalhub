@@ -51,8 +51,8 @@ class _OwnerAddPaymentSheetState extends State<_OwnerAddPaymentSheet> {
 
   int get _suggestedAmount {
     final b = widget.booking;
-    if (b.status == 'approved' && b.advanceRequired > b.advancePaid) {
-      return (b.advanceRequired - b.advancePaid).clamp(0, b.remainingBalance);
+    if (b.status == 'approved' && b.advanceRequired > b.totalPaid) {
+      return (b.advanceRequired - b.totalPaid).clamp(0, b.remainingBalance);
     }
     return b.remainingBalance;
   }

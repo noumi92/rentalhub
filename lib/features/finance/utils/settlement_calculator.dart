@@ -13,6 +13,7 @@ class SettlementBreakdown {
   /// Audit item 6 (O28): manually recorded extra charges, folded
   /// into the deductions — never silently dropped.
   final int extraCharges;
+  final int discount;
   final int totalDeductions;
   final int netRefund;
   /// PW-21: what the customer still owes when the deductions exceed
@@ -31,6 +32,7 @@ class SettlementBreakdown {
     required this.overtimeHours,
     required this.overtimeFee,
     this.extraCharges = 0,
+    this.discount = 0,
     required this.totalDeductions,
     required this.netRefund,
     required this.amountOwed,
@@ -113,6 +115,7 @@ class SettlementCalculator {
     int? overtimeFeeOverride,
     required int securityDeposit,
     int extraCharges = 0,
+    int discount = 0,
   }) {
     final excessKm = kmAllowance == null
         ? 0
@@ -126,8 +129,10 @@ class SettlementCalculator {
     final overtimeFee = overtimeFeeOverride != null
         ? overtimeFeeOverride.clamp(0, 1 << 30)
         : overtimeHours * extraHourPkr;
-    final totalDeductions =
+    final safeDiscount = discount.clamp(0, 1 << 30);
+    final grossDeductions =
         excessKmCharge + fuelDeficit + damageCharge + overtimeFee + extraCharges;
+    final totalDeductions = (grossDeductions - safeDiscount).clamp(0, 1 << 30);
     final netRefund = (securityDeposit - totalDeductions).clamp(0, 1 << 30);
     return SettlementBreakdown(
       totalKmDriven: totalKmDriven,
@@ -138,6 +143,7 @@ class SettlementCalculator {
       overtimeHours: overtimeHours,
       overtimeFee: overtimeFee,
       extraCharges: extraCharges,
+      discount: safeDiscount,
       totalDeductions: totalDeductions,
       netRefund: netRefund,
       amountOwed: (totalDeductions - securityDeposit).clamp(0, 1 << 30),

@@ -46,8 +46,9 @@ class CustomerHomeData {
   final bool bookingsFailed;
 
   /// Bookings where the car has actually been handed over to the customer.
-  int get activeBookings =>
-      bookings.where((b) => b.status == 'active').length;
+  int get activeBookings => bookings
+      .where((b) => b.status == 'active' || b.status == 'overdue')
+      .length;
 
   /// Trips actually taken.
   int get totalTrips =>

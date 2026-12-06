@@ -252,17 +252,27 @@ class BookingFareBreakdown extends StatelessWidget {
                 context,
                 l10n.bookingFareRemaining,
                 l10n.amountRs(formatRs(
-                    (booking.offeredPricePkr! - booking.advancePaid)
+                    (booking.offeredPricePkr! - booking.totalPaid)
                         .clamp(0, 1 << 30))),
                 bold: true,
               ),
             ] else ...[
               BookingFareMetricStrip(
                 totalAmount: booking.totalAmount,
-                paidOrAdvanceAmount: booking.advancePaid,
+                paidOrAdvanceAmount: booking.totalPaid,
+                middleLabel: booking.balancePaid > 0
+                    ? l10n.manualBookingRentPaid
+                    : l10n.bookingFareAdvancePaid,
                 remainingAmount: booking.remainingBalance,
                 elevated: false,
               ),
+              if (booking.balancePaid > 0) ...[
+                const SizedBox(height: 6),
+                _row(context, l10n.bookingFareAdvancePaid,
+                    l10n.amountRs(formatRs(booking.advancePaid))),
+                _row(context, 'Balance Paid',
+                    l10n.amountRs(formatRs(booking.balancePaid))),
+              ],
               if (booking.offerStatus == 'accepted') ...[
                 const SizedBox(height: 8),
                 BookingSpecChip(

@@ -312,7 +312,9 @@ void main() {
       expect(approved.hasPendingExtension, isFalse);
       expect(approved.returnTime, DateTime(2026, 12, 12, 10));
       expect(approved.totalAmount, 20000);
-      expect(approved.advancePaid, 4000);
+      expect(approved.advancePaid, 0);
+      expect(approved.balancePaid, 4000);
+      expect(approved.totalPaid, 4000);
       expect(approved.remainingBalance, 16000);
       expect(approved.extensions.length, 1);
     });
@@ -350,7 +352,9 @@ void main() {
       );
       expect(extended.returnTime, DateTime(2026, 12, 11, 14));
       expect(extended.totalAmount, 11200);
-      expect(extended.advancePaid, 3200);
+      expect(extended.advancePaid, 0);
+      expect(extended.balancePaid, 3200);
+      expect(extended.totalPaid, 3200);
       expect(extended.extensions.length, 1);
     });
   });

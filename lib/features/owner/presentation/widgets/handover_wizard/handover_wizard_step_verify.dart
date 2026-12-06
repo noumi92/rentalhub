@@ -46,7 +46,7 @@ class HandoverWizardStepVerify extends StatelessWidget {
     final b = booking;
     final fmt = DateFormat('d MMM, h:mm a');
     final days = bookingDayCount(b);
-    final balanceDue = (b.totalAmount - b.advancePaid).clamp(0, 1 << 30);
+    final balanceDue = b.remainingBalance;
     final adjustedTimes = HandoverWizardFinalize.adjustedTripTimes(b);
 
     return Column(

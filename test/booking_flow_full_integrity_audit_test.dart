@@ -114,7 +114,9 @@ void main() {
         bookingId: active.bookingId,
         amount: 15000,
       );
-      expect(afterBalance.advancePaid, 20000);
+      expect(afterBalance.advancePaid, 5000);
+      expect(afterBalance.balancePaid, 15000);
+      expect(afterBalance.totalPaid, 20000);
       expect(afterBalance.remainingBalance, 0);
 
       final settlement = SettlementCalculator.calculate(
@@ -177,7 +179,9 @@ void main() {
         paymentMethod: 'cash',
       );
       expect(partial.status, 'approved');
-      expect(partial.advancePaid, 2000);
+      expect(partial.advancePaid, 0);
+      expect(partial.balancePaid, 2000);
+      expect(partial.totalPaid, 2000);
       expect(partial.remainingBalance, 10000);
 
       // Completing advance promotes approved -> paid
@@ -187,7 +191,9 @@ void main() {
         paymentMethod: 'jazzcash',
       );
       expect(paid.status, 'paid');
-      expect(paid.advancePaid, 4000);
+      expect(paid.advancePaid, 0);
+      expect(paid.balancePaid, 4000);
+      expect(paid.totalPaid, 4000);
       expect(paid.remainingBalance, 8000);
       expect(resolveOwnerNextStep(paid).kind, BookingNextStepKind.startHandover);
     });

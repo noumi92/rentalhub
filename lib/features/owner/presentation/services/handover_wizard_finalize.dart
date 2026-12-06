@@ -66,8 +66,7 @@ class HandoverWizardFinalize {
         .timeout(const Duration(seconds: 10));
     final now = DateTime.now();
     final times = adjustedTripTimes(booking, now: now);
-    final remainingBeforeHandover =
-        (booking.totalAmount - booking.advancePaid).clamp(0, 1 << 30);
+    final remainingBeforeHandover = booking.remainingBalance;
     final collectedAtHandover =
         state.cashReceivedAtHandover.clamp(0, remainingBeforeHandover);
     final includeGuarantor = !state.guarantorOptedOut;

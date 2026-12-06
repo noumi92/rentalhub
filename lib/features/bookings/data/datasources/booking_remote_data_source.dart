@@ -1005,16 +1005,13 @@ class BookingRemoteDataSource {
     final cleanTid = transactionId?.trim();
     final cleanProof = paymentProofUrl?.trim();
     final updated = existing.copyWith(
-      advancePaid: existing.advancePaid + collected,
+      balancePaid: existing.balancePaid + collected,
       transactionId: (cleanTid != null && cleanTid.isNotEmpty)
           ? cleanTid
           : existing.transactionId,
       paymentProofUrl: (cleanProof != null && cleanProof.isNotEmpty)
           ? cleanProof
           : existing.paymentProofUrl,
-      advancePaymentMethod: (paymentMethod != null && paymentMethod.isNotEmpty)
-          ? paymentMethod
-          : existing.advancePaymentMethod,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
@@ -1022,12 +1019,13 @@ class BookingRemoteDataSource {
     final fields = <String, dynamic>{
       'totalAmount': updated.totalAmount,
       'advancePaid': updated.advancePaid,
+      'balancePaid': updated.balancePaid,
       'remainingBalance': updated.remainingBalance,
       if (cleanTid != null && cleanTid.isNotEmpty) 'transactionId': cleanTid,
       if (cleanProof != null && cleanProof.isNotEmpty)
         'paymentProofUrl': cleanProof,
       if (paymentMethod != null && paymentMethod.isNotEmpty)
-        'advancePaymentMethod': paymentMethod,
+        'lastPaymentMethod': paymentMethod,
     };
     final written = await _writeBookingDoc(bookingId, fields);
     if (!written) {
@@ -1094,14 +1092,14 @@ class BookingRemoteDataSource {
     final paid = collected.clamp(0, due);
     final updated = existing.copyWith(
       totalAmount: existing.totalAmount + due,
-      advancePaid: existing.advancePaid + paid,
+      balancePaid: existing.balancePaid + paid,
     );
     final model = BookingModel.fromEntity(updated);
     _inMemoryFallback[bookingId] = model;
 
     final fields = <String, dynamic>{
       'totalAmount': updated.totalAmount,
-      'advancePaid': updated.advancePaid,
+      'balancePaid': updated.balancePaid,
       'remainingBalance': updated.remainingBalance,
     };
     final written = await _writeBookingDoc(bookingId, fields);
@@ -1494,13 +1492,14 @@ class BookingRemoteDataSource {
       );
     }
     final newTotal = existing.totalAmount + applied.extraAmountPkr;
-    final clampedPaid = paidNow.clamp(0, newTotal - existing.advancePaid);
-    final newPaid = existing.advancePaid + clampedPaid;
+    final clampedPaid =
+        paidNow.clamp(0, (newTotal - existing.totalPaid).clamp(0, newTotal));
+    final newBalancePaid = existing.balancePaid + clampedPaid;
     final updatedExtensions = [...existing.extensions, applied];
     final updated = existing.copyWith(
       returnTime: applied.newReturnTime,
       totalAmount: newTotal,
-      advancePaid: newPaid,
+      balancePaid: newBalancePaid,
       clearPendingExtension: true,
       extensions: updatedExtensions,
     );
@@ -1509,7 +1508,7 @@ class BookingRemoteDataSource {
     final fields = <String, dynamic>{
       'returnTime': applied.newReturnTime.toIso8601String(),
       'totalAmount': newTotal,
-      'advancePaid': newPaid,
+      'balancePaid': newBalancePaid,
       'remainingBalance': model.remainingBalance,
       'pendingExtension': null,
       'extensions': updatedExtensions.map((e) => e.toMap()).toList(),

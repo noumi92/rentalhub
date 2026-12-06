@@ -86,7 +86,7 @@ ${l10n.admin2_bookingSummaryStatusLine(humanizeStatus(b.status, l10n), humanizeS
 ${l10n.admin2_bookingSummaryVehicle(b.vehicleName ?? b.vehicleId, b.vehiclePlate ?? '—')}
 ${l10n.admin2_bookingSummaryShop(_resolvedShopName ?? b.shopName ?? b.shopId, b.customerName ?? b.customerId)}
 ${l10n.admin2_bookingSummaryPickup(dateFormat.format(b.pickupTime), dateFormat.format(b.returnTime))}
-${l10n.admin2_bookingSummaryTotal(l10n.amountRs(formatRs(b.totalAmount)), l10n.amountRs(formatRs(b.advanceRequired)), l10n.amountRs(formatRs(b.advancePaid)), l10n.amountRs(formatRs(b.remainingBalance)))}
+${l10n.admin2_bookingSummaryTotal(l10n.amountRs(formatRs(b.totalAmount)), l10n.amountRs(formatRs(b.advanceRequired)), l10n.amountRs(formatRs(b.totalPaid)), l10n.amountRs(formatRs(b.remainingBalance)))}
 ${d.deposit == null ? l10n.admin2_bookingSummaryDepositNone : l10n.admin2_bookingSummaryDeposit(l10n.amountRs(formatRs(d.deposit!.amount)), humanizeStatus(d.deposit!.status, l10n))}
 ${l10n.admin2_bookingSummaryAgreement(d.agreementPdfUrl ?? l10n.admin2_none)}
 ${d.handover == null ? l10n.admin2_bookingSummaryHandoverNone : l10n.admin2_bookingSummaryHandover(d.handover!.initialOdometer, d.handover!.fuelLevel, d.handover!.damageNotes.isEmpty ? l10n.admin2_none : d.handover!.damageNotes.join('; '))}
@@ -164,6 +164,8 @@ ${d.handover == null ? l10n.admin2_bookingSummaryHandoverNone : l10n.admin2_book
                         l10n.bookingTotalAmount(formatRs(_detail!.booking.totalAmount)),
                         l10n.admin2_bookingDetailAdvanceRequired(l10n.amountRs(formatRs(_detail!.booking.advanceRequired))),
                         l10n.admin2_bookingDetailAdvancePaid(l10n.amountRs(formatRs(_detail!.booking.advancePaid))),
+                        if (_detail!.booking.balancePaid > 0)
+                          '${l10n.manualBookingRentPaid}: ${l10n.amountRs(formatRs(_detail!.booking.totalPaid))}',
                         l10n.admin2_bookingDetailRemaining(l10n.amountRs(formatRs(_detail!.booking.remainingBalance))),
                         if ((_detail!.booking.transactionId ?? '').isNotEmpty)
                           l10n.admin2_bookingDetailTransaction(_detail!.booking.transactionId!),

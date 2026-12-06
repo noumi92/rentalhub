@@ -86,7 +86,9 @@ void main() {
         paymentMethod: 'cash',
       );
       expect(updated.status, 'paid');
-      expect(updated.advancePaid, 3000);
+      expect(updated.advancePaid, 0);
+      expect(updated.balancePaid, 3000);
+      expect(updated.totalPaid, 3000);
       expect(updated.remainingBalance, 7000);
     });
 

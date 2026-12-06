@@ -13,7 +13,16 @@ class BookingEntity extends Equatable {
   final int totalAmount;
   final int advanceRequired;
   final int advancePaid;
+
+  /// Cumulative post-advance rent payments collected at handover, mid-trip,
+  /// extension, return settlement, or dues collection. Kept separate from
+  /// [advancePaid] so agreements and invoices never mislabel settlement cash
+  /// as initial advance. Defaults to 0 for legacy docs.
+  final int balancePaid;
   final int remainingBalance;
+
+  /// Total rent collected across initial advance + subsequent balance payments.
+  int get totalPaid => advancePaid + balancePaid;
   final String status; // 'requested' | 'approved' | 'payment_submitted' | 'paid' | 'active' | 'disputed' | 'completed' | 'rejected' | 'cancelled'
   final String? paymentProofUrl;
   final String? transactionId;
@@ -155,6 +164,7 @@ class BookingEntity extends Equatable {
     required this.totalAmount,
     this.advanceRequired = 1000,
     this.advancePaid = 0,
+    this.balancePaid = 0,
     required this.remainingBalance,
     this.status = 'requested',
     this.paymentProofUrl,
@@ -201,6 +211,7 @@ class BookingEntity extends Equatable {
     int? totalAmount,
     int? advanceRequired,
     int? advancePaid,
+    int? balancePaid,
     String? paymentProofUrl,
     String? transactionId,
     String? vehicleName,
@@ -251,8 +262,11 @@ class BookingEntity extends Equatable {
       totalAmount: totalAmount ?? this.totalAmount,
       advanceRequired: advanceRequired ?? this.advanceRequired,
       advancePaid: advancePaid ?? this.advancePaid,
-      remainingBalance:
-          (totalAmount ?? this.totalAmount) - (advancePaid ?? this.advancePaid),
+      balancePaid: balancePaid ?? this.balancePaid,
+      remainingBalance: ((totalAmount ?? this.totalAmount) -
+              (advancePaid ?? this.advancePaid) -
+              (balancePaid ?? this.balancePaid))
+          .clamp(0, 1 << 30),
       status: status ?? this.status,
       paymentProofUrl: paymentProofUrl ?? this.paymentProofUrl,
       transactionId: transactionId ?? this.transactionId,
@@ -312,6 +326,7 @@ class BookingEntity extends Equatable {
         totalAmount,
         advanceRequired,
         advancePaid,
+        balancePaid,
         remainingBalance,
         status,
         paymentProofUrl,

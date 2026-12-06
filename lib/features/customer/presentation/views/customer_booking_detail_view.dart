@@ -30,6 +30,7 @@ class CustomerBookingDetailView extends StatefulWidget {
   final VoidCallback? onRateTrip;
   final VoidCallback? onFileDispute;
   final VoidCallback? onBrowseShops;
+  final VoidCallback? onViewFinalInvoice;
   final VoidCallback? onBack;
 
   const CustomerBookingDetailView({
@@ -43,6 +44,7 @@ class CustomerBookingDetailView extends StatefulWidget {
     this.onRateTrip,
     this.onFileDispute,
     this.onBrowseShops,
+    this.onViewFinalInvoice,
     this.onBack,
   });
 
@@ -201,6 +203,7 @@ class _CustomerBookingDetailViewState extends State<CustomerBookingDetailView> {
                       onRateTrip: widget.onRateTrip,
                       onFileDispute: widget.onFileDispute,
                       onBrowseShops: widget.onBrowseShops,
+                      onViewFinalInvoice: widget.onViewFinalInvoice,
                       onRequestExtension: b.status == 'active'
                           ? () => showBookingExtensionSheet(
                                 context,

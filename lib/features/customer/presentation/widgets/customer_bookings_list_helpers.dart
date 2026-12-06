@@ -65,7 +65,9 @@ List<BookingEntity> filterCustomerBookings(List<BookingEntity> all, int tab) {
           .where((b) => b.status == 'approved' || b.status == 'paid')
           .toList();
     case 3:
-      return all.where((b) => b.status == 'active').toList();
+      return all
+          .where((b) => b.status == 'active' || b.status == 'overdue')
+          .toList();
     case 4:
       return all.where((b) => b.status == 'disputed').toList();
     case 5:

@@ -60,7 +60,15 @@ class OwnerBookingListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final b = booking;
-    final (chipBg, chipFg) = _badgeColors(context, b.status);
+    final isOverdueActive =
+        (b.status == 'active' || b.status == 'overdue') &&
+        b.returnTime.isBefore(DateTime.now());
+    final (chipBg, chipFg) = isOverdueActive
+        ? (
+            Theme.of(context).colorScheme.errorContainer,
+            Theme.of(context).colorScheme.onErrorContainer,
+          )
+        : _badgeColors(context, b.status);
     final effectiveTotal = BookingOffer.effectiveTotal(
       shopTotal: b.totalAmount,
       offeredPricePkr: b.offeredPricePkr,
@@ -69,7 +77,7 @@ class OwnerBookingListTile extends StatelessWidget {
     final isOfferDifferent =
         b.hasPendingOffer && effectiveTotal != b.totalAmount;
     final effectiveRemaining = b.hasPendingOffer
-        ? (effectiveTotal - b.advancePaid).clamp(0, effectiveTotal)
+        ? (effectiveTotal - b.totalPaid).clamp(0, effectiveTotal)
         : b.remainingBalance;
     final hasDues = effectiveRemaining > 0 &&
         b.status != 'cancelled' &&
@@ -115,7 +123,9 @@ class OwnerBookingListTile extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            _statusLabel(l10n, b.status),
+                            isOverdueActive
+                                ? '${_statusLabel(l10n, b.status)} · Overdue'
+                                : _statusLabel(l10n, b.status),
                             style: Theme.of(context)
                                 .textTheme
                                 .labelSmall

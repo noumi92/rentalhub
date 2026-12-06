@@ -25,8 +25,7 @@ class HandoverWizardStepPayment extends StatelessWidget {
     required this.securityDeposit,
   });
 
-  int get _balanceDue =>
-      (booking.totalAmount - booking.advancePaid).clamp(0, 1 << 30);
+  int get _balanceDue => booking.remainingBalance;
 
   @override
   Widget build(BuildContext context) {

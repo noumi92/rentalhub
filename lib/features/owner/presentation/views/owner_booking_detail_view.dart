@@ -186,8 +186,19 @@ class _OwnerBookingDetailViewState extends State<OwnerBookingDetailView> {
                         message: b.rejectionReason!,
                       ),
                     ],
-                    if (b.status == 'active' || b.status == 'completed') ...[
+                    if (b.status == 'completed') ...[
                       const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => context.push(
+                          RouteNames.bookingFinalInvoice
+                              .replaceFirst(':id', b.bookingId),
+                        ),
+                        icon: const Icon(Icons.receipt_long_rounded, size: 18),
+                        label: const Text('View Final Invoice'),
+                      ),
+                    ],
+                    if (b.status == 'active' || b.status == 'completed') ...[
+                      const SizedBox(height: 10),
                       OutlinedButton.icon(
                         onPressed: () => context.push(
                           RouteNames.ownerContract.replaceFirst(':id', b.bookingId),

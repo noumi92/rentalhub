@@ -133,6 +133,8 @@ class ContractPaperSheet extends StatelessWidget {
                 l10n.agreementWizardPhotoCount(handoverPhotoCount!)),
           _fieldRow(context, l10n.bookingFareTotal, l10n.amountRs(formatRs(booking.totalAmount))),
           _fieldRow(context, l10n.contractFieldAdvance, l10n.amountRs(formatRs(booking.advancePaid))),
+          if (booking.balancePaid > 0)
+            _fieldRow(context, 'Balance Paid', l10n.amountRs(formatRs(booking.balancePaid))),
           _fieldRow(context, l10n.contractFieldRemaining, l10n.amountRs(formatRs(booking.remainingBalance))),
           _fieldRow(context, l10n.contractFieldDeposit,
               securityDeposit != null ? l10n.contractDepositRefundable(formatRs(securityDeposit!)) : '—'),

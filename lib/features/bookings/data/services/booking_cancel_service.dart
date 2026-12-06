@@ -139,7 +139,7 @@ class BookingCancelService {
       }
     }
     if (refundAdvance) {
-      final refundAmt = advanceRefundAmount ?? booking.advancePaid;
+      final refundAmt = advanceRefundAmount ?? booking.totalPaid;
       if (refundAmt > 0) {
         try {
           final lg = ledger ??

@@ -81,7 +81,7 @@ class StatementTable extends StatelessWidget {
               DataCell(cell(
                   DateFormat.yMd(Localizations.localeOf(context).languageCode).format(b.pickupTime))),
               DataCell(cell(l10n.amountRs(formatRs(b.totalAmount)))),
-              DataCell(cell(l10n.amountRs(formatRs(b.advancePaid)))),
+              DataCell(cell(l10n.amountRs(formatRs(b.totalPaid)))),
               DataCell(
                   cell(l10n.amountRs(formatRs(b.remainingBalance)))),
             ]),

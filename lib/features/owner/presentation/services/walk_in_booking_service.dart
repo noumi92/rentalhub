@@ -270,10 +270,10 @@ class WalkInBookingService {
 
   /// Owner-only payment recording for walk-in bookings (`approved`,
   /// `paid`, `active`, or `completed` with remaining dues). Adds
-  /// [amount] to `advancePaid`, automatically promotes `approved`
-  /// to `paid` once the advance requirement is met (or any payment
-  /// is recorded when `advanceRequired == 0`), and posts the cash
-  /// to the shop ledger.
+  /// [amount] to `balancePaid` (preserving initial `advancePaid`),
+  /// automatically promotes `approved` to `paid` once total payments
+  /// meet the advance requirement (or any payment is recorded when
+  /// `advanceRequired == 0`), and posts the cash to the shop ledger.
   static Future<BookingEntity> recordOwnerPayment({
     required BookingEntity booking,
     required int amount,
@@ -293,7 +293,7 @@ class WalkInBookingService {
       paymentMethod: paymentMethod,
     );
     if (updated.status == 'approved' &&
-        (updated.advancePaid >= updated.advanceRequired ||
+        (updated.totalPaid >= updated.advanceRequired ||
             updated.advanceRequired <= 0)) {
       updated = await ds.updateBookingStatus(
         bookingId: booking.bookingId,

@@ -107,11 +107,11 @@ class FinanceSummary {
             (b.status == 'completed' ||
                 b.status == 'paid' ||
                 b.status == 'active' ||
-                (b.status == 'cancelled' && b.advancePaid > 0)))
+                (b.status == 'cancelled' && b.totalPaid > 0)))
         .fold<int>(
           0,
           (total, b) =>
-              total + (b.status == 'cancelled' ? b.advancePaid : b.totalAmount),
+              total + (b.status == 'cancelled' ? b.totalPaid : b.totalAmount),
         );
     final tagged = transfers
         .where((t) => t.vehicleId == vehicleId && !isDepositLiabilityTransfer(t));

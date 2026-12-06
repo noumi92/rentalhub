@@ -24,7 +24,7 @@ class BookingDetailSummary extends StatelessWidget {
     final isTerminal = b.status == 'cancelled' || b.status == 'rejected';
     final effectiveTotal = b.hasPendingOffer ? b.offeredPricePkr! : b.totalAmount;
     final effectiveRemaining = b.hasPendingOffer
-        ? (b.offeredPricePkr! - b.advancePaid).clamp(0, 1 << 30)
+        ? (b.offeredPricePkr! - b.totalPaid).clamp(0, 1 << 30)
         : b.remainingBalance;
 
     return Column(
@@ -183,10 +183,12 @@ class BookingDetailSummary extends StatelessWidget {
             totalAmount: effectiveTotal,
             paidOrAdvanceAmount: b.status == 'requested' || b.status == 'approved'
                 ? b.advanceRequired
-                : b.advancePaid,
+                : b.totalPaid,
             middleLabel: b.status == 'requested' || b.status == 'approved'
                 ? l10n.summaryAdvanceRequired
-                : l10n.summaryAdvancePaid,
+                : (b.balancePaid > 0
+                    ? l10n.manualBookingRentPaid
+                    : l10n.summaryAdvancePaid),
             remainingAmount: effectiveRemaining,
           ),
         if ((b.discountAmountPkr ?? 0) > 0 || (b.depositAmountPkr ?? 0) > 0) ...[

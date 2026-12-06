@@ -92,6 +92,7 @@ class RouteNames {
   static const String ownerReturn = '/owner/return/:id';
   static const String ownerReturnLanding = '/owner/return-landing/:id';
   static const String ownerContract = '/owner/contract/:id';
+  static const String bookingFinalInvoice = '/booking-invoice/:id';
   static const String ownerRateCustomer = '/owner/rate-customer/:id';
   static const String ownerCustomerScan = '/owner/customers/scan';
   // OW-m22: the scan view pushed this path as a string literal.
