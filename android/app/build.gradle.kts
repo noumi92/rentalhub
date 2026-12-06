@@ -87,9 +87,9 @@ android {
 
     packaging {
         jniLibs {
-            // Compress native .so libraries inside the APK (DEFLATE instead of
-            // uncompressed STORED), cutting APK download size by ~45-55%.
-            useLegacyPackaging = true
+            // Keep native .so libraries uncompressed and 16 KB ZIP-aligned
+            // for Google Play AAB Android 15+ 16 KB memory page compliance.
+            useLegacyPackaging = false
         }
     }
 }

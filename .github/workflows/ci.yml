@@ -296,9 +296,15 @@ jobs:
       - name: Install Dependencies
         run: flutter pub get
 
-      - name: Build Signed Release APK (arm + arm64, compressed & obfuscated)
+      - name: Build Signed Release APK (arm + arm64, obfuscated)
+        env:
+          CPANEL_HMAC_SECRET: ${{ secrets.CPANEL_HMAC_SECRET }}
         run: |
-          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
+          DART_DEFINES=""
+          if [ -n "$CPANEL_HMAC_SECRET" ]; then
+            DART_DEFINES="--dart-define=CPANEL_HMAC_SECRET=$CPANEL_HMAC_SECRET"
+          fi
+          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info $DART_DEFINES
           ls -lh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Check cPanel Secrets
@@ -602,9 +608,15 @@ jobs:
         run: flutter pub get
 
       - name: Build Signed Release APK (arm + arm64) & Play Store AAB
+        env:
+          CPANEL_HMAC_SECRET: ${{ secrets.CPANEL_HMAC_SECRET }}
         run: |
-          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info
-          flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info
+          DART_DEFINES=""
+          if [ -n "$CPANEL_HMAC_SECRET" ]; then
+            DART_DEFINES="--dart-define=CPANEL_HMAC_SECRET=$CPANEL_HMAC_SECRET"
+          fi
+          flutter build apk --release --target-platform android-arm,android-arm64 --obfuscate --split-debug-info=build/debug-info $DART_DEFINES
+          flutter build appbundle --release --obfuscate --split-debug-info=build/debug-info $DART_DEFINES
           ls -lh build/app/outputs/flutter-apk/app-release.apk build/app/outputs/bundle/release/app-release.aab
 
       - name: Prepare Production Release APK & AAB Files

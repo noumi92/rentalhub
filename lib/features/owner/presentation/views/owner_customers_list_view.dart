@@ -16,6 +16,8 @@ import '../widgets/customer_add_pill.dart';
 import '../widgets/customer_list_filter_chips.dart';
 import '../widgets/customer_list_row_card.dart';
 import '../widgets/customer_status_helpers.dart';
+import '../widgets/online_customer_history_card.dart';
+import '../widgets/operations/customer_history_popup.dart';
 
 /// Phase B (C1): the shop's customers — every person who booked,
 /// rolled up with their booking count, total spent and last booking,
@@ -47,6 +49,7 @@ class _OwnerCustomersListViewState extends State<OwnerCustomersListView> {
   String _query = '';
   final _searchController = TextEditingController();
   CustomerListFilter _chipFilter = CustomerListFilter.all;
+  int _tabIndex = 0; // 0 = Walk-in CRM, 1 = Online (history only)
 
   @override
   void dispose() {
@@ -94,18 +97,11 @@ class _OwnerCustomersListViewState extends State<OwnerCustomersListView> {
 
   bool _isArchived(CustomerSummary c) => _shopStatus(c) == CustomerEntity.statusArchived;
 
-  /// Archived rows never reach the list, the counts or the search
-  /// — hiding is not a filter, it is unconditional.
   List<CustomerSummary> get _visibleCustomers => _customers.where((c) => !_isArchived(c)).toList();
+  List<CustomerSummary> get _walkInCustomers => _visibleCustomers.where((c) => !isOnlineOnlyCustomer(c)).toList();
+  List<CustomerSummary> get _onlineCustomers => _visibleCustomers.where(isOnlineOnlyCustomer).toList();
+  bool get _isOnlineTab => _tabIndex == 1;
 
-  // O11 classification (Item 5, 2026-11-21): Regular = 2+ rentals,
-  // New = 0–1 rentals, Blacklisted = CNIC on the active blacklist,
-  // With Dues = an approved/paid/active/completed booking with a
-  // remaining balance (dues-screen definition, from already-loaded
-  // bookings), Pending Approval = an ONLINE saved record whose
-  // approvalStatus is 'pending' (walk-in records sit at 'pending'
-  // forever — approve/reject was removed for walk-ins — so they
-  // never match), Blocked = this shop's stored per-shop status.
   static const _dueStatuses = {'approved', 'paid', 'active', 'completed'};
   bool _hasDues(CustomerSummary c) => c.bookings.any((b) => _dueStatuses.contains(b.status) && b.remainingBalance > 0);
   bool _matchesFilter(CustomerSummary c, CustomerListFilter filter) => switch (filter) {
@@ -118,14 +114,18 @@ class _OwnerCustomersListViewState extends State<OwnerCustomersListView> {
         CustomerListFilter.blocked => _shopStatus(c) == CustomerEntity.statusBlocked,
       };
 
-  // Fleet-style counts over the visible list (before the search
-  // query), like the fleet bar — archived rows count nowhere.
-  int _countFor(CustomerListFilter filter) => _visibleCustomers.where((c) => _matchesFilter(c, filter)).length;
+  int _countFor(CustomerListFilter filter) => _walkInCustomers.where((c) => _matchesFilter(c, filter)).length;
 
   List<CustomerSummary> get _filtered {
+    final source = _isOnlineTab ? _onlineCustomers : _walkInCustomers;
     final q = _query.trim().toLowerCase();
-    final byQuery = q.isEmpty ? _visibleCustomers : _visibleCustomers.where((c) => c.name.toLowerCase().contains(q) || c.phone.toLowerCase().contains(q) || (c.cnic ?? '').toLowerCase().contains(q)).toList();
-    return byQuery.where((c) => _matchesFilter(c, _chipFilter)).toList();
+    final byQuery = q.isEmpty ? source : source.where((c) => c.name.toLowerCase().contains(q) || c.phone.toLowerCase().contains(q) || (c.cnic ?? '').toLowerCase().contains(q)).toList();
+    return _isOnlineTab ? byQuery : byQuery.where((c) => _matchesFilter(c, _chipFilter)).toList();
+  }
+
+  void _openOnlineHistory(CustomerSummary c) {
+    final id = c.savedRecord?.customerId ?? (c.bookings.isNotEmpty ? c.bookings.first.customerId : c.key);
+    showCustomerHistoryPopup(context, customerId: id, customerName: c.name, cnic: c.cnic, historyLoader: (_) async => c.bookings, isBlacklisted: _isBlacklisted(c));
   }
 
   @override
@@ -157,12 +157,15 @@ class _OwnerCustomersListViewState extends State<OwnerCustomersListView> {
                 ),
               ],
             ),
-            // Audit §18: search is 52dp, radius 16, borderSubtle
-            // border, with a clear button. The full-width Add
-            // Customer banner that used to sit below it is gone —
-            // the action lives in the app bar pill (Item 5).
+            CustomersOriginTabs(
+              selectedIndex: _tabIndex,
+              walkInCount: _walkInCustomers.length,
+              onlineCount: _onlineCustomers.length,
+              onChanged: (i) => setState(() => _tabIndex = i),
+            ),
+            if (_isOnlineTab) const OnlineCustomersHistoryBanner(),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
               child: SizedBox(
                 height: 52,
                 child: TextField(
@@ -180,46 +183,37 @@ class _OwnerCustomersListViewState extends State<OwnerCustomersListView> {
                 ),
               ),
             ),
-            // O11: filter chips — fleet-style bar with counts; the
-            // alert segments (Blacklisted / With Dues / Pending
-            // Approval / Blocked) hide at zero count.
-            CustomerListFilterChips(
-              selected: _chipFilter,
-              allCount: _countFor(CustomerListFilter.all), regularCount: _countFor(CustomerListFilter.regular), newCount: _countFor(CustomerListFilter.isNew),
-              blacklistedCount: _countFor(CustomerListFilter.blacklisted), withDuesCount: _countFor(CustomerListFilter.withDues),
-              pendingApprovalCount: _countFor(CustomerListFilter.pendingApproval), blockedCount: _countFor(CustomerListFilter.blocked),
-              onSelected: (f) => setState(() => _chipFilter = f),
-            ),
+            if (!_isOnlineTab)
+              CustomerListFilterChips(
+                selected: _chipFilter,
+                allCount: _countFor(CustomerListFilter.all), regularCount: _countFor(CustomerListFilter.regular), newCount: _countFor(CustomerListFilter.isNew),
+                blacklistedCount: _countFor(CustomerListFilter.blacklisted), withDuesCount: _countFor(CustomerListFilter.withDues),
+                pendingApprovalCount: _countFor(CustomerListFilter.pendingApproval), blockedCount: _countFor(CustomerListFilter.blocked),
+                onSelected: (f) => setState(() => _chipFilter = f),
+              ),
             Expanded(
-              // E2: shared loading / error / empty states.
               child: _loading
                   ? AppLoadingState(message: l10n.customersLoadingMessage)
                   : _hasError
                       ? AppErrorState(message: l10n.customersLoadError, onRetry: _load)
                       : filtered.isEmpty
-                          ? AppEmptyState(title: l10n.customersEmptyTitle, message: l10n.customersEmptyMessage, actionLabel: l10n.customersScanCnic, actionIcon: Icons.document_scanner_rounded, onAction: () => context.push('/owner/customers/scan'))
+                          ? (_isOnlineTab
+                              ? AppEmptyState(title: l10n.customersOnlineEmptyTitle, message: l10n.customersOnlineEmptyMessage, icon: Icons.public_rounded)
+                              : AppEmptyState(title: l10n.customersEmptyTitle, message: l10n.customersEmptyMessage, actionLabel: l10n.customersScanCnic, actionIcon: Icons.document_scanner_rounded, onAction: () => context.push('/owner/customers/scan')))
                           : RefreshIndicator(
-                              // Pull-to-refresh (user layout,
-                              // 2026-11-16): re-runs [_load].
                               onRefresh: _load,
                               child: ListView.builder(
-                              // Short lists must stay draggable or
-                              // the indicator never triggers.
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              padding: const EdgeInsets.all(16),
-                              itemCount: filtered.length,
-                              itemBuilder: (context, index) {
-                                final c = filtered[index];
-                                final badges = rowStatusBadges(c, _shopId);
-                                return CustomerListRowCard(
-                                  customer: c,
-                                  blacklisted: _isBlacklisted(c),
-                                  blocked: badges.blocked,
-                                  kycIncomplete: badges.kycIncomplete,
-                                  dormant: badges.dormant,
-                                  isLast: index == filtered.length - 1,
-                                );
-                              },
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                padding: const EdgeInsets.all(16),
+                                itemCount: filtered.length,
+                                itemBuilder: (context, index) {
+                                  final c = filtered[index];
+                                  if (_isOnlineTab) {
+                                    return OnlineCustomerHistoryCard(customer: c, onTapHistory: () => _openOnlineHistory(c), isLast: index == filtered.length - 1);
+                                  }
+                                  final badges = rowStatusBadges(c, _shopId);
+                                  return CustomerListRowCard(customer: c, blacklisted: _isBlacklisted(c), blocked: badges.blocked, kycIncomplete: badges.kycIncomplete, dormant: badges.dormant, isLast: index == filtered.length - 1);
+                                },
                               ),
                             ),
             ),

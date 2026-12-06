@@ -283,6 +283,7 @@ void main() {
           customerId: customerId,
           shopId: shopId,
           vehicleId: 'veh-1',
+          origin: 'walk_in',
           packageType: '24h',
           isWithDriver: false,
           pickupTime: pickup,
@@ -401,26 +402,25 @@ void main() {
       await seedShop(shopId);
       await pumpList(tester, shopId);
 
-      // 7 people seeded, 1 archived → 6 visible everywhere.
-      expect(find.text('All (6)'), findsOneWidget);
+      // 6 walk-in seeded (1 archived -> 5 visible on Walk-in tab), plus 1 online on Online tab.
+      expect(find.text('Walk-in (5)'), findsOneWidget);
+      expect(find.text('Online (1)'), findsOneWidget);
+      expect(find.text('All (5)'), findsOneWidget);
       expect(find.text('Regular (1)'), findsOneWidget);
-      expect(find.text('New (5)'), findsOneWidget);
+      expect(find.text('New (4)'), findsOneWidget);
       expect(find.text('Blocked (1)'), findsOneWidget);
-      expect(find.text('Pending review (1)'), findsOneWidget);
       expect(find.text('Archived Ayesha'), findsNothing);
 
-      await tapChip(tester, 'All (6)');
+      await tapChip(tester, 'All (5)');
       expect(find.text('Archived Ayesha'), findsNothing);
       await tapChip(tester, 'Regular (1)');
       expect(find.text('Archived Ayesha'), findsNothing);
-      await tapChip(tester, 'New (5)');
+      await tapChip(tester, 'New (4)');
       expect(find.text('Archived Ayesha'), findsNothing);
       await tapChip(tester, 'Blocked (1)');
       expect(find.text('Archived Ayesha'), findsNothing);
-      await tapChip(tester, 'Pending review (1)');
-      expect(find.text('Archived Ayesha'), findsNothing);
       // Searching for her name finds nothing either.
-      await tapChip(tester, 'All (6)');
+      await tapChip(tester, 'All (5)');
       await tester.enterText(find.byType(TextField).first, 'Ayesha');
       await tester.pumpAndSettle();
       expect(find.text('Archived Ayesha'), findsNothing);
@@ -445,13 +445,19 @@ void main() {
       expect(find.text('Kyc Karim'), findsNothing);
     });
 
-    testWidgets('Pending Approval never matches a walk-in record',
+    testWidgets('Online tab separates online records from walk-in CRM records',
         (tester) async {
       const shopId = 'shop-w3-list';
       await seedShop(shopId);
       await pumpList(tester, shopId);
 
-      await tapChip(tester, 'Pending review (1)');
+      // Walk-in tab never shows Pending review for walk-in records and hides online-only rows.
+      expect(find.textContaining('Pending review ('), findsNothing);
+      expect(find.text('Pending Paula'), findsNothing);
+      expect(find.text('Walkin Waleed'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('customers_origin_tab_1')));
+      await tester.pumpAndSettle();
       expect(find.text('Pending Paula'), findsOneWidget);
       expect(find.text('Walkin Waleed'), findsNothing);
       expect(find.text('Blocked Bilal'), findsNothing);
@@ -463,10 +469,10 @@ void main() {
       await seedShop(shopId);
       await pumpList(tester, shopId);
 
-      // KYC Incomplete: Bilal, Paula and Waleed carry saved records
+      // KYC Incomplete on Walk-in tab: Bilal and Waleed carry saved records
       // with no KYC fields. Karim's record is complete; the
       // booking-derived rows (Rana, Daniyal) have no record at all.
-      expect(find.text('KYC Incomplete'), findsNWidgets(3));
+      expect(find.text('KYC Incomplete'), findsNWidgets(2));
       // Dormant: only Daniyal, whose last booking was 1 June.
       expect(find.text('Dormant'), findsOneWidget);
       expect(find.text('Dormant Daniyal'), findsOneWidget);

@@ -7527,7 +7527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get legalPrivacyBody =>
-      'RentalHub Privacy Policy\n\n1. What we collect\nWe collect the information you give us: your name, phone number, email address, CNIC details and documents, shop details, vehicle details and photos, booking and payment records, and messages you send through the app. We also collect basic technical information such as device type and app usage needed to run the service.\n\n2. How we use it\nWe use your information to run RentalHub: to create and verify accounts, list vehicles, process bookings and payments, prevent fraud and blacklisted rentals, and to contact you about your bookings and your shop.\n\n3. How we share it\nWe share your information only as needed to run the service: with the other party to your booking (owner or customer), with payment providers to process payments, and with the authorities when the law requires it. We do not sell your personal information.\n\n4. Photos and documents\nCNIC photos, selfies, licences and shop photos are used only for verification and for the rental record. They are not used for face matching and are not shared publicly.\n\n5. How long we keep it\nWe keep your information while your account is active and for as long as needed for bookings, payments, disputes and legal records. You can ask us to delete your account and its personal information from the Help section, subject to records we must keep by law.\n\n6. Your choices\nYou can update your profile and shop details in the app, and you can turn app notifications on or off in Settings.\n\n7. Contact\nQuestions about your data: contact RentalHub support from the Help section in the app.';
+      'RentalHub Privacy Policy\n\n1. What we collect\nWe collect the information you give us: your name, phone number, email address, CNIC details and documents, shop details, vehicle details and photos, booking and payment records, and messages you send through the app. For walk-in showroom KYC where an optional USB OTG SecuGen fingerprint scanner is used, we also store biometric fingerprint templates strictly for counter identity verification and fraud prevention. We also collect basic technical information such as device type and app usage needed to run the service.\n\n2. How we use it\nWe use your information to run RentalHub: to create and verify accounts, list vehicles, process bookings and payments, prevent fraud and blacklisted rentals, and to contact you about your bookings and your shop.\n\n3. How we share it\nWe share your information only as needed to run the service: with the other party to your booking (owner or customer), with payment providers to process payments, and with the authorities when the law requires it. We do not sell your personal information.\n\n4. Photos, documents and biometrics\nCNIC photos, selfies, licences, shop photos, and optional walk-in fingerprint templates are used only for identity verification and for the rental record. They are not shared publicly and are permanently removed upon account or data deletion.\n\n5. How long we keep it\nWe keep your information while your account is active and for as long as needed for bookings, payments, disputes and legal records. You can permanently delete your account and its personal information at any time in Settings -> Delete Account, subject to records we must keep by law.\n\n6. Your choices\nYou can update your profile and shop details in the app, and you can turn app notifications on or off in Settings.\n\n7. Contact\nQuestions about your data: contact RentalHub support from the Help section in the app or at support@rentalhub.pk.';
 
   @override
   String get onboardingSubmitForReview => 'Submit for Review';
@@ -11470,4 +11470,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secugenScannerTitle => 'SecuGen HU20 Scanner';
+
+  @override
+  String get customersTabWalkIn => 'Walk-in';
+
+  @override
+  String get customersTabOnline => 'Online';
+
+  @override
+  String get customersOnlineHistoryBanner =>
+      'Customers who booked cars online from this store. History only.';
+
+  @override
+  String get customersOnlineEmptyTitle => 'No online customers yet';
+
+  @override
+  String get customersOnlineEmptyMessage =>
+      'Customers who book cars online from this store will appear here.';
 }

@@ -135,6 +135,7 @@ void main() {
           customerId: customerId,
           shopId: shopId,
           vehicleId: 'veh-1',
+          origin: 'walk_in',
           packageType: '24h',
           isWithDriver: false,
           pickupTime: pickup,
@@ -165,6 +166,7 @@ void main() {
         customerId: 'cust-f5-due',
         shopId: shopId,
         vehicleId: 'veh-1',
+        origin: 'walk_in',
         packageType: '24h',
         isWithDriver: false,
         pickupTime: DateTime(2026, 11, 6, 9),
@@ -216,17 +218,20 @@ void main() {
       await seedShop(shopId);
       await pumpList(tester, shopId);
 
-      expect(find.text('All (4)'), findsOneWidget);
+      // 3 walk-in customers on the default Walk-in tab; Pending Paula (online)
+      // lives on the separate Online tab.
+      expect(find.text('Walk-in (3)'), findsOneWidget);
+      expect(find.text('Online (1)'), findsOneWidget);
+      expect(find.text('All (3)'), findsOneWidget);
       expect(find.text('Regular (1)'), findsOneWidget);
-      expect(find.text('New (3)'), findsOneWidget);
+      expect(find.text('New (2)'), findsOneWidget);
       expect(find.text('Blacklisted (1)'), findsOneWidget);
       expect(find.text('With Dues (1)'), findsOneWidget);
-      expect(find.text('Pending review (1)'), findsOneWidget);
       // Nobody here is blocked, so the Blocked segment hides.
       expect(find.textContaining('Blocked ('), findsNothing);
       expect(find.text('Flagged'), findsNothing);
 
-      // The six counted chips are wider than the 800px test
+      // The counted chips are wider than the 800px test
       // surface — scroll each tapped chip into view first.
       Future<void> tapChip(String label) async {
         await tester.ensureVisible(find.text(label));
@@ -247,17 +252,28 @@ void main() {
       expect(find.text('Regular Rana'), findsNothing);
       expect(find.text('Pending Paula'), findsNothing);
 
-      await tapChip('Pending review (1)');
+      // Switching to the Online tab shows Pending Paula with the history-only
+      // banner and no walk-in management CTA.
+      await tester.tap(find.byKey(const ValueKey('customers_origin_tab_1')));
+      await tester.pumpAndSettle();
       expect(find.text('Pending Paula'), findsOneWidget);
+      expect(
+        find.text('Customers who booked cars online from this store. History only.'),
+        findsOneWidget,
+      );
+      expect(find.text('Book a Car'), findsNothing);
       expect(find.text('Blacklisted Bob'), findsNothing);
       expect(find.text('Due Daniyal'), findsNothing);
       expect(find.text('Regular Rana'), findsNothing);
 
-      await tapChip('All (4)');
+      // Switching back to Walk-in tab restores the 3 walk-in CRM rows.
+      await tester.tap(find.byKey(const ValueKey('customers_origin_tab_0')));
+      await tester.pumpAndSettle();
+      await tapChip('All (3)');
       expect(find.text('Regular Rana'), findsOneWidget);
       expect(find.text('Blacklisted Bob'), findsOneWidget);
       expect(find.text('Due Daniyal'), findsOneWidget);
-      expect(find.text('Pending Paula'), findsOneWidget);
+      expect(find.text('Pending Paula'), findsNothing);
     });
 
     testWidgets('Add Customer is an app-bar pill, not a FAB',
