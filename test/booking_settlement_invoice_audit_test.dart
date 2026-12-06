@@ -191,14 +191,18 @@ void main() {
       }
 
       final shopId = 'shop-ret-${DateTime.now().microsecondsSinceEpoch}';
+      // Relative times: the return stays in the future so no
+      // overtime accrues (fixed dates went stale once Dec 6 10:00
+      // passed and the test started failing on the late fee).
+      final now = DateTime.now();
       final created = await ds.createBookingRequest(
         customerId: 'cust-ret',
         shopId: shopId,
         vehicleId: 'veh-ret',
         packageType: '24hr',
         isWithDriver: false,
-        pickupTime: DateTime(2026, 12, 5, 10),
-        returnTime: DateTime(2026, 12, 6, 10),
+        pickupTime: now.subtract(const Duration(hours: 22)),
+        returnTime: now.add(const Duration(hours: 2)),
         totalAmount: 1200,
         advanceRequired: 300,
       );
@@ -254,6 +258,118 @@ void main() {
     });
   });
 
+  group('ReturnSettlementService billed late hours', () {
+    test('billedOvertimeHours uses the fee-implied hours when higher', () {
+      // Owner typed Rs. 1600 at Rs. 200/h while the system measured
+      // 0h late: the billed hours are 8, so the invoice never shows
+      // a fee for "0 hr".
+      expect(
+        ReturnSettlementService.billedOvertimeHours(
+          measuredHours: 0,
+          overtimeFeeOverride: 1600,
+          extraHourPkr: 200,
+        ),
+        8,
+      );
+    });
+
+    test('billedOvertimeHours never shrinks the measured hours', () {
+      // 8h late, owner discounted the fee to Rs. 1000: the car was
+      // still 8h late, the owner just charged less for it.
+      expect(
+        ReturnSettlementService.billedOvertimeHours(
+          measuredHours: 8,
+          overtimeFeeOverride: 1000,
+          extraHourPkr: 200,
+        ),
+        8,
+      );
+    });
+
+    test('billedOvertimeHours is the measured hours without an override',
+        () {
+      expect(
+        ReturnSettlementService.billedOvertimeHours(
+          measuredHours: 5,
+          extraHourPkr: 200,
+        ),
+        5,
+      );
+      expect(
+        ReturnSettlementService.billedOvertimeHours(
+          measuredHours: 0,
+          overtimeFeeOverride: 1600,
+          extraHourPkr: 0,
+        ),
+        0,
+      );
+    });
+
+    test(
+        'finalizeReturn stores fee-implied hours when the system measures 0h',
+        () async {
+      final ds = di.sl<BookingRemoteDataSource>();
+      final transfersDs = di.sl<FinanceTransferDataSource>();
+      final accountsDs = di.sl<FinanceAccountDataSource>();
+      if (!di.sl.isRegistered<BookingLedgerService>()) {
+        di.sl.registerLazySingleton<BookingLedgerService>(
+          () => BookingLedgerService(
+            accounts: accountsDs,
+            transfers: transfersDs,
+          ),
+        );
+      }
+
+      // Return still in the future: the system measures 0h late,
+      // but the owner charges Rs. 1600 at Rs. 200/h for 8h.
+      final now = DateTime.now();
+      final shopId = 'shop-late-${now.microsecondsSinceEpoch}';
+      final created = await ds.createBookingRequest(
+        customerId: 'cust-late',
+        shopId: shopId,
+        vehicleId: 'veh-late',
+        packageType: '24hr',
+        isWithDriver: false,
+        pickupTime: now.subtract(const Duration(hours: 1)),
+        returnTime: now.add(const Duration(hours: 23)),
+        totalAmount: 1200,
+        advanceRequired: 300,
+      );
+      final paid = await ds.verifyPayment(
+        bookingId: created.bookingId,
+        advanceAmount: 300,
+      );
+      final active = await ds.updateBookingStatus(
+        bookingId: paid.bookingId,
+        status: 'active',
+      );
+
+      final breakdown = await ReturnSettlementService.finalizeReturn(
+        booking: active,
+        returnOdometer: 10100,
+        initialOdometer: 10000,
+        kmAllowance: 250,
+        extraKmPkr: 30,
+        extraHourPkr: 200,
+        deposit: 0,
+        fuelLevel: 'full',
+        handoverFuelLevel: 'full',
+        returnDamageNotes: const [],
+        damageCharge: 0,
+        condition: 'good',
+        returnPhotoUrls: const {},
+        deductibleDamage: 0,
+        extraCharges: 0,
+        remainingRentCollected: 0,
+        paymentMethod: 'cash',
+        overtimeFeeOverride: 1600,
+      );
+
+      expect(breakdown.overtimeHours, 8);
+      expect(breakdown.overtimeFee, 1600);
+    });
+  });
+
   group('Final Settlement Invoice & Statement PDFs', () {
     test('FinalInvoiceData and PDF generator produce valid PDF for settled trip',
         () async {
@@ -296,6 +412,92 @@ void main() {
       final bytes = await FinalInvoicePdfGenerator.generateInvoicePdf(data);
       expect(bytes.length, greaterThan(1000));
       expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+    });
+
+    test('invoice counts folded-in amountOwed once, not twice', () {
+      // finalizeReturn folds the unpaid deposit-excess into the
+      // booking's remainingBalance (recordExtraFare) so it surfaces
+      // in dues — so the same Rs. 1000 lives in both
+      // remainingBalance and settlement amountOwed. The outstanding
+      // total must count it once: 1000, not 2000.
+      final booking = sampleBooking(
+        id: 'bk-owed-1000',
+        status: 'completed',
+        totalAmount: 2200, // 1200 fare + 1000 folded-in owed
+        advancePaid: 300,
+        balancePaid: 900,
+        remainingBalance: 1000,
+      );
+      final data = FinalInvoiceData(
+        booking: booking,
+        shopName: 'Lahore Motors',
+        settlement: {
+          'securityDeposit': 5000,
+          'totalDeductions': 6000,
+          'netRefund': 0,
+          'amountOwed': 1000,
+          'owedCollected': 0,
+        },
+      );
+      expect(data.totalOutstanding, 1000);
+      expect(data.isSettledInFull, isFalse);
+      expect(data.amountOwed, 1000);
+    });
+
+    test('invoice shows settled after folded-in owed is collected via dues',
+        () {
+      // The owner collected the Rs. 1000 via dues after finalize:
+      // remainingBalance is 0, but the settlement doc still carries
+      // the gross amountOwed. The banner must say settled in full.
+      final booking = sampleBooking(
+        id: 'bk-owed-collected',
+        status: 'completed',
+        totalAmount: 2200,
+        advancePaid: 300,
+        balancePaid: 1900,
+        remainingBalance: 0,
+      );
+      final data = FinalInvoiceData(
+        booking: booking,
+        shopName: 'Lahore Motors',
+        settlement: {
+          'securityDeposit': 5000,
+          'totalDeductions': 6000,
+          'netRefund': 0,
+          'amountOwed': 1000,
+          'owedCollected': 0,
+        },
+      );
+      expect(data.totalOutstanding, 0);
+      expect(data.isSettledInFull, isTrue);
+      expect(data.amountOwed, 0);
+    });
+
+    test('invoice bounds amountOwed by what is actually still owed', () {
+      // Partial collection: Rs. 600 of the Rs. 1000 excess collected
+      // via dues, Rs. 400 still outstanding.
+      final booking = sampleBooking(
+        id: 'bk-owed-partial',
+        status: 'completed',
+        totalAmount: 2200,
+        advancePaid: 300,
+        balancePaid: 1500,
+        remainingBalance: 400,
+      );
+      final data = FinalInvoiceData(
+        booking: booking,
+        shopName: 'Lahore Motors',
+        settlement: {
+          'securityDeposit': 5000,
+          'totalDeductions': 6000,
+          'netRefund': 0,
+          'amountOwed': 1000,
+          'owedCollected': 0,
+        },
+      );
+      expect(data.totalOutstanding, 400);
+      expect(data.isSettledInFull, isFalse);
+      expect(data.amountOwed, 400);
     });
 
     test('StatementPdfGenerator generates valid PDF using totalPaid', () async {

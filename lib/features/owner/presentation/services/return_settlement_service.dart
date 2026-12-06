@@ -244,7 +244,14 @@ class ReturnSettlementService {
     bool holdForMaintenance = false,
   }) async {
     final totalKmDriven = (returnOdometer - initialOdometer).clamp(0, 99999);
-    final overtimeHours = _overtimeHours(booking.returnTime);
+    // The billed late hours: the measured lateness, or the hours
+    // implied by an owner-entered late fee when they are more (see
+    // [billedOvertimeHours]).
+    final overtimeHours = billedOvertimeHours(
+      measuredHours: _overtimeHours(booking.returnTime),
+      overtimeFeeOverride: overtimeFeeOverride,
+      extraHourPkr: extraHourPkr,
+    );
     // Gap (c): a per-km trip has no included-km allowance — every
     // km is paid at the per-km rate through the reconciliation, so
     // the package excess-km charge must not also apply on top of it.
@@ -620,6 +627,26 @@ class ReturnSettlementService {
     final late = DateTime.now().difference(dueBack);
     if (late.isNegative) return 0;
     return (late.inMinutes / 60).ceil();
+  }
+
+  /// The late hours actually billed on the settlement: the measured
+  /// lateness, or the hours implied by an owner-entered late fee
+  /// when they are more. The owner may charge for hours the system
+  /// measured as 0 — e.g. the due time shifted at handover when
+  /// pickup was late, while the owner bills against the original
+  /// schedule — and the invoice must never show a fee for "0 hr".
+  /// A discounted fee never shrinks the measured hours: the car was
+  /// still that late, the owner just charged less for it.
+  static int billedOvertimeHours({
+    required int measuredHours,
+    int? overtimeFeeOverride,
+    required int extraHourPkr,
+  }) {
+    if (overtimeFeeOverride == null || extraHourPkr <= 0) {
+      return measuredHours;
+    }
+    final implied = (overtimeFeeOverride / extraHourPkr).ceil();
+    return implied > measuredHours ? implied : measuredHours;
   }
 
   /// Finish build (O26): the distinct "Refund Deposit" step. Reads the

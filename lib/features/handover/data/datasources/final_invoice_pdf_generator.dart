@@ -61,13 +61,29 @@ class FinalInvoiceData {
       _int('securityDeposit', (booking.depositAmountPkr ?? 0).round());
   int get totalDeductions => _int('totalDeductions');
   int get netRefund => _int('netRefund');
-  int get amountOwed => _int('amountOwed');
+
+  /// The deposit-excess still owed, net of what was collected during
+  /// the return flow and bounded by what is actually still
+  /// outstanding. finalizeReturn folds the unpaid excess into the
+  /// booking's remainingBalance (via recordExtraFare) so it surfaces
+  /// in dues — so the gross amountOwed is already inside
+  /// [remainingRentDue]. Showing the gross here as well would
+  /// present the same money twice.
+  int get amountOwed =>
+      (_int('amountOwed') - _int('owedCollected')).clamp(0, remainingRentDue);
   bool get creditedToWallet => _bool('creditedToWallet');
 
   int get totalExtraFees =>
       overtimeFee + excessKmCharge + fuelDeficit + damageCharge + extraCharges;
 
-  int get totalOutstanding => remainingRentDue + amountOwed;
+  /// Everything still owed, from the single source of truth:
+  /// [remainingRentDue] (the booking's remainingBalance) already
+  /// contains the rent remainder, the per-km remainder and any
+  /// unpaid deposit-excess folded in at finalize, and every
+  /// collection path reduces it — so it agrees with the dues view.
+  /// Adding the gross amountOwed on top double-counted the folded-in
+  /// excess: a fully settled booking still showed "BALANCE DUE".
+  int get totalOutstanding => remainingRentDue;
   bool get isSettledInFull => totalOutstanding <= 0;
 
   DateTime get settledAt {
