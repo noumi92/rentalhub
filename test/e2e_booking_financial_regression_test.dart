@@ -72,6 +72,11 @@ void main() {
       final shopId = 'e2e-golden-${DateTime.now().microsecondsSinceEpoch}';
 
       // 1. Online booking created: 1200 total, 300 advance required
+      // Relative times: the return stays in the future so no
+      // overtime accrues (the fixed Dec 6 10:00 return went stale
+      // once CI ran past it and Suite 1 started failing on the
+      // late fee: totalDeductions 900 instead of 400).
+      final now = DateTime.now();
       final created = await ds.createBookingRequest(
         customerId: 'cust-golden',
         customerName: 'Bilal Ahmed',
@@ -82,8 +87,8 @@ void main() {
         vehicleName: 'Toyota Corolla',
         packageType: '24h',
         isWithDriver: false,
-        pickupTime: DateTime(2026, 12, 5, 10),
-        returnTime: DateTime(2026, 12, 6, 10),
+        pickupTime: now.subtract(const Duration(hours: 22)),
+        returnTime: now.add(const Duration(hours: 2)),
         totalAmount: 1200,
         advanceRequired: 300,
         advancePaymentMethod: 'easypaisa',
